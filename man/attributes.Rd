@@ -9,8 +9,8 @@
 ATTRIBUTES_FOR(
   ...,
   type = getOption("codeminer.code_type"),
-  lookup_version = getOption("codeminer.lookup_version", default = "latest"),
-  relationship_version = getOption("codeminer.relationship_version", default = "latest"),
+  lookup_version = "latest",
+  relationship_version = "latest",
   relationship_types = NULL,
   preferred_description_only = TRUE,
   max_nodes = getOption("codeminer.max_traversal_nodes", default = 20000L),
@@ -20,8 +20,8 @@ ATTRIBUTES_FOR(
 HAS_ATTRIBUTES(
   ...,
   type = getOption("codeminer.code_type"),
-  lookup_version = getOption("codeminer.lookup_version", default = "latest"),
-  relationship_version = getOption("codeminer.relationship_version", default = "latest"),
+  lookup_version = "latest",
+  relationship_version = "latest",
   relationship_types = NULL,
   preferred_description_only = TRUE,
   max_nodes = getOption("codeminer.max_traversal_nodes", default = 20000L),
@@ -33,9 +33,13 @@ HAS_ATTRIBUTES(
 
 \item{type}{Code type (character).}
 
-\item{lookup_version}{Lookup table version (character).}
+\item{lookup_version}{Lookup table version. Default \code{"latest"}: the
+\code{codeminer.lookup_version} option's entry for \code{type} where set, else the
+latest registered version. See \code{\link[=option_version]{option_version()}}.}
 
-\item{relationship_version}{Relationship table version (character).}
+\item{relationship_version}{Relationship table version. Default \code{"latest"}:
+the \code{codeminer.relationship_version} option's entry for \code{type} where
+set, else the latest registered version.}
 
 \item{relationship_types}{Relationship types to filter by. Can be a character
 vector, a \code{codeminer_codelist} (e.g. from \code{\link[=CODES]{CODES()}}), or a data frame with

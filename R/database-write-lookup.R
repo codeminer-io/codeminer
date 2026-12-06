@@ -82,21 +82,8 @@ add_lookup_table <- function(table, metadata) {
       "v" = "Lookup table {.field {metadata$lookup_table_name}} added successfully."
     )
   )
-  cached <- .codeminer_env$active_versions[["lookup"]][[
-    metadata$code_type
-  ]]
-  if (!is.null(cached) && cached != metadata$lookup_version) {
-    codeminer_inform(c(
-      "i" = paste0(
-        "Currently using version {.val {cached}} for ",
-        "{.val {metadata$code_type}} lookups."
-      ),
-      "i" = paste0(
-        "Use {.fun codeminer_clear_versions} or ",
-        "{.fun codeminer_set_version} to switch."
-      )
-    ))
-  }
+  # A new version changes what "latest" means for this code type
+  drop_latest_version("lookup", metadata$code_type)
   return(invisible(TRUE))
 }
 
@@ -126,10 +113,7 @@ remove_lookup_table <- function(code_type, lookup_version) {
   }
 
   backend_remove_table(target_path, "lookup", table_name)
-  cached <- .codeminer_env$active_versions[["lookup"]][[code_type]]
-  if (!is.null(cached) && cached == lookup_version) {
-    .codeminer_env$active_versions[["lookup"]][[code_type]] <- NULL
-  }
+  drop_latest_version("lookup", code_type)
   codeminer_inform(c(
     "v" = "Lookup table {.field {table_name}} removed."
   ))

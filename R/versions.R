@@ -1,0 +1,333 @@
+# --- Table version options ------------------------------------------------------
+
+#' Resolve a table version from the `codeminer.*_version` options
+#'
+#' The `codeminer.lookup_version`, `codeminer.relationship_version` and
+#' `codeminer.map_version` options hold the table versions a session or
+#' script uses when a query leaves its version argument at `"latest"`. Each
+#' accepts:
+#'
+#' | Value | Meaning |
+#' |---|---|
+#' | unset, or `"latest"` | the latest registered version for every key |
+#' | one unnamed string | that version for every key |
+#' | a named character vector (or named list) | per key; keys it does not name resolve to latest |
+#'
+#' Keys are code types, or `"from > to"` pairs for mappings (spacing around
+#' `>` is normalised, and a pair matches in either direction). The query
+#' functions call this where the key is known, after the code type has been
+#' settled. It is exported so other front ends can apply the same options
+#' the same way.
+#'
+#' "Latest" means the version whose string contains the largest number
+#' (falling back to alphabetical order when a version has no digits). The
+#' first time it is resolved for a key, a message says which version was
+#' chosen and the result is cached for the session; `codeminer_status()`
+#' lists both the options in force and those resolved versions.
+#'
+#' @param type One of `"lookup"`, `"relationship"` or `"mapping"`.
+#' @param key The code type, or `"from > to"` pair, to resolve for.
+#' @return A single version string, or `"latest"` when the option gives none
+#'   for this key.
+#' @details
+#' A malformed option (not character, unnamed with more than one element,
+#' `NA` or empty strings, a mapping key without exactly one `>`) aborts with
+#' class `codeminer_version_option_invalid` at the first query that reads it.
+#' A key or version that matches no registered table warns once per option
+#' value, class `codeminer_version_option_unmatched`; the query then uses
+#' the latest version (unknown key) or errors (unknown version for a known
+#' key). See `vignette("configure-queries")`.
+#' @examples
+#' \dontrun{
+#' options(codeminer.lookup_version = c("SNOMED CT" = "uk_sct2mo_43.1.0"))
+#' option_version("lookup", "SNOMED CT") # "uk_sct2mo_43.1.0"
+#' option_version("lookup", "ICD-10") # "latest"
+#' }
+#' @export
+#' @family Workbench management
+option_version <- function(type, key) {
+  type <- rlang::arg_match(type, c("lookup", "relationship", "mapping"))
+  if (is.null(key)) {
+    return("latest")
+  }
+  option <- option_versions(type)
+  if (is.null(option)) {
+    return("latest")
+  }
+  if (is.null(names(option))) {
+    return(unname(option))
+  }
+  keys <- key
+  if (identical(type, "mapping")) {
+    keys <- c(normalize_mapping_key(key), reverse_mapping_key(key))
+  }
+  hit <- keys[keys %in% names(option)]
+  if (length(hit) == 0) {
+    return("latest")
+  }
+  unname(option[[hit[[1]]]])
+}
+
+version_option_name <- function(type) {
+  c(
+    lookup = "codeminer.lookup_version",
+    relationship = "codeminer.relationship_version",
+    mapping = "codeminer.map_version"
+  )[[type]]
+}
+
+version_meta_cols <- function(type) {
+  switch(
+    type,
+    lookup = list(key = "code_type", version = "lookup_version"),
+    relationship = list(key = "code_type", version = "relationship_version"),
+    mapping = list(
+      key = c("from_code_type", "to_code_type"),
+      version = "map_version"
+    )
+  )
+}
+
+#' Read, validate and cache one `codeminer.*_version` option
+#'
+#' Validation and the registered-tables check run once per distinct option
+#' value; the cache is dropped on connect and disconnect so a new database
+#' re-validates. The check is skipped (and nothing cached) while no metadata
+#' is loaded.
+#'
+#' @return `NULL` when unset or `"latest"`, else a character vector: unnamed
+#'   length 1 (every key) or fully named (per key), trimmed and with mapping
+#'   keys normalised.
+#' @keywords internal
+#' @noRd
+option_versions <- function(type) {
+  name <- version_option_name(type)
+  raw <- getOption(name)
+  if (is.null(raw) || identical(raw, "latest")) {
+    return(NULL)
+  }
+
+  cache <- .codeminer_env$option_versions[[type]]
+  if (!is.null(cache) && identical(cache$raw, raw)) {
+    return(cache$validated)
+  }
+
+  validated <- validate_version_option(
+    raw,
+    type,
+    call = rlang::call2("getOption", name)
+  )
+  if (check_version_option_registered(validated, type)) {
+    cache <- .codeminer_env$option_versions
+    if (is.null(cache)) {
+      cache <- list()
+    }
+    cache[[type]] <- list(raw = raw, validated = validated)
+    .codeminer_env$option_versions <- cache
+  }
+  validated
+}
+
+#' Drop the cached validation of the `codeminer.*_version` options
+#' @keywords internal
+#' @noRd
+clear_option_versions_cache <- function() {
+  if (exists("option_versions", envir = .codeminer_env)) {
+    rm("option_versions", envir = .codeminer_env)
+  }
+  invisible()
+}
+
+validate_version_option <- function(x, type, call = rlang::caller_env()) {
+  name <- version_option_name(type)
+  abort <- function(...) {
+    codeminer_abort(
+      c(
+        "Invalid {.code {name}} option.",
+        ...,
+        "i" = paste0(
+          "Use one version string for every key, or a named character ",
+          "vector keyed by code type",
+          if (identical(type, "mapping")) " ({.val from > to})" else "",
+          ". See {.fun option_version}."
+        )
+      ),
+      class = "codeminer_version_option_invalid",
+      call = call
+    )
+  }
+
+  # A named list (e.g. from jsonlite::fromJSON()) of single strings is fine
+  if (is.list(x)) {
+    scalar_strings <- vapply(
+      x,
+      function(v) is.character(v) && length(v) == 1,
+      logical(1)
+    )
+    if (length(x) == 0 || !all(scalar_strings)) {
+      abort("x" = "A list must hold one version string per element.")
+    }
+    x <- unlist(x)
+  }
+  if (!is.character(x) || length(x) == 0) {
+    abort("x" = "Must be a character vector; got {.obj_type_friendly {x}}.")
+  }
+  if (anyNA(x) || !all(nzchar(trimws(x)))) {
+    abort("x" = "Version strings must not be {.code NA} or empty.")
+  }
+  x <- trimws(x)
+
+  if (is.null(names(x))) {
+    if (length(x) != 1) {
+      abort(
+        "x" = "An unnamed value must be a single version string.",
+        "i" = "Name the elements to set versions per key."
+      )
+    }
+    return(x)
+  }
+
+  nms <- trimws(names(x))
+  if (!all(nzchar(nms))) {
+    abort("x" = "Every element must be named when more than one is given.")
+  }
+  if (identical(type, "mapping")) {
+    nms <- vapply(
+      nms,
+      normalize_mapping_key,
+      character(1),
+      call = call,
+      USE.NAMES = FALSE
+    )
+  }
+  if (anyDuplicated(nms)) {
+    abort("x" = "Keys must be unique: {.val {unique(nms[duplicated(nms)])}}.")
+  }
+  names(x) <- nms
+  x
+}
+
+#' Warn once when a version option names an unknown key or version
+#'
+#' Lenient: an unknown key is simply never used (that key resolves to
+#' latest); an unknown version for a known key will error at the query.
+#' Both are called out here, once per option value.
+#'
+#' @return `TRUE` when metadata was available to check against.
+#' @keywords internal
+#' @noRd
+check_version_option_registered <- function(option, type) {
+  meta <- .codeminer_env$metadata[[type]]
+  if (is.null(meta)) {
+    return(FALSE)
+  }
+  cols <- version_meta_cols(type)
+  name <- version_option_name(type)
+
+  meta_keys <- if (identical(type, "mapping")) {
+    paste(meta$from_code_type, ">", meta$to_code_type)
+  } else {
+    meta[[cols$key]]
+  }
+  rows_for <- function(key) {
+    if (identical(type, "mapping")) {
+      meta_keys == key | meta_keys == reverse_mapping_key(key)
+    } else {
+      meta_keys == key
+    }
+  }
+
+  bullets <- character()
+  if (is.null(names(option))) {
+    if (!option %in% meta[[cols$version]]) {
+      bullets <- c(
+        bullets,
+        "x" = escape_cli(cli::format_inline(
+          "No {type} table has version {.val {option}}. Registered: {.val {unique(meta[[cols$version]])}}."
+        ))
+      )
+    }
+  } else {
+    for (key in names(option)) {
+      rows <- rows_for(key)
+      version <- option[[key]]
+      if (!any(rows)) {
+        bullets <- c(
+          bullets,
+          "x" = escape_cli(cli::format_inline(
+            "No registered {type} table keyed {.val {key}}. Registered keys: {.val {unique(meta_keys)}}."
+          ))
+        )
+      } else if (
+        !identical(version, "latest") &&
+          !version %in% meta[[cols$version]][rows]
+      ) {
+        bullets <- c(
+          bullets,
+          "x" = escape_cli(cli::format_inline(
+            paste0(
+              "No {type} table for {.val {key}} has version {.val {version}}. ",
+              "Registered: {.val {meta[[cols$version]][rows]}}."
+            )
+          ))
+        )
+      }
+    }
+  }
+
+  if (length(bullets) > 0) {
+    codeminer_warn(
+      c(
+        "!" = "Some entries of {.code {name}} do not match the registered tables:",
+        bullets,
+        "i" = "An unknown key is ignored (that key resolves to latest); an unknown version errors at the query.",
+        "i" = "See {.code get_codeminer_metadata(\"{type}\")} for the registered tables."
+      ),
+      class = "codeminer_version_option_unmatched"
+    )
+  }
+  TRUE
+}
+
+#' Normalise one mapping key to canonical "from > to" form
+#' @keywords internal
+#' @noRd
+normalize_mapping_key <- function(key, call = rlang::caller_env()) {
+  parts <- trimws(strsplit(key, ">", fixed = TRUE)[[1]])
+  if (length(parts) != 2 || !all(nzchar(parts))) {
+    codeminer_abort(
+      "Mapping key {.val {key}} must be in {.val from > to} format.",
+      class = "codeminer_version_option_invalid",
+      call = call
+    )
+  }
+  paste(parts, collapse = " > ")
+}
+
+#' The same mapping key in the other direction, or `NA` if malformed
+#' @keywords internal
+#' @noRd
+reverse_mapping_key <- function(key) {
+  parts <- trimws(strsplit(key, ">", fixed = TRUE)[[1]])
+  if (length(parts) != 2) {
+    return(NA_character_)
+  }
+  paste(rev(parts), collapse = " > ")
+}
+
+# --- Cache of resolved "latest" versions -----------------------------------------
+
+#' Forget the version "latest" resolved to for one key
+#'
+#' Called when a table is added or removed for the key, so the next query
+#' re-resolves (and re-announces) the latest version.
+#' @keywords internal
+#' @noRd
+drop_latest_version <- function(type, key) {
+  cache <- .codeminer_env$latest_versions
+  if (!is.null(cache[[type]][[key]])) {
+    cache[[type]][[key]] <- NULL
+    .codeminer_env$latest_versions <- cache
+  }
+  invisible()
+}

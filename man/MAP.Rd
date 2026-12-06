@@ -8,8 +8,8 @@ MAP(
   ...,
   from = getOption("codeminer.map_from"),
   to = getOption("codeminer.map_to"),
-  map_version = getOption("codeminer.map_version", default = "latest"),
-  lookup_version = getOption("codeminer.lookup_version", default = "latest"),
+  map_version = "latest",
+  lookup_version = "latest",
   col_filters = "default"
 )
 }
@@ -18,15 +18,23 @@ MAP(
 value: \code{"all"} returns all mapped codes.}
 
 \item{from}{Coding system that \code{...} codes belong to. Optional if input is a
-codelist with code_type.}
+codelist with code_type. Defaults from the \code{codeminer.map_from} option.}
 
-\item{to}{Coding system to map codes to.}
+\item{to}{Coding system to map codes to. Defaults from the
+\code{codeminer.map_to} option.}
 
-\item{map_version}{Version of the mapping table to use.}
+\item{map_version}{Version of the mapping table to use. Default \code{"latest"}:
+the \code{codeminer.map_version} option's entry for \code{"from > to"} (either
+direction) where set, else the latest registered version. See
+\code{\link[=option_version]{option_version()}}. \code{lookup_version} applies to the target (\code{to})
+lookup.}
 
-\item{lookup_version}{character. Version of the lookup table to use. Default:
-\code{"latest"}. Can be configured through the \code{codeminer.lookup_version}
-option.}
+\item{lookup_version}{character. Version of the lookup table to use.
+Default \code{"latest"}: the \code{codeminer.lookup_version} option's entry for
+this code type where set, else the latest registered version. The option
+takes one version string for every code type or a named vector per code
+type; see \code{\link[=option_version]{option_version()}} and \code{vignette("configure-queries")}. An
+explicit version always wins.}
 
 \item{col_filters}{Column filters for the tables this query touches. One
 of:

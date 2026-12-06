@@ -154,244 +154,203 @@ test_that("connect_to_db(read_only=FALSE) detaches and re-attaches", {
   expect_true(DBI::dbIsValid(write_con))
 })
 
-# codeminer_set_version() --------------------------------------------------
+# Version options ------------------------------------------------------------
 
-test_that("codeminer_set_version() stores lookup pins", {
+local_unset_version_options <- function(.env = parent.frame()) {
+  withr::local_options(
+    codeminer.lookup_version = NULL,
+    codeminer.relationship_version = NULL,
+    codeminer.map_version = NULL,
+    .local_envir = .env
+  )
+}
+
+test_that("option_version() resolves unset, scalar and named options", {
   local_build_temp_database()
+  local_unset_version_options()
 
-  codeminer_set_version(lookup = c("ICD-10" = "UKB v4"))
-  expect_equal(
-    .codeminer_env$active_versions$lookup[["ICD-10"]],
-    "UKB v4"
+  expect_identical(option_version("lookup", "ICD-10"), "latest")
+  expect_identical(option_version("lookup", NULL), "latest")
+
+  # One string applies to every key
+  withr::with_options(list(codeminer.lookup_version = "UKB v4"), {
+    expect_identical(option_version("lookup", "ICD-10"), "UKB v4")
+    expect_identical(option_version("lookup", "Read v3"), "UKB v4")
+  })
+
+  # A named vector applies per key; other keys stay on latest
+  withr::with_options(
+    list(codeminer.lookup_version = c("ICD-10" = "UKB v4")),
+    {
+      expect_identical(option_version("lookup", "ICD-10"), "UKB v4")
+      expect_identical(option_version("lookup", "Read v3"), "latest")
+    }
+  )
+
+  # A named list (as jsonlite::fromJSON() returns) and whitespace are fine
+  withr::with_options(
+    list(codeminer.relationship_version = list(" ICD-10 " = " UKB v4 ")),
+    expect_identical(option_version("relationship", "ICD-10"), "UKB v4")
+  )
+
+  # "latest" is the same as unset
+  withr::with_options(
+    list(codeminer.lookup_version = "latest"),
+    expect_identical(option_version("lookup", "ICD-10"), "latest")
   )
 })
 
-test_that("codeminer_set_version() stores relationship pins", {
+test_that("mapping keys normalise and match in either direction", {
   local_build_temp_database()
+  local_unset_version_options()
+  withr::local_options(codeminer.map_version = c("Read v3>ICD-10" = "UKB v4"))
 
-  codeminer_set_version(relationship = c("ICD-10" = "UKB v4"))
-  expect_equal(
-    .codeminer_env$active_versions$relationship[["ICD-10"]],
-    "UKB v4"
+  expect_identical(option_version("mapping", "Read v3 > ICD-10"), "UKB v4")
+  expect_identical(option_version("mapping", "ICD-10 >Read v3"), "UKB v4")
+  expect_identical(option_version("mapping", "Read v2 > ICD-10"), "latest")
+})
+
+test_that("malformed version options abort with their own class", {
+  local_build_temp_database()
+  local_unset_version_options()
+
+  bad <- list(
+    c("UKB v4", "UKB v5"), # unnamed, more than one
+    4,
+    c("ICD-10" = NA_character_),
+    c("ICD-10" = ""),
+    c("UKB v4", "ICD-10" = "UKB v5"), # partly named
+    list("ICD-10" = c("UKB v4", "UKB v5"))
+  )
+  for (value in bad) {
+    withr::with_options(
+      list(codeminer.lookup_version = value),
+      expect_error(
+        option_version("lookup", "ICD-10"),
+        class = "codeminer_version_option_invalid"
+      )
+    )
+  }
+  withr::with_options(
+    list(codeminer.map_version = c("bad_format" = "v1")),
+    expect_error(
+      option_version("mapping", "Read v3 > ICD-10"),
+      class = "codeminer_version_option_invalid"
+    )
   )
 })
 
-test_that("codeminer_set_version() stores mapping pins", {
-  local_build_temp_database()
-
-  codeminer_set_version(mapping = c("Read v3 > ICD-10" = "UKB v4"))
-  expect_equal(
-    .codeminer_env$active_versions$mapping[["Read v3 > ICD-10"]],
-    "UKB v4"
-  )
-})
-
-test_that("codeminer_set_version() normalizes mapping key spacing", {
-  local_build_temp_database()
-
-  # No spaces around >
-  codeminer_set_version(mapping = c("Read v3>ICD-10" = "UKB v4"))
-  expect_equal(
-    .codeminer_env$active_versions$mapping[["Read v3 > ICD-10"]],
-    "UKB v4"
-  )
-
-  codeminer_clear_versions()
-
-  # Extra spaces around >
-  codeminer_set_version(mapping = c("Read v3  >   ICD-10" = "UKB v4"))
-  expect_equal(
-    .codeminer_env$active_versions$mapping[["Read v3 > ICD-10"]],
-    "UKB v4"
-  )
-})
-
-test_that("codeminer_set_version() trims whitespace from keys and values", {
-  local_build_temp_database()
-
-  codeminer_set_version(lookup = c("  ICD-10  " = "  UKB v4  "))
-  expect_equal(
-    .codeminer_env$active_versions$lookup[["ICD-10"]],
-    "UKB v4"
-  )
-})
-
-test_that("codeminer_set_version() merges with existing pins", {
-  local_build_temp_database()
-
-  codeminer_set_version(lookup = c("ICD-10" = "UKB v4"))
-  codeminer_set_version(lookup = c("Read v3" = "UKB v4"))
-
-  expect_equal(.codeminer_env$active_versions$lookup[["ICD-10"]], "UKB v4")
-  expect_equal(.codeminer_env$active_versions$lookup[["Read v3"]], "UKB v4")
-})
-
-test_that("codeminer_set_version() overwrites existing pin for same key", {
-  local_build_temp_database()
-
-  codeminer_set_version(lookup = c("ICD-10" = "UKB v4"))
-  suppressWarnings(
-    codeminer_set_version(lookup = c("ICD-10" = "UKB v5"))
-  )
-
-  expect_equal(.codeminer_env$active_versions$lookup[["ICD-10"]], "UKB v5")
-})
-
-test_that("codeminer_set_version() errors with no arguments", {
-  local_build_temp_database()
-
-  expect_error(
-    codeminer_set_version(),
-    "At least one"
-  )
-})
-
-test_that("codeminer_set_version() errors with unnamed vector", {
-  local_build_temp_database()
-
-  expect_error(
-    codeminer_set_version(lookup = c("UKB v4")),
-    "named character vector"
-  )
-})
-
-test_that("codeminer_set_version() errors when pinning to 'latest'", {
-  local_build_temp_database()
-
-  expect_error(
-    codeminer_set_version(lookup = c("ICD-10" = "latest")),
-    "latest.*cannot be used"
-  )
-})
-
-test_that("codeminer_set_version() warns for non-existent version", {
+test_that("a version option naming an unknown key or version warns once", {
   suppressMessages(local_build_temp_dummy_database())
+  local_unset_version_options()
 
+  withr::local_options(codeminer.lookup_version = c("ICD-10" = "nonexistent"))
   expect_warning(
-    codeminer_set_version(lookup = c("ICD-10" = "nonexistent_version")),
-    "No lookup metadata found"
+    option_version("lookup", "ICD-10"),
+    class = "codeminer_version_option_unmatched"
   )
+  expect_no_warning(option_version("lookup", "ICD-10"))
+
+  withr::local_options(codeminer.lookup_version = c("ICD-1O" = "UKB v4"))
+  expect_warning(
+    option_version("lookup", "Read v3"),
+    class = "codeminer_version_option_unmatched"
+  )
+
+  withr::local_options(codeminer.lookup_version = c("ICD-10" = "UKB v4"))
+  expect_no_warning(option_version("lookup", "ICD-10"))
 })
 
-test_that("codeminer_set_version() errors for bad mapping key format", {
-  local_build_temp_database()
+# The latest-version cache ----------------------------------------------------
 
-  expect_error(
-    codeminer_set_version(mapping = c("bad_format" = "v1")),
-    "from > to"
-  )
-})
-
-# codeminer_clear_versions() -----------------------------------------------
-
-test_that("codeminer_clear_versions() removes all pins", {
-  local_build_temp_database()
-
-  codeminer_set_version(lookup = c("ICD-10" = "UKB v4"))
-  expect_true(length(.codeminer_env$active_versions) > 0)
-
-  codeminer_clear_versions()
-  expect_equal(length(.codeminer_env$active_versions), 0)
-})
-
-test_that("codeminer_clear_versions() selectively clears by type", {
-  local_build_temp_database()
-
-  codeminer_set_version(
-    lookup = c("ICD-10" = "UKB v4", "Read v3" = "UKB v4"),
-    relationship = c("ICD-10" = "UKB v4")
-  )
-
-  # Clear only ICD-10 lookup — Read 3 and relationship should remain
-  codeminer_clear_versions(lookup = "ICD-10")
-  expect_null(.codeminer_env$active_versions[["lookup"]][["ICD-10"]])
-  expect_equal(
-    .codeminer_env$active_versions[["lookup"]][["Read v3"]],
-    "UKB v4"
-  )
-  expect_equal(
-    .codeminer_env$active_versions[["relationship"]][["ICD-10"]],
-    "UKB v4"
-  )
-})
-
-test_that("'latest' version is auto-cached on first resolution", {
+test_that("'latest' is resolved once per key and adding a table drops it", {
   suppressMessages(local_build_temp_dummy_database())
+  local_unset_version_options()
 
-  # First call resolves and caches "latest"
-  result1 <- CODES("E10", type = "ICD-10", lookup_version = "latest")
-  cached <- .codeminer_env$active_versions[["lookup"]][["ICD-10"]]
-  expect_false(is.null(cached))
-
-  # Second call uses the cached version (no re-resolution)
-  result2 <- CODES("E10", type = "ICD-10", lookup_version = "latest")
+  result1 <- CODES("E10", type = "ICD-10")
+  expect_identical(.codeminer_env$latest_versions$lookup[["ICD-10"]], "UKB v4")
+  result2 <- CODES("E10", type = "ICD-10")
   expect_identical(result1, result2)
-})
 
-test_that("codeminer_disconnect() also clears version pins", {
-  local_build_temp_database()
-
-  codeminer_set_version(lookup = c("ICD-10" = "UKB v4"))
-  codeminer_disconnect()
-
-  expect_false(exists("active_versions", envir = .codeminer_env))
-})
-
-# Pinned versions affect resolution ----------------------------------------
-
-test_that("pinned lookup version overrides 'latest' resolution", {
-  suppressMessages(local_build_temp_dummy_database())
-
-  # Add a second version of ICD-10
-  test_table <- data.frame(
-    code = c("PIN1", "PIN2"),
-    description = c("Pinned code 1", "Pinned code 2")
-  )
-  add_lookup_table(
-    test_table,
+  suppressMessages(add_lookup_table(
+    data.frame(code = "NEW1", description = "new"),
     lookup_metadata("ICD-10", lookup_version = "UKB v5")
+  ))
+  expect_null(.codeminer_env$latest_versions$lookup[["ICD-10"]])
+  expect_true("NEW1" %in% CODES("all", type = "ICD-10")$code)
+  expect_identical(.codeminer_env$latest_versions$lookup[["ICD-10"]], "UKB v5")
+
+  suppressMessages(remove_lookup_table("ICD-10", "UKB v5"))
+  expect_null(.codeminer_env$latest_versions$lookup[["ICD-10"]])
+})
+
+test_that("codeminer_disconnect() clears the latest-version cache", {
+  suppressMessages(local_build_temp_dummy_database())
+  local_unset_version_options()
+
+  CODES("E10", type = "ICD-10")
+  codeminer_disconnect()
+  expect_false(exists("latest_versions", envir = .codeminer_env))
+})
+
+# Version options affect resolution --------------------------------------------
+
+test_that("the lookup version option selects per key; an explicit version wins", {
+  suppressMessages(local_build_temp_dummy_database())
+  local_unset_version_options()
+
+  suppressMessages(add_lookup_table(
+    data.frame(code = c("PIN1", "PIN2"), description = c("p1", "p2")),
+    lookup_metadata("ICD-10", lookup_version = "UKB v5")
+  ))
+
+  # Unset: latest is v5
+  expect_true("PIN1" %in% CODES("all", type = "ICD-10")$code)
+
+  # Named option: ICD-10 on v4, Read v3 untouched
+  withr::local_options(codeminer.lookup_version = c("ICD-10" = "UKB v4"))
+  expect_false("PIN1" %in% CODES("all", type = "ICD-10")$code)
+  expect_gt(nrow(CODES("all", type = "Read v3")), 0)
+
+  # Explicit version wins over the option
+  expect_true(
+    "PIN1" %in% CODES("all", type = "ICD-10", lookup_version = "UKB v5")$code
   )
 
-  # Without pin, "latest" resolves to v5 (highest numeric)
-  result_latest <- CODES("all", type = "ICD-10", lookup_version = "latest")
-  expect_true("PIN1" %in% result_latest$code)
-
-  # Pin to v4
-  codeminer_set_version(lookup = c("ICD-10" = "UKB v4"))
-
-  # Now "latest" should resolve to v4
-  result_pinned <- CODES("all", type = "ICD-10", lookup_version = "latest")
-  expect_false("PIN1" %in% result_pinned$code)
-
-  # Explicit version still overrides the pin
-  result_explicit <- CODES("all", type = "ICD-10", lookup_version = "UKB v5")
-  expect_true("PIN1" %in% result_explicit$code)
+  # Scalar option applies to every key
+  withr::local_options(codeminer.lookup_version = "UKB v4")
+  expect_false("PIN1" %in% CODES("all", type = "ICD-10")$code)
 })
 
-test_that("pinned relationship version overrides 'latest' resolution", {
+test_that("relationship and mapping version options are used", {
   suppressMessages(local_build_temp_dummy_database())
-
+  local_unset_version_options()
   con <- get_db_con()
-  meta <- get_metadata_for_relationship(con, "ICD-10", "latest")
-  expect_equal(meta$relationship_version, "UKB v4")
 
-  # Pin to the known version and verify it's used
-  codeminer_set_version(relationship = c("ICD-10" = "UKB v4"))
-  meta_pinned <- get_metadata_for_relationship(con, "ICD-10", "latest")
-  expect_equal(meta_pinned$relationship_version, "UKB v4")
-})
+  expect_equal(
+    get_metadata_for_relationship(con, "ICD-10", "latest")$relationship_version,
+    "UKB v4"
+  )
+  expect_equal(
+    get_metadata_for_mapping(con, "Read v3", "ICD-10", "latest")$map_version,
+    "UKB v4"
+  )
 
-test_that("pinned mapping version overrides 'latest' resolution", {
-  suppressMessages(local_build_temp_dummy_database())
-
-  con <- get_db_con()
-  meta <- get_metadata_for_mapping(con, "Read v3", "ICD-10", "latest")
-  expect_equal(meta$map_version, "UKB v4")
-
-  # Pin the mapping version
-  codeminer_set_version(mapping = c("Read v3 > ICD-10" = "UKB v4"))
-  meta_pinned <- get_metadata_for_mapping(con, "Read v3", "ICD-10", "latest")
-  expect_equal(meta_pinned$map_version, "UKB v4")
+  # The option is consulted before the cache, keyed either direction
+  withr::local_options(
+    codeminer.relationship_version = c("ICD-10" = "no-such"),
+    codeminer.map_version = c("ICD-10 > Read v3" = "no-such")
+  )
+  suppressWarnings({
+    expect_error(
+      get_metadata_for_relationship(con, "ICD-10", "latest"),
+      "no-such"
+    )
+    expect_error(
+      get_metadata_for_mapping(con, "Read v3", "ICD-10", "latest"),
+      "no-such"
+    )
+  })
 })
 
 # Reserved "latest" version name -----------------------------------------
@@ -420,11 +379,28 @@ test_that("add_metadata_table() rejects '>' in code_type values", {
   )
 })
 
-# codeminer_status() with active versions -----------------------------------
+# codeminer_status() with version settings ---------------------------------
 
-test_that("codeminer_status() shows active versions", {
-  local_build_temp_database()
+test_that("codeminer_status() shows version options and resolved versions", {
+  suppressMessages(local_build_temp_dummy_database())
+  local_unset_version_options()
 
-  codeminer_set_version(lookup = c("ICD-10" = "UKB v4"))
-  expect_message(codeminer_status(), "Active versions")
+  withr::local_options(
+    codeminer.lookup_version = c("ICD-10" = "UKB v4"),
+    codeminer.map_version = "UKB v4"
+  )
+  get_metadata_for_lookup(get_db_con(), "Read v3", "latest")
+
+  out <- paste(capture_messages(codeminer_status()), collapse = "\n")
+  expect_match(out, "codeminer.lookup_version")
+  expect_match(out, "ICD-10.*UKB v4")
+  expect_match(out, "codeminer.map_version.*UKB v4.*every key")
+  expect_match(out, "Latest versions resolved")
+  expect_match(out, "lookup.*Read v3.*UKB v4")
+
+  withr::local_options(codeminer.lookup_version = c("UKB v4", "UKB v5"))
+  expect_match(
+    paste(capture_messages(codeminer_status()), collapse = "\n"),
+    "codeminer.lookup_version.*invalid"
+  )
 })

@@ -11,8 +11,8 @@
 CHILDREN(
   ...,
   type = getOption("codeminer.code_type"),
-  lookup_version = getOption("codeminer.lookup_version", default = "latest"),
-  relationship_version = getOption("codeminer.relationship_version", default = "latest"),
+  lookup_version = "latest",
+  relationship_version = "latest",
   preferred_description_only = TRUE,
   max_nodes = getOption("codeminer.max_traversal_nodes", default = 20000L),
   col_filters = "default"
@@ -21,8 +21,8 @@ CHILDREN(
 PARENTS(
   ...,
   type = getOption("codeminer.code_type"),
-  lookup_version = getOption("codeminer.lookup_version", default = "latest"),
-  relationship_version = getOption("codeminer.relationship_version", default = "latest"),
+  lookup_version = "latest",
+  relationship_version = "latest",
   preferred_description_only = TRUE,
   max_nodes = getOption("codeminer.max_traversal_nodes", default = 20000L),
   col_filters = "default"
@@ -32,8 +32,8 @@ N_CHILDREN(
   ...,
   depth = 1,
   type = getOption("codeminer.code_type"),
-  lookup_version = getOption("codeminer.lookup_version", default = "latest"),
-  relationship_version = getOption("codeminer.relationship_version", default = "latest"),
+  lookup_version = "latest",
+  relationship_version = "latest",
   preferred_description_only = TRUE,
   max_nodes = getOption("codeminer.max_traversal_nodes", default = 20000L),
   col_filters = "default",
@@ -44,8 +44,8 @@ N_PARENTS(
   ...,
   depth = 1,
   type = getOption("codeminer.code_type"),
-  lookup_version = getOption("codeminer.lookup_version", default = "latest"),
-  relationship_version = getOption("codeminer.relationship_version", default = "latest"),
+  lookup_version = "latest",
+  relationship_version = "latest",
   preferred_description_only = TRUE,
   max_nodes = getOption("codeminer.max_traversal_nodes", default = 20000L),
   col_filters = "default",
@@ -57,9 +57,13 @@ N_PARENTS(
 
 \item{type}{Code type (character).}
 
-\item{lookup_version}{Lookup table version (character).}
+\item{lookup_version}{Lookup table version. Default \code{"latest"}: the
+\code{codeminer.lookup_version} option's entry for \code{type} where set, else the
+latest registered version. See \code{\link[=option_version]{option_version()}}.}
 
-\item{relationship_version}{Relationship table version (character).}
+\item{relationship_version}{Relationship table version. Default \code{"latest"}:
+the \code{codeminer.relationship_version} option's entry for \code{type} where
+set, else the latest registered version.}
 
 \item{preferred_description_only}{Logical. If \code{TRUE}, return only preferred
 descriptions.}

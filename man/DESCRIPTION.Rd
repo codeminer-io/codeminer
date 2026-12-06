@@ -7,7 +7,7 @@
 DESCRIPTION(
   pattern,
   type = getOption("codeminer.code_type"),
-  lookup_version = getOption("codeminer.lookup_version", default = "latest"),
+  lookup_version = "latest",
   ignore_case = TRUE,
   preferred_description_only = TRUE,
   col_filters = "default"
@@ -23,9 +23,12 @@ available in the lookup tables. See \code{\link[=add_lookup_table]{add_lookup_ta
 lookup tables. This can also be configured through the
 \code{codeminer.code_type} option.}
 
-\item{lookup_version}{character. Version of the lookup table to use. Default:
-\code{"latest"}. Can be configured through the \code{codeminer.lookup_version}
-option.}
+\item{lookup_version}{character. Version of the lookup table to use.
+Default \code{"latest"}: the \code{codeminer.lookup_version} option's entry for
+this code type where set, else the latest registered version. The option
+takes one version string for every code type or a named vector per code
+type; see \code{\link[=option_version]{option_version()}} and \code{vignette("configure-queries")}. An
+explicit version always wins.}
 
 \item{ignore_case}{If \code{TRUE} (default), ignore case in \code{description}.}
 

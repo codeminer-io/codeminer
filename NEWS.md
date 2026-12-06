@@ -18,6 +18,21 @@
   the option (or an enclosing `with_col_filters()`), then the metadata
   defaults.
 
+* Table versions are set through the `codeminer.lookup_version`,
+  `codeminer.relationship_version` and `codeminer.map_version` options, which
+  now accept a named vector keyed by code type (or `"from > to"`) as well as
+  a single string, e.g.
+  `options(codeminer.lookup_version = c("SNOMED CT" = "uk_sct2mo_43.1.0"))`.
+  `codeminer_set_version()` and `codeminer_clear_versions()` are removed. New
+  `option_version()` resolves the option for a key, so other front ends can
+  apply the same setting. Adding or removing a table now drops the cached
+  `"latest"` resolution for its key instead of asking you to clear it.
+  `codeminer_status()` shows the version options and the versions `"latest"`
+  resolved to this session.
+
+* Documentation fixes: `preferred_description_only` defaults to `TRUE` and
+  `chunk_batch_size` to 200000, as the code always did.
+
 * New vignette `vignette("configure-queries")`: a task-led guide to setting
   table versions and column filters per call, per session and per script, with
   SNOMED CT scenarios (inactive concepts, inactive relationships, one module,
