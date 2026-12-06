@@ -296,9 +296,14 @@ options(
 
 # Column filters
 
-Some tables contain rows that should be excluded by default — for example, inactive SNOMED CT concepts or approximate code mappings. Column filters (`col_filters`) let table authors declare which columns are filterable, what values are available, and which values should be selected by default. You can override them per call, per session, or per scope; the model in one sentence:
+Some tables contain rows that should be excluded by default — for example, inactive SNOMED CT concepts or approximate code mappings. Column filters (`col_filters`) let table authors declare which columns are filterable, what values are available, and which values should be selected by default. You can override them per call, per session, or per scope. For each table a query reads, codeminer uses the first of these that is set:
 
-> For each table a query touches: the call's `col_filters` entry, else the `codeminer.col_filters` option, else the metadata defaults — first match wins, replacing the whole set; `NA` means unfiltered at whatever level you apply it.
+1. the `col_filters` argument on the call
+2. the `codeminer.col_filters` option, which `with_col_filters()` sets for
+   the duration of an expression
+3. the default filters registered in the database
+
+See `vignette("col_filters")` for how entries replace each other and what `NA` means.
 
 ```r
 # Defaults (from metadata, or the codeminer.col_filters option)

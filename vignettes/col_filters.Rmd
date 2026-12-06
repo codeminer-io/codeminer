@@ -26,12 +26,15 @@ concepts, unassured code mappings, retired descriptions. Column filters
 values are available, and which are selected by default; and let you override
 those defaults per call, per session, or per scope.
 
-The whole model fits in one sentence:
+For each table a query reads, codeminer uses the first of these that is set:
 
-> **For each table a query touches: the call's `col_filters` entry, else the
-> `codeminer.col_filters` option, else the metadata defaults — first match
-> wins, replacing the whole set; `NA` means unfiltered at whatever level you
-> apply it.**
+1. the `col_filters` argument on the call
+2. the `codeminer.col_filters` option, which `with_col_filters()` sets for
+   the duration of an expression
+3. the default filters registered in the database
+
+Whichever applies replaces the table's filters as a whole rather than merging
+with the others. `NA` at any level means "don't filter".
 
 This vignette is the reference for that model. For a task-led guide to the
 common settings (table versions, inactive SNOMED CT concepts and
@@ -300,7 +303,7 @@ after the scope has ended.
 # Amending filters: the round-trip workflow
 
 `get_col_filters()` returns the currently registered default filters for
-every table, in exactly the shape the `col_filters` argument (and the pins)
+every table, in exactly the shape the `col_filters` argument (and the option)
 accept. Amend it with plain assignment and pass it back:
 
 ```{r round-trip}

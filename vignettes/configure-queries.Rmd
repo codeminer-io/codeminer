@@ -38,11 +38,18 @@ table wins:
 | An expression | — | `with_col_filters()` |
 | The session or a script | `options(codeminer.lookup_version = ...)` etc. | `options(codeminer.col_filters = ...)` |
 
-So the order of precedence for filters is: the `col_filters` argument, then the
-`codeminer.col_filters` option (which an enclosing `with_col_filters()` sets
-temporarily), then the defaults registered in the database. For versions it is
-the argument, then the `codeminer.*_version` option's entry for the code type,
-then the latest registered version.
+For column filters, the first of these that is set wins, per table:
+
+1. the `col_filters` argument on the call
+2. the `codeminer.col_filters` option, which `with_col_filters()` sets for
+   the duration of an expression
+3. the default filters registered in the database
+
+For table versions, likewise per code type:
+
+1. the version argument on the call (`lookup_version = ` etc.)
+2. the `codeminer.*_version` option's entry for the code type
+3. the latest registered version
 
 The options a script can set, all read when a query runs:
 
