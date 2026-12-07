@@ -615,11 +615,13 @@ graph_closure_codes <- function(
 #'   Defaults to `getOption("codeminer.max_tree_codes", default = 10000)` —
 #'   a guardrail against accidentally materialising a SNOMED-sized
 #'   subgraph in R memory.
-#' @param relationship_version Relationship table version. Defaults to
-#'   `"latest"`. Can be configured via the `codeminer.relationship_version`
-#'   option.
-#' @param lookup_version Lookup table version. Defaults to `"latest"`. Can
-#'   be configured via the `codeminer.lookup_version` option.
+#' @param relationship_version Relationship table version. Default
+#'   `"latest"`: the `codeminer.relationship_version` option's entry for
+#'   `type` where set, else the latest registered version. See
+#'   [option_version()].
+#' @param lookup_version Lookup table version. Default `"latest"`: the
+#'   `codeminer.lookup_version` option's entry for `type` where set, else the
+#'   latest registered version.
 #' @param col_filters Column filters for the tables this query touches (the
 #'   relationship table and the lookup table, each addressed by its own
 #'   type + key). See [CODES()] for details.
@@ -644,9 +646,10 @@ graph_closure_codes <- function(
 #' @section Options:
 #' - `codeminer.max_tree_codes`: default size cap for the expanded code set.
 #'   Overridden by the `max_codes` argument.
-#' - `codeminer.code_type`, `codeminer.lookup_version`,
-#'   `codeminer.relationship_version`: shared with [CODES()] / [CHILDREN()] /
-#'   [PARENTS()], used as defaults for the corresponding arguments.
+#' - `codeminer.code_type`: default for `type`, shared with [CODES()] /
+#'   [CHILDREN()] / [PARENTS()].
+#' - `codeminer.lookup_version`, `codeminer.relationship_version`: the
+#'   versions used when the arguments are `"latest"`; see [option_version()].
 #'
 #' @export
 #' @family Clinical code lookups and mappings
@@ -667,11 +670,8 @@ get_relationship_tree <- function(
   type = getOption("codeminer.code_type"),
   expand_to_descendants = TRUE,
   max_codes = getOption("codeminer.max_tree_codes", default = 10000),
-  relationship_version = getOption(
-    "codeminer.relationship_version",
-    default = "latest"
-  ),
-  lookup_version = getOption("codeminer.lookup_version", default = "latest"),
+  relationship_version = "latest",
+  lookup_version = "latest",
   col_filters = "default",
   preferred_description_only = TRUE,
   con = NULL,

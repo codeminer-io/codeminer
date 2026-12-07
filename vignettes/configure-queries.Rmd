@@ -36,7 +36,7 @@ table wins:
 |---|---|---|
 | One call | `lookup_version = `, `relationship_version = `, `map_version = ` | `col_filters = ` |
 | An expression | — | `with_col_filters()` |
-| The session or a script | `codeminer_set_version()`, `options(codeminer.lookup_version = ...)` etc. | `options(codeminer.col_filters = ...)` |
+| The session or a script | `options(codeminer.lookup_version = ...)` etc. | `options(codeminer.col_filters = ...)` |
 
 For column filters, the first of these that is set wins, per table:
 
@@ -45,9 +45,11 @@ For column filters, the first of these that is set wins, per table:
    the duration of an expression
 3. the default filters registered in the database
 
-For versions it is
-the argument, then `codeminer_set_version()` pins, then the
-`codeminer.*_version` options, then `"latest"`.
+For table versions, likewise per code type:
+
+1. the version argument on the call (`lookup_version = ` etc.)
+2. the `codeminer.*_version` option's entry for the code type
+3. the latest registered version
 
 The options a script can set, all read when a query runs:
 
@@ -55,9 +57,9 @@ The options a script can set, all read when a query runs:
 |---|---|---|
 | `codeminer.code_type` | unset | `type` on lookup and relationship queries (not `MAP()`) |
 | `codeminer.map_from`, `codeminer.map_to` | unset | `from` and `to` in `MAP()` |
-| `codeminer.lookup_version` | `"latest"` | `lookup_version` |
-| `codeminer.relationship_version` | `"latest"` | `relationship_version` |
-| `codeminer.map_version` | `"latest"` | `map_version` in `MAP()` |
+| `codeminer.lookup_version` | unset | `lookup_version`: one string for every code type, or a named vector per code type |
+| `codeminer.relationship_version` | unset | `relationship_version`, likewise |
+| `codeminer.map_version` | unset | `map_version` in `MAP()`, keyed `"from > to"` |
 | `codeminer.col_filters` | unset | `col_filters`, when a call leaves it at `"default"` |
 | `codeminer.max_traversal_nodes` | `20000` | `max_nodes` on hierarchy queries |
 | `codeminer.max_tree_codes` | `10000` | `max_codes` in `get_relationship_tree()` |
@@ -65,36 +67,46 @@ The options a script can set, all read when a query runs:
 
 Put the options at the top of a script, in the same block that attaches the
 package, so anyone reading the script sees what every result depends on.
-`codeminer_status()` prints the pins and the filter option in force.
+`codeminer_status()` prints the options in force and the versions `"latest"`
+resolved to.
 
 # Use a specific table version
 
 A database can hold several versions of a lookup, relationship or mapping
-table. `"latest"` is resolved once per session and cached, so a script is
-consistent, but a result you want to reproduce later should name its version.
+table. `"latest"` means the version whose string contains the largest number
+(alphabetical order when a version has no digits). It is resolved once per
+session and cached, with a message the first time, so a script is consistent;
+but a result you want to reproduce later should name its version.
 
 ```{r versions}
-# What is in the database, and which version "latest" currently means
+# What is in the database
 get_codeminer_metadata("lookup")[, c("code_type", "lookup_version")]
 
-# Pin one code type for the session
-codeminer_set_version(lookup = c("ICD-10" = "UKB v4"))
+# One code type on a particular version; others stay on "latest"
+options(codeminer.lookup_version = c("ICD-10" = "UKB v4"))
+option_version("lookup", "ICD-10")
+option_version("lookup", "Read v3")
 codeminer_status()
 
-codeminer_clear_versions()
+options(codeminer.lookup_version = NULL)
 ```
 
-The `codeminer.lookup_version`, `codeminer.relationship_version` and
-`codeminer.map_version` options set one version string for every code type,
-which suits a database built from a single release:
+A single string sets the same version for every code type, which suits a
+database built from one release:
 
 ```r
 options(codeminer.lookup_version = "UKB v4", codeminer.map_version = "UKB v4")
 ```
 
-Pins are per code type, so when different code types need different versions,
-use `codeminer_set_version()` in the setup block instead. An explicit
-`lookup_version = ` argument always wins over both.
+An explicit `lookup_version = ` argument always wins over the option.
+
+## Recording the versions a recipe used
+
+Over a local database, `codeminer_status()` lists the versions `"latest"`
+resolved to in this session. Everywhere, `get_codeminer_metadata()` lists the
+registered versions, so a recipe can record what it ran against by printing
+the rows for the code types it used, or by naming the versions in its setup
+block as above.
 
 # The SNOMED CT filters
 
@@ -337,9 +349,9 @@ options(
   codeminer.code_type = "SNOMED CT",
   codeminer.col_filters = list(relationship = list("SNOMED CT" = NA))
 )
-codeminer_set_version(
-  lookup = c("SNOMED CT" = "uk_sct2mo_43.1.0_20261021000001Z.zip"),
-  relationship = c("SNOMED CT" = "uk_sct2mo_43.1.0_20261021000001Z.zip")
+options(
+  codeminer.lookup_version = c("SNOMED CT" = "uk_sct2mo_43.1.0_20261021000001Z.zip"),
+  codeminer.relationship_version = c("SNOMED CT" = "uk_sct2mo_43.1.0_20261021000001Z.zip")
 )
 ```
 
@@ -347,9 +359,13 @@ For a project that shares settings between scripts, keep them in a JSON file
 and read it in the setup block. Filter objects round-trip through
 `jsonlite::toJSON()` and `jsonlite::fromJSON()` (see `vignette("col_filters")`,
 "The round-trip guarantee"), and `vignette("codeminer")` shows the same
-pattern for version pins.
+pattern for versions.
 
 ```{r cleanup, include = FALSE}
-options(codeminer.col_filters = NULL)
-codeminer_clear_versions()
+options(
+  codeminer.col_filters = NULL,
+  codeminer.lookup_version = NULL,
+  codeminer.relationship_version = NULL,
+  codeminer.map_version = NULL
+)
 ```

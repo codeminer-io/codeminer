@@ -13,7 +13,7 @@ DESCRIPTION_CHUNK(
   accumulated_so_far = 0L,
   max_rows = getOption("codeminer.max_leaf_rows", default = 30000L),
   max_chunk_matches = getOption("codeminer.max_chunk_matches", default = 20000L),
-  lookup_version = getOption("codeminer.lookup_version", default = "latest"),
+  lookup_version = "latest",
   ignore_case = TRUE,
   preferred_description_only = TRUE,
   col_filters = "default"
@@ -33,7 +33,7 @@ lookup tables. This can also be configured through the
 the first call.}
 
 \item{batch_size}{Integer. Number of \code{rowid}s to scan in this call.
-Defaults to \code{getOption("codeminer.chunk_batch_size", default = 2000)}.}
+Defaults to \code{getOption("codeminer.chunk_batch_size", default = 200000)}.}
 
 \item{total_rows}{Integer or \code{NULL}. The underlying table's total row
 count. Pass \code{NULL} on the first call (it will be resolved and returned);
@@ -58,9 +58,12 @@ this bounds a single call's worst case independently of \code{batch_size}.
 Aborts with class \code{codeminer_chunk_match_limit_exceeded} if exceeded.
 Defaults to \code{getOption("codeminer.max_chunk_matches", default = 20000)}.}
 
-\item{lookup_version}{character. Version of the lookup table to use. Default:
-\code{"latest"}. Can be configured through the \code{codeminer.lookup_version}
-option.}
+\item{lookup_version}{character. Version of the lookup table to use.
+Default \code{"latest"}: the \code{codeminer.lookup_version} option's entry for
+this code type where set, else the latest registered version. The option
+takes one version string for every code type or a named vector per code
+type; see \code{\link[=option_version]{option_version()}} and \code{vignette("configure-queries")}. An
+explicit version always wins.}
 
 \item{ignore_case}{If \code{TRUE} (default), ignore case in \code{description}.}
 

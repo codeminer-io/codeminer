@@ -193,11 +193,8 @@ relationship_types_for_codes <- function(
 RELATIONSHIP_TYPES_FROM <- function(
   ...,
   type = getOption("codeminer.code_type"),
-  relationship_version = getOption(
-    "codeminer.relationship_version",
-    default = "latest"
-  ),
-  lookup_version = getOption("codeminer.lookup_version", default = "latest"),
+  relationship_version = "latest",
+  lookup_version = "latest",
   preferred_description_only = TRUE,
   col_filters = "default"
 ) {
@@ -227,11 +224,8 @@ RELATIONSHIP_TYPES_FROM <- function(
 RELATIONSHIP_TYPES_TO <- function(
   ...,
   type = getOption("codeminer.code_type"),
-  relationship_version = getOption(
-    "codeminer.relationship_version",
-    default = "latest"
-  ),
-  lookup_version = getOption("codeminer.lookup_version", default = "latest"),
+  relationship_version = "latest",
+  lookup_version = "latest",
   preferred_description_only = TRUE,
   col_filters = "default"
 ) {
@@ -261,11 +255,8 @@ RELATIONSHIP_TYPES_TO <- function(
 RELATIONSHIP_TYPES <- function(
   pattern = NULL,
   type = getOption("codeminer.code_type"),
-  relationship_version = getOption(
-    "codeminer.relationship_version",
-    default = "latest"
-  ),
-  lookup_version = getOption("codeminer.lookup_version", default = "latest"),
+  relationship_version = "latest",
+  lookup_version = "latest",
   ignore_case = TRUE,
   preferred_description_only = TRUE,
   col_filters = "default"

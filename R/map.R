@@ -3,9 +3,14 @@
 #' @param ... Codes to map. Supports flexible input like [CODES()]. Special
 #'   value: `"all"` returns all mapped codes.
 #' @param from Coding system that `...` codes belong to. Optional if input is a
-#'   codelist with code_type.
-#' @param to Coding system to map codes to.
-#' @param map_version Version of the mapping table to use.
+#'   codelist with code_type. Defaults from the `codeminer.map_from` option.
+#' @param to Coding system to map codes to. Defaults from the
+#'   `codeminer.map_to` option.
+#' @param map_version Version of the mapping table to use. Default `"latest"`:
+#'   the `codeminer.map_version` option's entry for `"from > to"` (either
+#'   direction) where set, else the latest registered version. See
+#'   [option_version()]. `lookup_version` applies to the target (`to`)
+#'   lookup.
 #' @inheritParams CODES
 #'
 #' @details If no mapping table matching the `from -> to` direction is found,
@@ -58,8 +63,8 @@ MAP <- function(
   ...,
   from = getOption("codeminer.map_from"),
   to = getOption("codeminer.map_to"),
-  map_version = getOption("codeminer.map_version", default = "latest"),
-  lookup_version = getOption("codeminer.lookup_version", default = "latest"),
+  map_version = "latest",
+  lookup_version = "latest",
   col_filters = "default"
 ) {
   # Apply the col_filters argument as a call-scoped overlay: both the mapping

@@ -30,8 +30,7 @@ reference:
       - codeminer_disconnect
       - codeminer_status
       - codeminer_refresh_cache
-      - codeminer_set_version
-      - codeminer_clear_versions
+      - option_version
       - with_col_filters
 
   - title: Database management

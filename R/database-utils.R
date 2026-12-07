@@ -96,19 +96,19 @@ get_relationship_metadata <- function(con = NULL) {
 #' Resolve a single-row metadata entry by code_type + version
 #'
 #' Shared helper for `get_metadata_for_lookup()`, `get_metadata_for_mapping()`,
-#' and `get_metadata_for_relationship()`. Handles "latest" resolution (with
-#' pinned version override via `.codeminer_env$active_versions`) and error
-#' messaging.
+#' and `get_metadata_for_relationship()`. Handles "latest" resolution (the
+#' `codeminer.*_version` option for the key, else the version cached in
+#' `.codeminer_env$latest_versions`) and error messaging.
 #'
 #' @param meta Data frame of metadata rows.
 #' @param code_type_val Value to match in `code_type_col`.
 #' @param version_val Version string (or "latest").
 #' @param code_type_col Column name containing the code type.
 #' @param version_col Column name containing the version.
-#' @param pin_type Key into `.codeminer_env$active_versions` for pinned versions
-#'   (one of "lookup", "relationship", "mapping", or NULL to skip).
-#' @param pin_key Key to look up in the pinned versions list. Defaults to
-#'   `code_type_val`.
+#' @param pin_type Table type for the version option and cache (one of
+#'   "lookup", "relationship", "mapping", or NULL to skip both).
+#' @param pin_key Key for the version option and the latest-version cache.
+#'   Defaults to `code_type_val`.
 #' @param type_label Human-readable label for error messages (e.g. "lookup").
 #' @param add_fun_name Qualified function name for the "did you add..." hint.
 #' @param call Calling environment for error messages.
@@ -166,15 +166,20 @@ resolve_versioned_metadata <- function(
   # Filter to code_type
   filtered <- meta[meta[[code_type_col]] == code_type_val, ]
 
-  # Resolve "latest" — check pinned/cached version first, then resolve fresh.
-  # Resolved versions are cached in active_versions so the info message from
-
-  # get_latest_version() only appears once per code_type per session.
-  # Cache is invalidated by add/remove table functions and codeminer_refresh_cache().
+  # Resolve "latest": the codeminer.*_version option's entry for this key
+  # first (for mappings, in either direction), then the version cached the
+  # first time "latest" was resolved this session, so the message from
+  # get_latest_version() appears once per key. The cache is dropped for a key
+  # when a table is added or removed for it, and reset on connect.
+  if (identical(version_val, "latest") && !is.null(pin_type)) {
+    version_val <- option_version(pin_type, pin_key)
+  }
   if (identical(version_val, "latest")) {
-    pinned <- .codeminer_env$active_versions[[pin_type]][[pin_key]]
-    if (!is.null(pinned)) {
-      version_val <- pinned
+    cached <- if (!is.null(pin_type)) {
+      .codeminer_env$latest_versions[[pin_type]][[pin_key]]
+    }
+    if (!is.null(cached)) {
+      version_val <- cached
     } else {
       version_val <- get_latest_version(
         filtered[[version_col]],
@@ -182,10 +187,15 @@ resolve_versioned_metadata <- function(
         key = pin_key
       )
       if (!is.null(pin_type)) {
-        if (is.null(.codeminer_env$active_versions[[pin_type]])) {
-          .codeminer_env$active_versions[[pin_type]] <- list()
+        cache <- .codeminer_env$latest_versions
+        if (is.null(cache)) {
+          cache <- list()
         }
-        .codeminer_env$active_versions[[pin_type]][[pin_key]] <- version_val
+        if (is.null(cache[[pin_type]])) {
+          cache[[pin_type]] <- list()
+        }
+        cache[[pin_type]][[pin_key]] <- version_val
+        .codeminer_env$latest_versions <- cache
       }
     }
   }

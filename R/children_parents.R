@@ -12,8 +12,12 @@
 #'   transitive closure (all ancestors/descendants). Only used by `N_PARENTS()`
 #'   and `N_CHILDREN()`.
 #' @param type Code type (character).
-#' @param lookup_version Lookup table version (character).
-#' @param relationship_version Relationship table version (character).
+#' @param lookup_version Lookup table version. Default `"latest"`: the
+#'   `codeminer.lookup_version` option's entry for `type` where set, else the
+#'   latest registered version. See [option_version()].
+#' @param relationship_version Relationship table version. Default `"latest"`:
+#'   the `codeminer.relationship_version` option's entry for `type` where
+#'   set, else the latest registered version.
 #' @param preferred_description_only Logical. If `TRUE`, return only preferred
 #'   descriptions.
 #' @param max_nodes Integer. Ceiling on the number of codes the traversal can
@@ -41,11 +45,8 @@ NULL
 CHILDREN <- function(
   ...,
   type = getOption("codeminer.code_type"),
-  lookup_version = getOption("codeminer.lookup_version", default = "latest"),
-  relationship_version = getOption(
-    "codeminer.relationship_version",
-    default = "latest"
-  ),
+  lookup_version = "latest",
+  relationship_version = "latest",
   preferred_description_only = TRUE,
   max_nodes = getOption("codeminer.max_traversal_nodes", default = 20000L),
   col_filters = "default"
@@ -68,11 +69,8 @@ CHILDREN <- function(
 PARENTS <- function(
   ...,
   type = getOption("codeminer.code_type"),
-  lookup_version = getOption("codeminer.lookup_version", default = "latest"),
-  relationship_version = getOption(
-    "codeminer.relationship_version",
-    default = "latest"
-  ),
+  lookup_version = "latest",
+  relationship_version = "latest",
   preferred_description_only = TRUE,
   max_nodes = getOption("codeminer.max_traversal_nodes", default = 20000L),
   col_filters = "default"
@@ -96,11 +94,8 @@ N_CHILDREN <- function(
   ...,
   depth = 1,
   type = getOption("codeminer.code_type"),
-  lookup_version = getOption("codeminer.lookup_version", default = "latest"),
-  relationship_version = getOption(
-    "codeminer.relationship_version",
-    default = "latest"
-  ),
+  lookup_version = "latest",
+  relationship_version = "latest",
   preferred_description_only = TRUE,
   max_nodes = getOption("codeminer.max_traversal_nodes", default = 20000L),
   col_filters = "default",
@@ -147,11 +142,8 @@ N_PARENTS <- function(
   ...,
   depth = 1,
   type = getOption("codeminer.code_type"),
-  lookup_version = getOption("codeminer.lookup_version", default = "latest"),
-  relationship_version = getOption(
-    "codeminer.relationship_version",
-    default = "latest"
-  ),
+  lookup_version = "latest",
+  relationship_version = "latest",
   preferred_description_only = TRUE,
   max_nodes = getOption("codeminer.max_traversal_nodes", default = 20000L),
   col_filters = "default",

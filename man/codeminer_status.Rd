@@ -11,17 +11,17 @@ The attached database path, invisibly (\code{NULL} if none attached).
 }
 \description{
 Prints the current state of the workbench connection: the attached
-database, pinned versions and the \code{codeminer.col_filters} option when set.
+database, the \verb{codeminer.*_version} options and the versions \code{"latest"}
+resolved to this session, and the \code{codeminer.col_filters} option when set.
 }
 \seealso{
 Other Workbench management:
-\code{\link[=codeminer_clear_versions]{codeminer_clear_versions()}},
 \code{\link[=codeminer_connect]{codeminer_connect()}},
 \code{\link[=codeminer_disconnect]{codeminer_disconnect()}},
 \code{\link[=codeminer_refresh_cache]{codeminer_refresh_cache()}},
-\code{\link[=codeminer_set_version]{codeminer_set_version()}},
 \code{\link[=default_col_filters]{default_col_filters()}},
 \code{\link[=get_col_filters]{get_col_filters()}},
+\code{\link[=option_version]{option_version()}},
 \code{\link[=with_col_filters]{with_col_filters()}}
 }
 \concept{Workbench management}

@@ -26,11 +26,8 @@ NULL
 ATTRIBUTES_FOR <- function(
   ...,
   type = getOption("codeminer.code_type"),
-  lookup_version = getOption("codeminer.lookup_version", default = "latest"),
-  relationship_version = getOption(
-    "codeminer.relationship_version",
-    default = "latest"
-  ),
+  lookup_version = "latest",
+  relationship_version = "latest",
   relationship_types = NULL,
   preferred_description_only = TRUE,
   max_nodes = getOption("codeminer.max_traversal_nodes", default = 20000L),
@@ -82,11 +79,8 @@ ATTRIBUTES_FOR <- function(
 HAS_ATTRIBUTES <- function(
   ...,
   type = getOption("codeminer.code_type"),
-  lookup_version = getOption("codeminer.lookup_version", default = "latest"),
-  relationship_version = getOption(
-    "codeminer.relationship_version",
-    default = "latest"
-  ),
+  lookup_version = "latest",
+  relationship_version = "latest",
   relationship_types = NULL,
   preferred_description_only = TRUE,
   max_nodes = getOption("codeminer.max_traversal_nodes", default = 20000L),

@@ -23,7 +23,7 @@
 DESCRIPTION <- function(
   pattern,
   type = getOption("codeminer.code_type"),
-  lookup_version = getOption("codeminer.lookup_version", default = "latest"),
+  lookup_version = "latest",
   ignore_case = TRUE,
   preferred_description_only = TRUE,
   col_filters = "default"
@@ -99,7 +99,7 @@ DESCRIPTION <- function(
 #' @param cursor Integer. `rowid` to start this chunk's scan from. `0` for
 #'   the first call.
 #' @param batch_size Integer. Number of `rowid`s to scan in this call.
-#'   Defaults to `getOption("codeminer.chunk_batch_size", default = 2000)`.
+#'   Defaults to `getOption("codeminer.chunk_batch_size", default = 200000)`.
 #' @param total_rows Integer or `NULL`. The underlying table's total row
 #'   count. Pass `NULL` on the first call (it will be resolved and returned);
 #'   pass the previously-returned value on subsequent calls to skip
@@ -144,7 +144,7 @@ DESCRIPTION_CHUNK <- function(
     "codeminer.max_chunk_matches",
     default = 20000L
   ),
-  lookup_version = getOption("codeminer.lookup_version", default = "latest"),
+  lookup_version = "latest",
   ignore_case = TRUE,
   preferred_description_only = TRUE,
   col_filters = "default"

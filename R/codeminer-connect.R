@@ -104,10 +104,11 @@ codeminer_connect <- function(main = NULL) {
     codeminer_set_search_path()
   }
 
-  # Clear cached version selections — they may refer to a different database
-  .codeminer_env$active_versions <- list()
-  # Re-validate the `codeminer.col_filters` option against the new metadata
+  # Forget which versions "latest" resolved to: a different database may be
+  # attached. Re-validate the option values against the new metadata.
+  .codeminer_env$latest_versions <- list()
   clear_option_col_filters_cache()
+  clear_option_versions_cache()
 
   # Cache metadata from the attached database
   codeminer_refresh_cache()
@@ -135,7 +136,8 @@ codeminer_disconnect <- function() {
     "db_path",
     "main_explicit",
     "metadata",
-    "active_versions",
+    "latest_versions",
+    "option_versions",
     "active_col_filters",
     "option_col_filters"
   )) {
@@ -149,7 +151,8 @@ codeminer_disconnect <- function() {
 #' Show workbench status
 #'
 #' Prints the current state of the workbench connection: the attached
-#' database, pinned versions and the `codeminer.col_filters` option when set.
+#' database, the `codeminer.*_version` options and the versions `"latest"`
+#' resolved to this session, and the `codeminer.col_filters` option when set.
 #'
 #' @return The attached database path, invisibly (`NULL` if none attached).
 #' @export
@@ -171,18 +174,58 @@ codeminer_status <- function() {
     " " = "Database: {.file {db_path}}"
   )
 
-  # Show pinned versions if any
-  pins <- .codeminer_env$active_versions
-  if (length(pins) > 0) {
-    msgs <- c(msgs, "i" = "Active versions:")
-    for (type in names(pins)) {
-      for (key in names(pins[[type]])) {
-        # Pre-render: cli interpolates `msgs` only when emitted below, by
-        # which point the loop variables would all hold their final values.
+  # Show the codeminer.*_version options that are set. Everything in the
+  # loops is pre-rendered: cli interpolates `msgs` only when emitted below, by
+  # which point the loop variables would all hold their final values.
+  for (type in c("lookup", "relationship", "mapping")) {
+    name <- version_option_name(type)
+    option <- tryCatch(
+      option_versions(type),
+      codeminer_version_option_invalid = function(e) "invalid"
+    )
+    if (is.null(option)) {
+      next
+    }
+    if (identical(option, "invalid")) {
+      msgs <- c(
+        msgs,
+        "x" = escape_cli(cli::format_inline(
+          "Option {.code {name}}: invalid (queries will error)."
+        ))
+      )
+    } else if (is.null(names(option))) {
+      msgs <- c(
+        msgs,
+        "i" = escape_cli(cli::format_inline(
+          "Option {.code {name}}: {.val {option}} (every key)."
+        ))
+      )
+    } else {
+      msgs <- c(
+        msgs,
+        "i" = escape_cli(cli::format_inline("Option {.code {name}}:"))
+      )
+      for (key in names(option)) {
         msgs <- c(
           msgs,
           " " = escape_cli(cli::format_inline(
-            "  {type}: {.val {key}} = {.val {pins[[type]][[key]]}}"
+            "  {.val {key}} = {.val {option[[key]]}}"
+          ))
+        )
+      }
+    }
+  }
+
+  # Show which versions "latest" resolved to in this session
+  latest <- .codeminer_env$latest_versions
+  if (length(latest) > 0) {
+    msgs <- c(msgs, "i" = "Latest versions resolved this session:")
+    for (type in names(latest)) {
+      for (key in names(latest[[type]])) {
+        msgs <- c(
+          msgs,
+          " " = escape_cli(cli::format_inline(
+            "  {type}: {.val {key}} = {.val {latest[[type]][[key]]}}"
           ))
         )
       }
@@ -235,9 +278,8 @@ codeminer_status <- function() {
 #' after write operations.
 #'
 #' This refreshes the *metadata inventory* (which tables and versions exist
-#' in the database). It does not affect version selections — use
-#' [codeminer_clear_versions()] to reset which version is used for each
-#' code type.
+#' in the database). It does not touch the versions `"latest"` has resolved
+#' to this session; adding or removing a table drops that cache for its key.
 #'
 #' @return `NULL`, invisibly.
 #' @export
@@ -263,175 +305,6 @@ codeminer_refresh_cache <- function() {
     }
   }
 
-  invisible()
-}
-
-
-#' Pin table versions for the session
-#'
-#' Overrides the default "latest" version resolution for lookup, relationship,
-#' and/or mapping tables. Pinned versions persist until cleared with
-#' [codeminer_clear_versions()] or [codeminer_disconnect()].
-#'
-#' @param lookup Named character vector of lookup versions, keyed by code type.
-#'   E.g. `c("ICD-10" = "v42", "Read v3" = "v1")`.
-#' @param relationship Named character vector of relationship versions, keyed
-#'   by code type.
-#' @param mapping Named character vector of mapping versions, keyed by
-#'   `"from > to"` pairs. E.g. `c("Read 3 > ICD-10" = "v1")`.
-#'
-#' @details
-#' Pinned versions only affect "latest" resolution. Explicit version arguments
-#' on query functions (e.g. `CODES(..., lookup_version = "v1")`) always take
-#' precedence.
-#'
-#' Versions are also auto-cached the first time `"latest"` is resolved for a
-#' given code type. Calling `codeminer_set_version()` overrides any
-#' auto-cached version.
-#'
-#' New pins are merged with existing ones. To replace all pins, call
-#' [codeminer_clear_versions()] first.
-#'
-#' @return The current pinned versions (a list), invisibly.
-#' @export
-#' @family Workbench management
-#' @examples
-#' \dontrun{
-#' # Pin lookup versions for multiple code types
-#' codeminer_set_version(
-#'   lookup = c("ICD-10" = "v42", "Read v3" = "v1")
-#' )
-#'
-#' # Pin mapping version for a specific pair
-#' codeminer_set_version(
-#'   mapping = c("Read 3 > ICD-10" = "v1")
-#' )
-#'
-#' # Clear all pins
-#' codeminer_clear_versions()
-#' }
-codeminer_set_version <- function(
-  lookup = NULL,
-  relationship = NULL,
-  mapping = NULL
-) {
-  if (is.null(lookup) && is.null(relationship) && is.null(mapping)) {
-    codeminer_abort(
-      "At least one of {.arg lookup}, {.arg relationship}, or {.arg mapping} must be provided."
-    )
-  }
-
-  # Trim whitespace from keys and values (users may copy-paste from configs)
-  if (!is.null(lookup)) {
-    lookup <- trim_pins(lookup)
-  }
-  if (!is.null(relationship)) {
-    relationship <- trim_pins(relationship)
-  }
-  if (!is.null(mapping)) {
-    mapping <- trim_pins(mapping)
-  }
-
-  # Reject "latest" as a pin value — it's the sentinel we're overriding
-  all_pins <- c(lookup, relationship, mapping)
-  if (any(all_pins == "latest")) {
-    codeminer_abort(
-      "{.val latest} cannot be used as a pinned version. Specify the actual version string instead."
-    )
-  }
-
-  # Initialise if needed
-  if (is.null(.codeminer_env$active_versions)) {
-    .codeminer_env$active_versions <- list()
-  }
-
-  # Validate and merge each type
-  if (!is.null(lookup)) {
-    validate_version_pins(lookup, "lookup", "lookup_version", "code_type")
-    .codeminer_env$active_versions$lookup <- merge_pins(
-      .codeminer_env$active_versions$lookup,
-      lookup
-    )
-  }
-  if (!is.null(relationship)) {
-    validate_version_pins(
-      relationship,
-      "relationship",
-      "relationship_version",
-      "code_type"
-    )
-    .codeminer_env$active_versions$relationship <- merge_pins(
-      .codeminer_env$active_versions$relationship,
-      relationship
-    )
-  }
-  if (!is.null(mapping)) {
-    mapping <- normalize_mapping_keys(mapping)
-    validate_version_pins(mapping, "mapping", "map_version", NULL)
-    .codeminer_env$active_versions$mapping <- merge_pins(
-      .codeminer_env$active_versions$mapping,
-      mapping
-    )
-  }
-
-  invisible(.codeminer_env$active_versions)
-}
-
-#' Clear active version selections
-#'
-#' Removes version selections from the current session. This covers both
-#' versions pinned explicitly with [codeminer_set_version()] and versions
-#' auto-cached on first `"latest"` resolution.
-#'
-#' Called with no arguments, all version selections are cleared and subsequent
-#' queries will re-resolve `"latest"` from the database. To clear only
-#' specific code types, pass them as character vectors.
-#'
-#' @param lookup Character vector of code types whose lookup version should
-#'   be cleared (e.g. `"ICD-10"`). `NULL` (default) means no lookup versions
-#'   are cleared unless all arguments are `NULL`.
-#' @param relationship Character vector of code types whose relationship
-#'   version should be cleared. `NULL` (default) means no relationship
-#'   versions are cleared unless all arguments are `NULL`.
-#' @param mapping Character vector of mapping keys (`"from > to"` format)
-#'   whose version should be cleared. `NULL` (default) means no mapping
-#'   versions are cleared unless all arguments are `NULL`.
-#'
-#' @return `NULL`, invisibly.
-#' @export
-#' @family Workbench management
-#' @examples
-#' \dontrun{
-#' # Clear all version selections
-#' codeminer_clear_versions()
-#'
-#' # Clear only the ICD-10 lookup version
-#' codeminer_clear_versions(lookup = "ICD-10")
-#'
-#' # Clear lookup and relationship versions for SNOMED CT
-#' codeminer_clear_versions(
-#'   lookup = "SNOMED CT",
-#'   relationship = "SNOMED CT"
-#' )
-#' }
-codeminer_clear_versions <- function(
-  lookup = NULL,
-  relationship = NULL,
-  mapping = NULL
-) {
-  if (is.null(lookup) && is.null(relationship) && is.null(mapping)) {
-    .codeminer_env$active_versions <- list()
-  } else {
-    for (key in lookup) {
-      .codeminer_env$active_versions[["lookup"]][[key]] <- NULL
-    }
-    for (key in relationship) {
-      .codeminer_env$active_versions[["relationship"]][[key]] <- NULL
-    }
-    for (key in mapping) {
-      .codeminer_env$active_versions[["mapping"]][[key]] <- NULL
-    }
-  }
   invisible()
 }
 
@@ -550,72 +423,6 @@ schema_table_exists <- function(con, schema, tbl_name) {
   nrow(DBI::dbGetQuery(con, query)) > 0
 }
 
-#' Validate version pins against cached metadata
-#' @noRd
-validate_version_pins <- function(
-  pins,
-  type,
-  version_col,
-  key_col,
-  call = rlang::caller_env()
-) {
-  if (!rlang::is_named(pins) || !is.character(pins)) {
-    codeminer_abort(
-      "{.arg {type}} must be a named character vector.",
-      call = call
-    )
-  }
-
-  # Validate mapping key format (always, regardless of metadata availability)
-  if (type == "mapping") {
-    for (key in names(pins)) {
-      parts <- trimws(strsplit(key, ">", fixed = TRUE)[[1]])
-      if (length(parts) != 2) {
-        codeminer_abort(
-          "Mapping key {.val {key}} must be in {.val from > to} format.",
-          call = call
-        )
-      }
-    }
-  }
-
-  # Cross-check against cached metadata (skip if metadata not available)
-  meta <- .codeminer_env$metadata[[type]]
-  if (is.null(meta)) {
-    return(invisible())
-  }
-
-  for (i in seq_along(pins)) {
-    key <- names(pins)[[i]]
-    version <- pins[[i]]
-
-    if (type == "mapping") {
-      parts <- trimws(strsplit(key, ">", fixed = TRUE)[[1]])
-      match <- meta$from_code_type == parts[1] &
-        meta$to_code_type == parts[2] &
-        meta[[version_col]] == version
-    } else {
-      match <- meta[[key_col]] == key & meta[[version_col]] == version
-    }
-
-    if (!any(match)) {
-      codeminer_warn(c(
-        "!" = "No {type} metadata found for {.val {key}} version {.val {version}}.",
-        "i" = "Pin will be set but may not resolve to a valid table."
-      ))
-    }
-  }
-  invisible()
-}
-
-#' Trim leading/trailing whitespace from pin names and values
-#' @noRd
-trim_pins <- function(pins) {
-  names(pins) <- trimws(names(pins))
-  pins[] <- trimws(pins)
-  pins
-}
-
 #' Normalize mapping pin keys to canonical "from > to" form
 #'
 #' Accepts flexible spacing (e.g. "Read 3>ICD-10", "Read 3 >  ICD-10") and
@@ -633,20 +440,6 @@ normalize_mapping_keys <- function(pins) {
   )
   names(pins) <- new_names
   pins
-}
-
-#' Merge new pins into existing pins (overwrite by name)
-#' @noRd
-merge_pins <- function(existing, new_pins) {
-  if (is.null(existing)) {
-    return(as.list(new_pins))
-  }
-  existing <- as.list(existing)
-  # New pins overwrite existing ones with the same name
-  for (nm in names(new_pins)) {
-    existing[[nm]] <- new_pins[[nm]]
-  }
-  existing
 }
 
 #' Merge one type's layer of column filters (new entries overwrite by key)

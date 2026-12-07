@@ -18,11 +18,14 @@
 #'   available in the lookup tables. See [add_lookup_table()] on how to add new
 #'   lookup tables. This can also be configured through the
 #'   `codeminer.code_type` option.
-#' @param lookup_version character. Version of the lookup table to use. Default:
-#'   `"latest"`. Can be configured through the `codeminer.lookup_version`
-#'   option.
+#' @param lookup_version character. Version of the lookup table to use.
+#'   Default `"latest"`: the `codeminer.lookup_version` option's entry for
+#'   this code type where set, else the latest registered version. The option
+#'   takes one version string for every code type or a named vector per code
+#'   type; see [option_version()] and `vignette("configure-queries")`. An
+#'   explicit version always wins.
 #' @param preferred_description_only logical. If `TRUE`, only returns the
-#'   preferred description for each code. Default: `FALSE`.
+#'   preferred description for each code. Default: `TRUE`.
 #' @param col_filters Column filters for the tables this query touches. One
 #'   of:
 #'   - `"default"` (default): apply the `codeminer.col_filters` option where
@@ -81,7 +84,7 @@
 CODES <- function(
   ...,
   type = getOption("codeminer.code_type"),
-  lookup_version = getOption("codeminer.lookup_version", default = "latest"),
+  lookup_version = "latest",
   preferred_description_only = TRUE,
   col_filters = "default"
 ) {
@@ -236,7 +239,7 @@ CODES_ALL_CHUNK <- function(
   total_rows = NULL,
   accumulated_so_far = 0L,
   max_rows = getOption("codeminer.max_leaf_rows", default = 30000L),
-  lookup_version = getOption("codeminer.lookup_version", default = "latest"),
+  lookup_version = "latest",
   preferred_description_only = TRUE,
   col_filters = "default"
 ) {
@@ -410,7 +413,7 @@ check_pattern_valid_regex <- function(
 CODES_LIKE <- function(
   pattern,
   type = getOption("codeminer.code_type"),
-  lookup_version = getOption("codeminer.lookup_version", default = "latest"),
+  lookup_version = "latest",
   preferred_description_only = TRUE,
   col_filters = "default"
 ) {
@@ -475,7 +478,7 @@ CODES_LIKE_CHUNK <- function(
     "codeminer.max_chunk_matches",
     default = 20000L
   ),
-  lookup_version = getOption("codeminer.lookup_version", default = "latest"),
+  lookup_version = "latest",
   preferred_description_only = TRUE,
   col_filters = "default"
 ) {
