@@ -15,12 +15,22 @@ are filterable, which values are available, and which are selected by
 default; and let you override those defaults per call, per session, or
 per scope.
 
-The whole model fits in one sentence:
+For each table a query reads, codeminer uses the first of these that is
+set:
 
-> **For each table a query touches: the call’s `col_filters` entry, else
-> the session pin, else the metadata defaults — first match wins,
-> replacing the whole set; `NA` means unfiltered at whatever level you
-> apply it.**
+1.  the `col_filters` argument on the call
+2.  the `codeminer.col_filters` option, which
+    [`with_col_filters()`](https://codeminer-io.github.io/codeminer/reference/with_col_filters.md)
+    sets for the duration of an expression
+3.  the default filters registered in the database
+
+Whichever applies replaces the table’s filters as a whole rather than
+merging with the others. `NA` at any level means “don’t filter”.
+
+This vignette is the reference for that model. For a task-led guide to
+the common settings (table versions, inactive SNOMED CT concepts and
+relationships, one module only) see
+[`vignette("configure-queries")`](https://codeminer-io.github.io/codeminer/articles/configure-queries.md).
 
 ## Motivation: filtering every table a query touches
 
@@ -122,12 +132,13 @@ via
 
 Every query function accepts `col_filters`:
 
-- **`"default"`** (the default): session pins where set, else metadata
-  defaults.
+- **`"default"`** (the default): the `codeminer.col_filters` option
+  where set, else metadata defaults.
 - **`NULL`** (or `NA`): no filtering for any table this query touches.
 - **A table-keyed list** (as above): each entry **replaces** that
-  table’s pinned/default filters wholesale; unnamed tables keep their
-  pins/defaults. `NA` as a table entry un-filters that one table.
+  table’s current filters wholesale; unnamed tables keep their
+  option/default filters. `NA` as a table entry un-filters that one
+  table.
 
 ``` r
 
@@ -192,15 +203,15 @@ the inside out:
 |----|----|
 | a named list of column filters | **replaces** that table’s defaults wholesale |
 | `NA` | un-filter the whole table |
-| *table omitted* | keeps its pins / metadata defaults |
+| *table omitted* | keeps its option / metadata defaults |
 
 **Whole argument** (`col_filters =`):
 
-| Value              | Meaning                                        |
-|--------------------|------------------------------------------------|
-| `"default"`        | session pins where set, else metadata defaults |
-| `NULL` / `NA`      | no filtering for any table this query touches  |
-| a table-keyed list | as in the tables above                         |
+| Value | Meaning |
+|----|----|
+| `"default"` | the `codeminer.col_filters` option where set, else metadata defaults |
+| `NULL` / `NA` | no filtering for any table this query touches |
+| a table-keyed list | as in the tables above |
 
 So an empty selection is a real, useful state (“exclude everything,
 return nothing”), and it is **not** the same as removing the constraint.
@@ -260,40 +271,40 @@ Opt-in columns are still fully visible under
 `get_col_filters(defaults_only = FALSE)` for discovery — they are only
 absent from the applied-defaults shape.
 
-## Session pins and scoped overrides
+## The option and scoped overrides
 
-[`codeminer_set_col_filters()`](https://codeminer-io.github.io/codeminer/reference/codeminer_set_col_filters.md)
-pins filters for the session — the same shape, the same replacement
-rule, applied whenever a query runs with `col_filters = "default"`:
+The `codeminer.col_filters` option sets filters for the session — the
+same shape, the same replacement rule, applied whenever a query runs
+with `col_filters = "default"`:
 
 ``` r
 
-codeminer_set_col_filters(
-  mapping = list("Read v3 > ICD-10" = list(mapping_status = "E"))
+options(
+  codeminer.col_filters = list(
+    mapping = list("Read v3 > ICD-10" = list(mapping_status = "E"))
+  )
 )
-#> ℹ Pin for mapping "Read v3 > ICD-10" replaces its default filters on
-#>   refine_flag, element_num, and block_num.
-#> ℹ To keep defaults, amend `get_col_filters()` output and pin that.
 
-# The pin now applies to every query that touches this mapping table
+# The option now applies to every query that touches this mapping table
 nrow(MAP("all", from = "Read v3", to = "ICD-10"))
 #> [1] 0
 
-codeminer_clear_col_filters()
+options(codeminer.col_filters = NULL)
 nrow(MAP("all", from = "Read v3", to = "ICD-10"))
 #> [1] 5
 ```
 
-Because a pin replaces a table’s defaults wholesale, the setter tells
-you when a pin drops registered default columns.
-`codeminer_set_col_filters(NA)` disables all filtering for the session;
-[`codeminer_clear_col_filters()`](https://codeminer-io.github.io/codeminer/reference/codeminer_clear_col_filters.md)
+`options(codeminer.col_filters = NA)` disables all filtering for the
+session; `options(codeminer.col_filters = NULL)` removes the option and
 returns to the metadata defaults.
 [`codeminer_status()`](https://codeminer-io.github.io/codeminer/reference/codeminer_status.md)
-shows the active state.
+shows the current value. The option is validated at the first query that
+uses it: a misspelt code type warns once, a misspelt top-level name is
+an error.
 
-`with_col_filters(col_filters, code)` applies filters for the duration
-of an expression, then restores the previous state (even on error):
+`with_col_filters(col_filters, code)` merges filters into the option for
+the duration of an expression, then restores the previous value (even on
+error):
 
 ``` r
 
@@ -339,7 +350,7 @@ it after the scope has ended.
 
 [`get_col_filters()`](https://codeminer-io.github.io/codeminer/reference/get_col_filters.md)
 returns the currently registered default filters for every table, in
-exactly the shape the `col_filters` argument (and the pins) accept.
+exactly the shape the `col_filters` argument (and the option) accept.
 Amend it with plain assignment and pass it back:
 
 ``` r
@@ -371,8 +382,8 @@ nrow(MAP("all", from = "Read v3", to = "ICD-10", col_filters = cf))
 #> [1] 0
 ```
 
-The same object works with `codeminer_set_col_filters(col_filters = cf)`
-and `with_col_filters(cf, ...)`. Deleting a column from the object
+The same object works with `options(codeminer.col_filters = cf)` and
+`with_col_filters(cf, ...)`. Deleting a column from the object
 (`cf$mapping[["Read v3 > ICD-10"]]$refine_flag <- NULL`) removes that
 override, and setting a table’s entry to `NA` un-filters the table.
 Columns need not have a registered filter specification — any real
@@ -384,9 +395,12 @@ motivating example).
 - **Defaults that should always apply** belong in the database metadata
   (`update_*_metadata()`): they travel with the database file, so every
   R process — including fresh parallel workers — gets them on connect.
-- **Session-wide tweaks** are pins, set where you connect. Fresh R
-  processes start with no pins; the place you connect is the place you
-  pin.
+- **Settings for a session or a whole script** go in the
+  `codeminer.col_filters` option, set once in the setup block:
+  `options(codeminer.col_filters = list(relationship = list("SNOMED CT" = NA)))`.
+  It takes the same shapes as the argument and sits above the metadata
+  defaults; `NA` turns filtering off (`NULL` unsets the option). Fresh R
+  processes start without it, so set it where you connect.
 - **Per-call or per-scope deviations** use the `col_filters` argument or
   [`with_col_filters()`](https://codeminer-io.github.io/codeminer/reference/with_col_filters.md).
 

@@ -18,7 +18,7 @@ DESCRIPTION_CHUNK(
   accumulated_so_far = 0L,
   max_rows = getOption("codeminer.max_leaf_rows", default = 30000L),
   max_chunk_matches = getOption("codeminer.max_chunk_matches", default = 20000L),
-  lookup_version = getOption("codeminer.lookup_version", default = "latest"),
+  lookup_version = "latest",
   ignore_case = TRUE,
   preferred_description_only = TRUE,
   col_filters = "default"
@@ -50,7 +50,7 @@ DESCRIPTION_CHUNK(
 - batch_size:
 
   Integer. Number of `rowid`s to scan in this call. Defaults to
-  `getOption("codeminer.chunk_batch_size", default = 2000)`.
+  `getOption("codeminer.chunk_batch_size", default = 200000)`.
 
 - total_rows:
 
@@ -85,8 +85,14 @@ DESCRIPTION_CHUNK(
 
 - lookup_version:
 
-  character. Version of the lookup table to use. Default: `"latest"`.
-  Can be configured through the `codeminer.lookup_version` option.
+  character. Version of the lookup table to use. Default `"latest"`: the
+  `codeminer.lookup_version` option's entry for this code type where
+  set, else the latest registered version. The option takes one version
+  string for every code type or a named vector per code type; see
+  [`option_version()`](https://codeminer-io.github.io/codeminer/reference/option_version.md)
+  and
+  [`vignette("configure-queries")`](https://codeminer-io.github.io/codeminer/articles/configure-queries.md).
+  An explicit version always wins.
 
 - ignore_case:
 
@@ -137,7 +143,7 @@ Other Clinical code lookups and mappings:
 create_dummy_database()
 #> ✔ Dummy database ready to use!
 #> ℹ To reconnect to your previous database:
-#>   `Sys.setenv(CODEMINER_DB_PATH = "/tmp/Rtmp2UzWkJ/file1c05658d538.duckdb")`
+#>   `Sys.setenv(CODEMINER_DB_PATH = "/tmp/RtmpkNnVxb/file1d45297005b8.duckdb")`
 #>   `codeminer_connect()`
 chunk <- DESCRIPTION_CHUNK("cyst", type = "ICD-10", batch_size = 100)
 #> ℹ Using "UKB v4" as the latest lookup version for "ICD-10".

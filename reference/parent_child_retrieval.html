@@ -9,7 +9,7 @@ traversing the relationship graph."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">codeminer</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -22,9 +22,11 @@ traversing the relationship graph."></head><body>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/col_filters.html">Column filters</a></li>
+    <li><a class="dropdown-item" href="../articles/configure-queries.html">Configuring versions and filters</a></li>
     <li><a class="dropdown-item" href="../articles/developer-guide.html">Developer Guide</a></li>
     <li><a class="dropdown-item" href="../articles/MAP.html">Mapping between clinical coding systems</a></li>
   </ul></li>
+<li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json"></form></li>
 <li class="nav-item"><a class="external-link nav-link" href="https://github.com/codeminer-io/codeminer/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
@@ -51,8 +53,8 @@ traversing the relationship graph.</p>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">CHILDREN</span><span class="op">(</span></span>
 <span>  <span class="va">...</span>,</span>
 <span>  type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">getOption</a></span><span class="op">(</span><span class="st">"codeminer.code_type"</span><span class="op">)</span>,</span>
-<span>  lookup_version <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">getOption</a></span><span class="op">(</span><span class="st">"codeminer.lookup_version"</span>, default <span class="op">=</span> <span class="st">"latest"</span><span class="op">)</span>,</span>
-<span>  relationship_version <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">getOption</a></span><span class="op">(</span><span class="st">"codeminer.relationship_version"</span>, default <span class="op">=</span> <span class="st">"latest"</span><span class="op">)</span>,</span>
+<span>  lookup_version <span class="op">=</span> <span class="st">"latest"</span>,</span>
+<span>  relationship_version <span class="op">=</span> <span class="st">"latest"</span>,</span>
 <span>  preferred_description_only <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  max_nodes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">getOption</a></span><span class="op">(</span><span class="st">"codeminer.max_traversal_nodes"</span>, default <span class="op">=</span> <span class="fl">20000L</span><span class="op">)</span>,</span>
 <span>  col_filters <span class="op">=</span> <span class="st">"default"</span></span>
@@ -61,8 +63,8 @@ traversing the relationship graph.</p>
 <span><span class="fu">PARENTS</span><span class="op">(</span></span>
 <span>  <span class="va">...</span>,</span>
 <span>  type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">getOption</a></span><span class="op">(</span><span class="st">"codeminer.code_type"</span><span class="op">)</span>,</span>
-<span>  lookup_version <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">getOption</a></span><span class="op">(</span><span class="st">"codeminer.lookup_version"</span>, default <span class="op">=</span> <span class="st">"latest"</span><span class="op">)</span>,</span>
-<span>  relationship_version <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">getOption</a></span><span class="op">(</span><span class="st">"codeminer.relationship_version"</span>, default <span class="op">=</span> <span class="st">"latest"</span><span class="op">)</span>,</span>
+<span>  lookup_version <span class="op">=</span> <span class="st">"latest"</span>,</span>
+<span>  relationship_version <span class="op">=</span> <span class="st">"latest"</span>,</span>
 <span>  preferred_description_only <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  max_nodes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">getOption</a></span><span class="op">(</span><span class="st">"codeminer.max_traversal_nodes"</span>, default <span class="op">=</span> <span class="fl">20000L</span><span class="op">)</span>,</span>
 <span>  col_filters <span class="op">=</span> <span class="st">"default"</span></span>
@@ -72,8 +74,8 @@ traversing the relationship graph.</p>
 <span>  <span class="va">...</span>,</span>
 <span>  depth <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">getOption</a></span><span class="op">(</span><span class="st">"codeminer.code_type"</span><span class="op">)</span>,</span>
-<span>  lookup_version <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">getOption</a></span><span class="op">(</span><span class="st">"codeminer.lookup_version"</span>, default <span class="op">=</span> <span class="st">"latest"</span><span class="op">)</span>,</span>
-<span>  relationship_version <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">getOption</a></span><span class="op">(</span><span class="st">"codeminer.relationship_version"</span>, default <span class="op">=</span> <span class="st">"latest"</span><span class="op">)</span>,</span>
+<span>  lookup_version <span class="op">=</span> <span class="st">"latest"</span>,</span>
+<span>  relationship_version <span class="op">=</span> <span class="st">"latest"</span>,</span>
 <span>  preferred_description_only <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  max_nodes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">getOption</a></span><span class="op">(</span><span class="st">"codeminer.max_traversal_nodes"</span>, default <span class="op">=</span> <span class="fl">20000L</span><span class="op">)</span>,</span>
 <span>  col_filters <span class="op">=</span> <span class="st">"default"</span>,</span>
@@ -84,8 +86,8 @@ traversing the relationship graph.</p>
 <span>  <span class="va">...</span>,</span>
 <span>  depth <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">getOption</a></span><span class="op">(</span><span class="st">"codeminer.code_type"</span><span class="op">)</span>,</span>
-<span>  lookup_version <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">getOption</a></span><span class="op">(</span><span class="st">"codeminer.lookup_version"</span>, default <span class="op">=</span> <span class="st">"latest"</span><span class="op">)</span>,</span>
-<span>  relationship_version <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">getOption</a></span><span class="op">(</span><span class="st">"codeminer.relationship_version"</span>, default <span class="op">=</span> <span class="st">"latest"</span><span class="op">)</span>,</span>
+<span>  lookup_version <span class="op">=</span> <span class="st">"latest"</span>,</span>
+<span>  relationship_version <span class="op">=</span> <span class="st">"latest"</span>,</span>
 <span>  preferred_description_only <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  max_nodes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">getOption</a></span><span class="op">(</span><span class="st">"codeminer.max_traversal_nodes"</span>, default <span class="op">=</span> <span class="fl">20000L</span><span class="op">)</span>,</span>
 <span>  col_filters <span class="op">=</span> <span class="st">"default"</span>,</span>
@@ -106,11 +108,15 @@ traversing the relationship graph.</p>
 
 
 <dt id="arg-lookup-version">lookup_version<a class="anchor" aria-label="anchor" href="#arg-lookup-version"></a></dt>
-<dd><p>Lookup table version (character).</p></dd>
+<dd><p>Lookup table version. Default <code>"latest"</code>: the
+<code>codeminer.lookup_version</code> option's entry for <code>type</code> where set, else the
+latest registered version. See <code><a href="option_version.html">option_version()</a></code>.</p></dd>
 
 
 <dt id="arg-relationship-version">relationship_version<a class="anchor" aria-label="anchor" href="#arg-relationship-version"></a></dt>
-<dd><p>Relationship table version (character).</p></dd>
+<dd><p>Relationship table version. Default <code>"latest"</code>:
+the <code>codeminer.relationship_version</code> option's entry for <code>type</code> where
+set, else the latest registered version.</p></dd>
 
 
 <dt id="arg-preferred-description-only">preferred_description_only<a class="anchor" aria-label="anchor" href="#arg-preferred-description-only"></a></dt>
@@ -163,7 +169,7 @@ ancestors/descendants).</p>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="fu"><a href="create_dummy_database.html">create_dummy_database</a></span><span class="op">(</span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Dummy database ready to use!</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> To reconnect to your previous database:</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   `Sys.setenv(CODEMINER_DB_PATH = "/tmp/Rtmp2UzWkJ/file1c05131825f0.duckdb")`</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>   `Sys.setenv(CODEMINER_DB_PATH = "/tmp/RtmpkNnVxb/file1d455a624740.duckdb")`</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span>   `codeminer_connect()`</span>
 <span class="r-in"><span><span class="fu">PARENTS</span><span class="op">(</span><span class="st">"E10"</span>, <span class="st">"E11"</span>, type <span class="op">=</span> <span class="st">"ICD-10"</span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Using <span style="color: #0000BB;">"UKB v4"</span> as the latest relationship version for <span style="color: #0000BB;">"ICD-10"</span>.</span>

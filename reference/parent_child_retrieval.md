@@ -9,8 +9,8 @@ codes by traversing the relationship graph.
 CHILDREN(
   ...,
   type = getOption("codeminer.code_type"),
-  lookup_version = getOption("codeminer.lookup_version", default = "latest"),
-  relationship_version = getOption("codeminer.relationship_version", default = "latest"),
+  lookup_version = "latest",
+  relationship_version = "latest",
   preferred_description_only = TRUE,
   max_nodes = getOption("codeminer.max_traversal_nodes", default = 20000L),
   col_filters = "default"
@@ -19,8 +19,8 @@ CHILDREN(
 PARENTS(
   ...,
   type = getOption("codeminer.code_type"),
-  lookup_version = getOption("codeminer.lookup_version", default = "latest"),
-  relationship_version = getOption("codeminer.relationship_version", default = "latest"),
+  lookup_version = "latest",
+  relationship_version = "latest",
   preferred_description_only = TRUE,
   max_nodes = getOption("codeminer.max_traversal_nodes", default = 20000L),
   col_filters = "default"
@@ -30,8 +30,8 @@ N_CHILDREN(
   ...,
   depth = 1,
   type = getOption("codeminer.code_type"),
-  lookup_version = getOption("codeminer.lookup_version", default = "latest"),
-  relationship_version = getOption("codeminer.relationship_version", default = "latest"),
+  lookup_version = "latest",
+  relationship_version = "latest",
   preferred_description_only = TRUE,
   max_nodes = getOption("codeminer.max_traversal_nodes", default = 20000L),
   col_filters = "default",
@@ -42,8 +42,8 @@ N_PARENTS(
   ...,
   depth = 1,
   type = getOption("codeminer.code_type"),
-  lookup_version = getOption("codeminer.lookup_version", default = "latest"),
-  relationship_version = getOption("codeminer.relationship_version", default = "latest"),
+  lookup_version = "latest",
+  relationship_version = "latest",
   preferred_description_only = TRUE,
   max_nodes = getOption("codeminer.max_traversal_nodes", default = 20000L),
   col_filters = "default",
@@ -64,11 +64,16 @@ N_PARENTS(
 
 - lookup_version:
 
-  Lookup table version (character).
+  Lookup table version. Default `"latest"`: the
+  `codeminer.lookup_version` option's entry for `type` where set, else
+  the latest registered version. See
+  [`option_version()`](https://codeminer-io.github.io/codeminer/reference/option_version.md).
 
 - relationship_version:
 
-  Relationship table version (character).
+  Relationship table version. Default `"latest"`: the
+  `codeminer.relationship_version` option's entry for `type` where set,
+  else the latest registered version.
 
 - preferred_description_only:
 
@@ -121,7 +126,7 @@ Other Code relationships:
 create_dummy_database()
 #> ✔ Dummy database ready to use!
 #> ℹ To reconnect to your previous database:
-#>   `Sys.setenv(CODEMINER_DB_PATH = "/tmp/Rtmp2UzWkJ/file1c05131825f0.duckdb")`
+#>   `Sys.setenv(CODEMINER_DB_PATH = "/tmp/RtmpkNnVxb/file1d455a624740.duckdb")`
 #>   `codeminer_connect()`
 PARENTS("E10", "E11", type = "ICD-10")
 #> ℹ Using "UKB v4" as the latest relationship version for "ICD-10".

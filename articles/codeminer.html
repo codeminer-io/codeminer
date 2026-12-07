@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">codeminer</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -34,10 +34,12 @@
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
 <li><a class="dropdown-item" href="../articles/col_filters.html">Column filters</a></li>
+    <li><a class="dropdown-item" href="../articles/configure-queries.html">Configuring versions and filters</a></li>
     <li><a class="dropdown-item" href="../articles/developer-guide.html">Developer Guide</a></li>
     <li><a class="dropdown-item" href="../articles/MAP.html">Mapping between clinical coding systems</a></li>
   </ul>
 </li>
+<li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul>
 <ul class="navbar-nav">
 <li class="nav-item"><form class="form-inline" role="search">
@@ -109,9 +111,9 @@ list of data frames:</p>
 <code class="sourceCode R"><span><span class="co"># Create a temporary database with dummy data</span></span>
 <span><span class="op">(</span><span class="va">db_path</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/create_dummy_database.html">create_dummy_database</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> Dummy database ready to use!</span></span>
-<span><span class="co">#&gt; [1] "/tmp/RtmpAFNvnh/filef1c71d70174e.duckdb"</span></span>
+<span><span class="co">#&gt; [1] "/tmp/RtmpoDtl7S/filef2e239f260a.duckdb"</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Sys.getenv.html" class="external-link">Sys.getenv</a></span><span class="op">(</span><span class="st">"CODEMINER_DB_PATH"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] "/tmp/RtmpAFNvnh/filef1c71d70174e.duckdb"</span></span></code></pre></div>
+<span><span class="co">#&gt; [1] "/tmp/RtmpoDtl7S/filef2e239f260a.duckdb"</span></span></code></pre></div>
 <p><code>codeminer</code> resolves the database location using the
 following precedence:</p>
 <ol style="list-style-type: decimal">
@@ -135,7 +137,7 @@ current connection status with <code><a href="../reference/codeminer_status.html
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/codeminer_status.html">codeminer_status</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Workbench active</span></span>
-<span><span class="co">#&gt;   Database: <span style="color: #0000BB;">/tmp/RtmpAFNvnh/filef1c71d70174e.duckdb</span></span></span></code></pre></div>
+<span><span class="co">#&gt;   Database: <span style="color: #0000BB;">/tmp/RtmpoDtl7S/filef2e239f260a.duckdb</span></span></span></code></pre></div>
 <div class="section level3">
 <h3 id="single-file-vs-folder">Single file vs folder<a class="anchor" aria-label="anchor" href="#single-file-vs-folder"></a>
 </h3>
@@ -390,32 +392,32 @@ currently in the database:</p>
 </div>
 </div>
 <div class="section level2">
-<h2 id="version-pinning">Version pinning<a class="anchor" aria-label="anchor" href="#version-pinning"></a>
+<h2 id="choosing-table-versions">Choosing table versions<a class="anchor" aria-label="anchor" href="#choosing-table-versions"></a>
 </h2>
-<p>When multiple versions of a lookup, mapping, or relationship table
-are available, <code>codeminer</code> resolves <code>"latest"</code>
-automatically. The first time a query function resolves
-<code>"latest"</code> for a given code type, the resolved version is
-cached for the remainder of the session. This avoids repeated
-informational messages and ensures consistent version usage across a
-workflow.</p>
-<p>You can override this for the current session with
-<code><a href="../reference/codeminer_set_version.html">codeminer_set_version()</a></code>:</p>
+<p>When several versions of a lookup, mapping or relationship table are
+available, <code>"latest"</code> picks the one whose version string
+contains the largest number, falling back to alphabetical order when a
+version has no digits. The first time <code>"latest"</code> is resolved
+for a code type, a message says which version was chosen and the result
+is cached for the session, so a workflow stays consistent. Adding or
+removing a table for that code type drops the cache.</p>
+<p>To use a particular version, set the matching option. One string
+applies to every code type; a named vector sets versions per code type,
+with mappings keyed <code>"from &gt; to"</code>:</p>
 <div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Pin lookup and relationship versions for a code type</span></span>
-<span><span class="fu"><a href="../reference/codeminer_set_version.html">codeminer_set_version</a></span><span class="op">(</span></span>
-<span>  lookup       <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"ICD-10"</span> <span class="op">=</span> <span class="st">"UKB v4"</span><span class="op">)</span>,</span>
-<span>  relationship <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"ICD-10"</span> <span class="op">=</span> <span class="st">"UKB v4"</span><span class="op">)</span></span>
-<span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="co"># One release for everything</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span>codeminer.lookup_version <span class="op">=</span> <span class="st">"UKB v4"</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># Pin a mapping version (use "from &gt; to" format for the key)</span></span>
-<span><span class="fu"><a href="../reference/codeminer_set_version.html">codeminer_set_version</a></span><span class="op">(</span></span>
-<span>  mapping <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Read v3 &gt; ICD-10"</span> <span class="op">=</span> <span class="st">"UKB v4"</span><span class="op">)</span></span>
+<span><span class="co"># Per code type; code types not named still resolve to "latest"</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span></span>
+<span>  codeminer.lookup_version <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"ICD-10"</span> <span class="op">=</span> <span class="st">"UKB v4"</span><span class="op">)</span>,</span>
+<span>  codeminer.relationship_version <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"ICD-10"</span> <span class="op">=</span> <span class="st">"UKB v4"</span><span class="op">)</span>,</span>
+<span>  codeminer.map_version <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Read v3 &gt; ICD-10"</span> <span class="op">=</span> <span class="st">"UKB v4"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<p>Pins only affect the default <code>"latest"</code> resolution.
-Explicit version arguments always take precedence:</p>
+<p>The options only affect the default <code>"latest"</code>. Explicit
+version arguments always take precedence:</p>
 <div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># This uses the pinned version for ICD-10:</span></span>
+<code class="sourceCode R"><span><span class="co"># Uses the option's version for ICD-10:</span></span>
 <span><span class="fu"><a href="../reference/CODES.html">CODES</a></span><span class="op">(</span><span class="st">"E10"</span>, type <span class="op">=</span> <span class="st">"ICD-10"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; <span style="color: #0000BB;">&lt;codeminer_codelist&gt;</span>: 1 code</span></span>
 <span><span class="co">#&gt; Code type: <span style="color: #0000BB;">"ICD-10"</span></span></span>
@@ -425,7 +427,7 @@ Explicit version arguments always take precedence:</p>
 <span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    </span></span>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> E10   Type 1 diabetes mellitus ICD-10</span></span>
 <span></span>
-<span><span class="co"># This ignores the pin and uses "UKB v4" directly:</span></span>
+<span><span class="co"># Ignores the option and uses "UKB v4" directly:</span></span>
 <span><span class="fu"><a href="../reference/CODES.html">CODES</a></span><span class="op">(</span><span class="st">"E10"</span>, type <span class="op">=</span> <span class="st">"ICD-10"</span>, lookup_version <span class="op">=</span> <span class="st">"UKB v4"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; <span style="color: #0000BB;">&lt;codeminer_codelist&gt;</span>: 1 code</span></span>
 <span><span class="co">#&gt; Code type: <span style="color: #0000BB;">"ICD-10"</span></span></span>
@@ -434,27 +436,39 @@ Explicit version arguments always take precedence:</p>
 <span><span class="co">#&gt;   code  description              code_type</span></span>
 <span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    </span></span>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> E10   Type 1 diabetes mellitus ICD-10</span></span></code></pre></div>
-<p>To clear all version selections and return to automatic
-<code>"latest"</code> resolution:</p>
+<p><code><a href="../reference/option_version.html">option_version()</a></code> shows what a query would use for a key,
+and <code><a href="../reference/codeminer_status.html">codeminer_status()</a></code> lists the options in force and the
+versions <code>"latest"</code> resolved to this session:</p>
 <div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/codeminer_clear_versions.html">codeminer_clear_versions</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
-<p>You can also clear versions selectively by code type:</p>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/option_version.html">option_version</a></span><span class="op">(</span><span class="st">"lookup"</span>, <span class="st">"ICD-10"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] "UKB v4"</span></span>
+<span><span class="fu"><a href="../reference/option_version.html">option_version</a></span><span class="op">(</span><span class="st">"lookup"</span>, <span class="st">"Read v3"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] "latest"</span></span>
+<span><span class="fu"><a href="../reference/codeminer_status.html">codeminer_status</a></span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Workbench active</span></span>
+<span><span class="co">#&gt;   Database: <span style="color: #0000BB;">/tmp/RtmpoDtl7S/filef2e239f260a.duckdb</span></span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Option `codeminer.lookup_version`:</span></span>
+<span><span class="co">#&gt;   <span style="color: #0000BB;">"ICD-10"</span> = <span style="color: #0000BB;">"UKB v4"</span></span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Option `codeminer.relationship_version`:</span></span>
+<span><span class="co">#&gt;   <span style="color: #0000BB;">"ICD-10"</span> = <span style="color: #0000BB;">"UKB v4"</span></span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Option `codeminer.map_version`:</span></span>
+<span><span class="co">#&gt;   <span style="color: #0000BB;">"Read v3 &gt; ICD-10"</span> = <span style="color: #0000BB;">"UKB v4"</span></span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Latest versions resolved this session:</span></span>
+<span><span class="co">#&gt;   lookup: <span style="color: #0000BB;">"ICD-10"</span> = <span style="color: #0000BB;">"UKB v4"</span></span></span>
+<span><span class="co">#&gt;   relationship: <span style="color: #0000BB;">"ICD-10"</span> = <span style="color: #0000BB;">"UKB v4"</span></span></span></code></pre></div>
+<p>To return to automatic <code>"latest"</code> resolution, unset the
+options:</p>
 <div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Clear only the ICD-10 lookup version</span></span>
-<span><span class="fu"><a href="../reference/codeminer_clear_versions.html">codeminer_clear_versions</a></span><span class="op">(</span>lookup <span class="op">=</span> <span class="st">"ICD-10"</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># Clear lookup and relationship for SNOMED CT</span></span>
-<span><span class="fu"><a href="../reference/codeminer_clear_versions.html">codeminer_clear_versions</a></span><span class="op">(</span></span>
-<span>  lookup <span class="op">=</span> <span class="st">"SNOMED CT"</span>,</span>
-<span>  relationship <span class="op">=</span> <span class="st">"SNOMED CT"</span></span>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span></span>
+<span>  codeminer.lookup_version <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  codeminer.relationship_version <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  codeminer.map_version <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<p><code><a href="../reference/codeminer_status.html">codeminer_status()</a></code> shows any active versions alongside
-the connection info.</p>
 <div class="section level3">
 <h3 id="storing-version-settings">Storing version settings<a class="anchor" aria-label="anchor" href="#storing-version-settings"></a>
 </h3>
-<p>For reproducible analysis, you can store your version pins in a
-configuration file and load them at the start of a session.</p>
+<p>For reproducible analysis, keep the versions in a configuration file
+and load them at the start of a session.</p>
 <p><strong>CSV format</strong> (one row per code type, columns for each
 table type):</p>
 <pre><code>code_type,lookup,relationship
@@ -463,12 +477,12 @@ Read v3,UKB v4,UKB v4
 SNOMED CT,GPS v1,GPS v1</code></pre>
 <div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">cfg</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.csv</a></span><span class="op">(</span><span class="st">"codeminer_versions.csv"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/codeminer_set_version.html">codeminer_set_version</a></span><span class="op">(</span></span>
-<span>  lookup       <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/setNames.html" class="external-link">setNames</a></span><span class="op">(</span><span class="va">cfg</span><span class="op">$</span><span class="va">lookup</span>, <span class="va">cfg</span><span class="op">$</span><span class="va">code_type</span><span class="op">)</span>,</span>
-<span>  relationship <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/setNames.html" class="external-link">setNames</a></span><span class="op">(</span><span class="va">cfg</span><span class="op">$</span><span class="va">relationship</span>, <span class="va">cfg</span><span class="op">$</span><span class="va">code_type</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span></span>
+<span>  codeminer.lookup_version <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/setNames.html" class="external-link">setNames</a></span><span class="op">(</span><span class="va">cfg</span><span class="op">$</span><span class="va">lookup</span>, <span class="va">cfg</span><span class="op">$</span><span class="va">code_type</span><span class="op">)</span>,</span>
+<span>  codeminer.relationship_version <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/setNames.html" class="external-link">setNames</a></span><span class="op">(</span><span class="va">cfg</span><span class="op">$</span><span class="va">relationship</span>, <span class="va">cfg</span><span class="op">$</span><span class="va">code_type</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<p>Mapping pins use a <code>"from &gt; to"</code> key format and are
-best stored in a separate file or in JSON:</p>
+<p>Mapping versions use a <code>"from &gt; to"</code> key and are best
+stored in JSON alongside the others:</p>
 <p><strong>JSON format:</strong></p>
 <div class="sourceCode" id="cb21"><pre class="sourceCode json"><code class="sourceCode json"><span id="cb21-1"><a href="#cb21-1" tabindex="-1"></a><span class="fu">{</span></span>
 <span id="cb21-2"><a href="#cb21-2" tabindex="-1"></a>  <span class="dt">"lookup"</span><span class="fu">:</span> <span class="fu">{</span><span class="dt">"ICD-10"</span><span class="fu">:</span> <span class="st">"UKB v4"</span><span class="fu">,</span> <span class="dt">"Read v3"</span><span class="fu">:</span> <span class="st">"UKB v4"</span><span class="fu">},</span></span>
@@ -477,10 +491,10 @@ best stored in a separate file or in JSON:</p>
 <span id="cb21-5"><a href="#cb21-5" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
 <div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">cfg</span> <span class="op">&lt;-</span> <span class="fu">jsonlite</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/jsonlite/man/fromJSON.html" class="external-link">fromJSON</a></span><span class="op">(</span><span class="st">"codeminer_versions.json"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/codeminer_set_version.html">codeminer_set_version</a></span><span class="op">(</span></span>
-<span>  lookup       <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/unlist.html" class="external-link">unlist</a></span><span class="op">(</span><span class="va">cfg</span><span class="op">$</span><span class="va">lookup</span><span class="op">)</span>,</span>
-<span>  relationship <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/unlist.html" class="external-link">unlist</a></span><span class="op">(</span><span class="va">cfg</span><span class="op">$</span><span class="va">relationship</span><span class="op">)</span>,</span>
-<span>  mapping      <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/unlist.html" class="external-link">unlist</a></span><span class="op">(</span><span class="va">cfg</span><span class="op">$</span><span class="va">mapping</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span></span>
+<span>  codeminer.lookup_version <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/unlist.html" class="external-link">unlist</a></span><span class="op">(</span><span class="va">cfg</span><span class="op">$</span><span class="va">lookup</span><span class="op">)</span>,</span>
+<span>  codeminer.relationship_version <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/unlist.html" class="external-link">unlist</a></span><span class="op">(</span><span class="va">cfg</span><span class="op">$</span><span class="va">relationship</span><span class="op">)</span>,</span>
+<span>  codeminer.map_version <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/unlist.html" class="external-link">unlist</a></span><span class="op">(</span><span class="va">cfg</span><span class="op">$</span><span class="va">mapping</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 </div>
 </div>
@@ -492,15 +506,19 @@ example, inactive SNOMED CT concepts or approximate code mappings.
 Column filters (<code>col_filters</code>) let table authors declare
 which columns are filterable, what values are available, and which
 values should be selected by default. You can override them per call,
-per session, or per scope; the model in one sentence:</p>
-<blockquote>
-<p>For each table a query touches: the call’s <code>col_filters</code>
-entry, else the session pin, else the metadata defaults — first match
-wins, replacing the whole set; <code>NA</code> means unfiltered at
-whatever level you apply it.</p>
-</blockquote>
+per session, or per scope. For each table a query reads, codeminer uses
+the first of these that is set:</p>
+<ol style="list-style-type: decimal">
+<li>the <code>col_filters</code> argument on the call</li>
+<li>the <code>codeminer.col_filters</code> option, which
+<code><a href="../reference/with_col_filters.html">with_col_filters()</a></code> sets for the duration of an
+expression</li>
+<li>the default filters registered in the database</li>
+</ol>
+<p>See <code><a href="../articles/col_filters.html">vignette("col_filters")</a></code> for how entries replace each
+other and what <code>NA</code> means.</p>
 <div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Defaults (from metadata / session pins)</span></span>
+<code class="sourceCode R"><span><span class="co"># Defaults (from metadata, or the codeminer.col_filters option)</span></span>
 <span><span class="fu"><a href="../reference/CODES.html">CODES</a></span><span class="op">(</span><span class="st">"all"</span>, type <span class="op">=</span> <span class="st">"SNOMED CT"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># No filtering for this call</span></span>
@@ -517,13 +535,12 @@ whatever level you apply it.</p>
 <span>    lookup  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="st">"SNOMED CT"</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>moduleId_concept <span class="op">=</span> <span class="st">"999000011000001104"</span><span class="op">)</span><span class="op">)</span></span>
 <span>  <span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<p>Session pinning works like version pinning
-(<code><a href="../reference/codeminer_set_col_filters.html">codeminer_set_col_filters()</a></code> /
-<code><a href="../reference/codeminer_clear_col_filters.html">codeminer_clear_col_filters()</a></code>), scoped overrides use
-<code><a href="../reference/with_col_filters.html">with_col_filters()</a></code>, and <code><a href="../reference/get_col_filters.html">get_col_filters()</a></code>
-returns the registered filters in the same shape for amend-and-pass-back
-workflows. See <code><a href="../articles/col_filters.html">vignette("col_filters")</a></code> for the full
-guide.</p>
+<p>Session-wide settings go in the <code>codeminer.col_filters</code>
+option, scoped overrides use <code><a href="../reference/with_col_filters.html">with_col_filters()</a></code>, and
+<code><a href="../reference/get_col_filters.html">get_col_filters()</a></code> returns the registered filters in the
+same shape for amend-and-pass-back workflows. See
+<code><a href="../articles/col_filters.html">vignette("col_filters")</a></code> for the full guide and
+<code><a href="../articles/configure-queries.html">vignette("configure-queries")</a></code> for the common tasks.</p>
 <div id="refs" class="references csl-bib-body hanging-indent">
 <div id="ref-denny2016" class="csl-entry">
 Denny, Joshua C., Lisa Bastarache, and Dan M. Roden. 2016.

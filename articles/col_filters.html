@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">codeminer</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -34,10 +34,12 @@
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
 <li><a class="dropdown-item" href="../articles/col_filters.html">Column filters</a></li>
+    <li><a class="dropdown-item" href="../articles/configure-queries.html">Configuring versions and filters</a></li>
     <li><a class="dropdown-item" href="../articles/developer-guide.html">Developer Guide</a></li>
     <li><a class="dropdown-item" href="../articles/MAP.html">Mapping between clinical coding systems</a></li>
   </ul>
 </li>
+<li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul>
 <ul class="navbar-nav">
 <li class="nav-item"><form class="form-inline" role="search">
@@ -77,13 +79,22 @@ Column filters (<code>col_filters</code>) let table authors declare
 which columns are filterable, which values are available, and which are
 selected by default; and let you override those defaults per call, per
 session, or per scope.</p>
-<p>The whole model fits in one sentence:</p>
-<blockquote>
-<p><strong>For each table a query touches: the call’s
-<code>col_filters</code> entry, else the session pin, else the metadata
-defaults — first match wins, replacing the whole set; <code>NA</code>
-means unfiltered at whatever level you apply it.</strong></p>
-</blockquote>
+<p>For each table a query reads, codeminer uses the first of these that
+is set:</p>
+<ol style="list-style-type: decimal">
+<li>the <code>col_filters</code> argument on the call</li>
+<li>the <code>codeminer.col_filters</code> option, which
+<code><a href="../reference/with_col_filters.html">with_col_filters()</a></code> sets for the duration of an
+expression</li>
+<li>the default filters registered in the database</li>
+</ol>
+<p>Whichever applies replaces the table’s filters as a whole rather than
+merging with the others. <code>NA</code> at any level means “don’t
+filter”.</p>
+<p>This vignette is the reference for that model. For a task-led guide
+to the common settings (table versions, inactive SNOMED CT concepts and
+relationships, one module only) see
+<code><a href="../articles/configure-queries.html">vignette("configure-queries")</a></code>.</p>
 <div class="section level2">
 <h2 id="motivation-filtering-every-table-a-query-touches">Motivation: filtering every table a query touches<a class="anchor" aria-label="anchor" href="#motivation-filtering-every-table-a-query-touches"></a>
 </h2>
@@ -182,16 +193,17 @@ mapping/relationship equivalents).</p>
 <p>Every query function accepts <code>col_filters</code>:</p>
 <ul>
 <li>
-<strong><code>"default"</code></strong> (the default): session pins
-where set, else metadata defaults.</li>
+<strong><code>"default"</code></strong> (the default): the
+<code>codeminer.col_filters</code> option where set, else metadata
+defaults.</li>
 <li>
 <strong><code>NULL</code></strong> (or <code>NA</code>): no
 filtering for any table this query touches.</li>
 <li>
 <strong>A table-keyed list</strong> (as above): each entry
-<strong>replaces</strong> that table’s pinned/default filters wholesale;
-unnamed tables keep their pins/defaults. <code>NA</code> as a table
-entry un-filters that one table.</li>
+<strong>replaces</strong> that table’s current filters wholesale;
+unnamed tables keep their option/default filters. <code>NA</code> as a
+table entry un-filters that one table.</li>
 </ul>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># The dummy Read v3 &gt; ICD-10 mapping declares a mapping_status filter with</span></span>
@@ -293,12 +305,16 @@ everything</td>
 </tr>
 <tr class="odd">
 <td><em>table omitted</em></td>
-<td>keeps its pins / metadata defaults</td>
+<td>keeps its option / metadata defaults</td>
 </tr>
 </tbody>
 </table>
 <p><strong>Whole argument</strong> (<code>col_filters =</code>):</p>
 <table class="table">
+<colgroup>
+<col width="50%">
+<col width="50%">
+</colgroup>
 <thead><tr class="header">
 <th>Value</th>
 <th>Meaning</th>
@@ -306,7 +322,8 @@ everything</td>
 <tbody>
 <tr class="odd">
 <td><code>"default"</code></td>
-<td>session pins where set, else metadata defaults</td>
+<td>the <code>codeminer.col_filters</code> option where set, else
+metadata defaults</td>
 </tr>
 <tr class="even">
 <td>
@@ -374,35 +391,35 @@ are only absent from the applied-defaults shape.</p>
 </div>
 </div>
 <div class="section level2">
-<h2 id="session-pins-and-scoped-overrides">Session pins and scoped overrides<a class="anchor" aria-label="anchor" href="#session-pins-and-scoped-overrides"></a>
+<h2 id="the-option-and-scoped-overrides">The option and scoped overrides<a class="anchor" aria-label="anchor" href="#the-option-and-scoped-overrides"></a>
 </h2>
-<p><code><a href="../reference/codeminer_set_col_filters.html">codeminer_set_col_filters()</a></code> pins filters for the session
-— the same shape, the same replacement rule, applied whenever a query
-runs with <code>col_filters = "default"</code>:</p>
+<p>The <code>codeminer.col_filters</code> option sets filters for the
+session — the same shape, the same replacement rule, applied whenever a
+query runs with <code>col_filters = "default"</code>:</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/codeminer_set_col_filters.html">codeminer_set_col_filters</a></span><span class="op">(</span></span>
-<span>  mapping <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="st">"Read v3 &gt; ICD-10"</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>mapping_status <span class="op">=</span> <span class="st">"E"</span><span class="op">)</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span></span>
+<span>  codeminer.col_filters <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
+<span>    mapping <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="st">"Read v3 &gt; ICD-10"</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>mapping_status <span class="op">=</span> <span class="st">"E"</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="op">)</span></span>
 <span><span class="op">)</span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Pin for mapping <span style="color: #0000BB;">"Read v3 &gt; ICD-10"</span> replaces its default filters on</span></span>
-<span><span class="co">#&gt;   <span style="color: #00BB00;">refine_flag</span>, <span style="color: #00BB00;">element_num</span>, and <span style="color: #00BB00;">block_num</span>.</span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> To keep defaults, amend `get_col_filters()` output and pin that.</span></span>
 <span></span>
-<span><span class="co"># The pin now applies to every query that touches this mapping table</span></span>
+<span><span class="co"># The option now applies to every query that touches this mapping table</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="fu"><a href="../reference/MAP.html">MAP</a></span><span class="op">(</span><span class="st">"all"</span>, from <span class="op">=</span> <span class="st">"Read v3"</span>, to <span class="op">=</span> <span class="st">"ICD-10"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] 0</span></span>
 <span></span>
-<span><span class="fu"><a href="../reference/codeminer_clear_col_filters.html">codeminer_clear_col_filters</a></span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span>codeminer.col_filters <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="fu"><a href="../reference/MAP.html">MAP</a></span><span class="op">(</span><span class="st">"all"</span>, from <span class="op">=</span> <span class="st">"Read v3"</span>, to <span class="op">=</span> <span class="st">"ICD-10"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] 5</span></span></code></pre></div>
-<p>Because a pin replaces a table’s defaults wholesale, the setter tells
-you when a pin drops registered default columns.
-<code>codeminer_set_col_filters(NA)</code> disables all filtering for
-the session; <code><a href="../reference/codeminer_clear_col_filters.html">codeminer_clear_col_filters()</a></code> returns to the
-metadata defaults. <code><a href="../reference/codeminer_status.html">codeminer_status()</a></code> shows the active
-state.</p>
-<p><code>with_col_filters(col_filters, code)</code> applies filters for
-the duration of an expression, then restores the previous state (even on
-error):</p>
+<p><code>options(codeminer.col_filters = NA)</code> disables all
+filtering for the session;
+<code>options(codeminer.col_filters = NULL)</code> removes the option
+and returns to the metadata defaults. <code><a href="../reference/codeminer_status.html">codeminer_status()</a></code>
+shows the current value. The option is validated at the first query that
+uses it: a misspelt code type warns once, a misspelt top-level name is
+an error.</p>
+<p><code>with_col_filters(col_filters, code)</code> merges filters into
+the option for the duration of an expression, then restores the previous
+value (even on error):</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/with_col_filters.html">with_col_filters</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>mapping <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="st">"Read v3 &gt; ICD-10"</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>mapping_status <span class="op">=</span> <span class="st">"E"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>,</span>
@@ -440,7 +457,7 @@ ended.</p>
 </h2>
 <p><code><a href="../reference/get_col_filters.html">get_col_filters()</a></code> returns the currently registered
 default filters for every table, in exactly the shape the
-<code>col_filters</code> argument (and the pins) accept. Amend it with
+<code>col_filters</code> argument (and the option) accept. Amend it with
 plain assignment and pass it back:</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">cf</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/get_col_filters.html">get_col_filters</a></span><span class="op">(</span><span class="op">)</span></span>
@@ -469,7 +486,7 @@ plain assignment and pass it back:</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="fu"><a href="../reference/MAP.html">MAP</a></span><span class="op">(</span><span class="st">"all"</span>, from <span class="op">=</span> <span class="st">"Read v3"</span>, to <span class="op">=</span> <span class="st">"ICD-10"</span>, col_filters <span class="op">=</span> <span class="va">cf</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] 0</span></span></code></pre></div>
 <p>The same object works with
-<code>codeminer_set_col_filters(col_filters = cf)</code> and
+<code>options(codeminer.col_filters = cf)</code> and
 <code>with_col_filters(cf, ...)</code>. Deleting a column from the
 object
 (<code>cf$mapping[["Read v3 &gt; ICD-10"]]$refine_flag &lt;- NULL</code>)
@@ -488,9 +505,13 @@ database metadata (<code>update_*_metadata()</code>): they travel with
 the database file, so every R process — including fresh parallel workers
 — gets them on connect.</li>
 <li>
-<strong>Session-wide tweaks</strong> are pins, set where you
-connect. Fresh R processes start with no pins; the place you connect is
-the place you pin.</li>
+<strong>Settings for a session or a whole script</strong> go in the
+<code>codeminer.col_filters</code> option, set once in the setup block:
+<code>options(codeminer.col_filters = list(relationship = list("SNOMED CT" = NA)))</code>.
+It takes the same shapes as the argument and sits above the metadata
+defaults; <code>NA</code> turns filtering off (<code>NULL</code> unsets
+the option). Fresh R processes start without it, so set it where you
+connect.</li>
 <li>
 <strong>Per-call or per-scope deviations</strong> use the
 <code>col_filters</code> argument or

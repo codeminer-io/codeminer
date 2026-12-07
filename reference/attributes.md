@@ -9,8 +9,8 @@ codes or codes that have specific attributes.
 ATTRIBUTES_FOR(
   ...,
   type = getOption("codeminer.code_type"),
-  lookup_version = getOption("codeminer.lookup_version", default = "latest"),
-  relationship_version = getOption("codeminer.relationship_version", default = "latest"),
+  lookup_version = "latest",
+  relationship_version = "latest",
   relationship_types = NULL,
   preferred_description_only = TRUE,
   max_nodes = getOption("codeminer.max_traversal_nodes", default = 20000L),
@@ -20,8 +20,8 @@ ATTRIBUTES_FOR(
 HAS_ATTRIBUTES(
   ...,
   type = getOption("codeminer.code_type"),
-  lookup_version = getOption("codeminer.lookup_version", default = "latest"),
-  relationship_version = getOption("codeminer.relationship_version", default = "latest"),
+  lookup_version = "latest",
+  relationship_version = "latest",
   relationship_types = NULL,
   preferred_description_only = TRUE,
   max_nodes = getOption("codeminer.max_traversal_nodes", default = 20000L),
@@ -42,11 +42,16 @@ HAS_ATTRIBUTES(
 
 - lookup_version:
 
-  Lookup table version (character).
+  Lookup table version. Default `"latest"`: the
+  `codeminer.lookup_version` option's entry for `type` where set, else
+  the latest registered version. See
+  [`option_version()`](https://codeminer-io.github.io/codeminer/reference/option_version.md).
 
 - relationship_version:
 
-  Relationship table version (character).
+  Relationship table version. Default `"latest"`: the
+  `codeminer.relationship_version` option's entry for `type` where set,
+  else the latest registered version.
 
 - relationship_types:
 
@@ -96,7 +101,7 @@ Other Code relationships:
 create_dummy_database()
 #> ✔ Dummy database ready to use!
 #> ℹ To reconnect to your previous database:
-#>   `Sys.setenv(CODEMINER_DB_PATH = "/tmp/Rtmp2UzWkJ/file1c05771011e9")`
+#>   `Sys.setenv(CODEMINER_DB_PATH = "/tmp/RtmpkNnVxb/file1d451003f2f")`
 #>   `codeminer_connect()`
 # ATTRIBUTES_FOR returns attributes for codes
 # HAS_ATTRIBUTES returns codes that have the specified attributes

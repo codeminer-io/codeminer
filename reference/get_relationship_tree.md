@@ -14,8 +14,8 @@ get_relationship_tree(
   type = getOption("codeminer.code_type"),
   expand_to_descendants = TRUE,
   max_codes = getOption("codeminer.max_tree_codes", default = 10000),
-  relationship_version = getOption("codeminer.relationship_version", default = "latest"),
-  lookup_version = getOption("codeminer.lookup_version", default = "latest"),
+  relationship_version = "latest",
+  lookup_version = "latest",
   col_filters = "default",
   preferred_description_only = TRUE,
   con = NULL,
@@ -51,13 +51,16 @@ get_relationship_tree(
 
 - relationship_version:
 
-  Relationship table version. Defaults to `"latest"`. Can be configured
-  via the `codeminer.relationship_version` option.
+  Relationship table version. Default `"latest"`: the
+  `codeminer.relationship_version` option's entry for `type` where set,
+  else the latest registered version. See
+  [`option_version()`](https://codeminer-io.github.io/codeminer/reference/option_version.md).
 
 - lookup_version:
 
-  Lookup table version. Defaults to `"latest"`. Can be configured via
-  the `codeminer.lookup_version` option.
+  Lookup table version. Default `"latest"`: the
+  `codeminer.lookup_version` option's entry for `type` where set, else
+  the latest registered version.
 
 - col_filters:
 
@@ -116,14 +119,16 @@ defined by `child_parent_relationship_code` in the relationship metadata
 - `codeminer.max_tree_codes`: default size cap for the expanded code
   set. Overridden by the `max_codes` argument.
 
-- `codeminer.code_type`, `codeminer.lookup_version`,
-  `codeminer.relationship_version`: shared with
+- `codeminer.code_type`: default for `type`, shared with
   [`CODES()`](https://codeminer-io.github.io/codeminer/reference/CODES.md)
   /
   [`CHILDREN()`](https://codeminer-io.github.io/codeminer/reference/parent_child_retrieval.md)
   /
-  [`PARENTS()`](https://codeminer-io.github.io/codeminer/reference/parent_child_retrieval.md),
-  used as defaults for the corresponding arguments.
+  [`PARENTS()`](https://codeminer-io.github.io/codeminer/reference/parent_child_retrieval.md).
+
+- `codeminer.lookup_version`, `codeminer.relationship_version`: the
+  versions used when the arguments are `"latest"`; see
+  [`option_version()`](https://codeminer-io.github.io/codeminer/reference/option_version.md).
 
 ## See also
 
@@ -152,7 +157,7 @@ Other Clinical code lookups and mappings:
 create_dummy_database()
 #> ✔ Dummy database ready to use!
 #> ℹ To reconnect to your previous database:
-#>   `Sys.setenv(CODEMINER_DB_PATH = "/tmp/Rtmp2UzWkJ/file1c053a9fc8e6.duckdb")`
+#>   `Sys.setenv(CODEMINER_DB_PATH = "/tmp/RtmpkNnVxb/file1d4547728e0f.duckdb")`
 #>   `codeminer_connect()`
 
 tree <- get_relationship_tree("E10", type = "ICD-10")

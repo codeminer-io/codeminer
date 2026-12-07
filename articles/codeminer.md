@@ -50,9 +50,9 @@ of data frames:
 # Create a temporary database with dummy data
 (db_path <- create_dummy_database())
 #> ✔ Dummy database ready to use!
-#> [1] "/tmp/RtmpAFNvnh/filef1c71d70174e.duckdb"
+#> [1] "/tmp/RtmpoDtl7S/filef2e239f260a.duckdb"
 Sys.getenv("CODEMINER_DB_PATH")
-#> [1] "/tmp/RtmpAFNvnh/filef1c71d70174e.duckdb"
+#> [1] "/tmp/RtmpoDtl7S/filef2e239f260a.duckdb"
 ```
 
 `codeminer` resolves the database location using the following
@@ -88,7 +88,7 @@ connection status with
 
 codeminer_status()
 #> ℹ Workbench active
-#>   Database: /tmp/RtmpAFNvnh/filef1c71d70174e.duckdb
+#>   Database: /tmp/RtmpoDtl7S/filef2e239f260a.duckdb
 ```
 
 ### Single file vs folder
@@ -354,38 +354,39 @@ get_codeminer_metadata("lookup")
 #> 7                               P        <NA>
 ```
 
-## Version pinning
+## Choosing table versions
 
-When multiple versions of a lookup, mapping, or relationship table are
-available, `codeminer` resolves `"latest"` automatically. The first time
-a query function resolves `"latest"` for a given code type, the resolved
-version is cached for the remainder of the session. This avoids repeated
-informational messages and ensures consistent version usage across a
-workflow.
+When several versions of a lookup, mapping or relationship table are
+available, `"latest"` picks the one whose version string contains the
+largest number, falling back to alphabetical order when a version has no
+digits. The first time `"latest"` is resolved for a code type, a message
+says which version was chosen and the result is cached for the session,
+so a workflow stays consistent. Adding or removing a table for that code
+type drops the cache.
 
-You can override this for the current session with
-[`codeminer_set_version()`](https://codeminer-io.github.io/codeminer/reference/codeminer_set_version.md):
+To use a particular version, set the matching option. One string applies
+to every code type; a named vector sets versions per code type, with
+mappings keyed `"from > to"`:
 
 ``` r
 
-# Pin lookup and relationship versions for a code type
-codeminer_set_version(
-  lookup       = c("ICD-10" = "UKB v4"),
-  relationship = c("ICD-10" = "UKB v4")
-)
+# One release for everything
+options(codeminer.lookup_version = "UKB v4")
 
-# Pin a mapping version (use "from > to" format for the key)
-codeminer_set_version(
-  mapping = c("Read v3 > ICD-10" = "UKB v4")
+# Per code type; code types not named still resolve to "latest"
+options(
+  codeminer.lookup_version = c("ICD-10" = "UKB v4"),
+  codeminer.relationship_version = c("ICD-10" = "UKB v4"),
+  codeminer.map_version = c("Read v3 > ICD-10" = "UKB v4")
 )
 ```
 
-Pins only affect the default `"latest"` resolution. Explicit version
+The options only affect the default `"latest"`. Explicit version
 arguments always take precedence:
 
 ``` r
 
-# This uses the pinned version for ICD-10:
+# Uses the option's version for ICD-10:
 CODES("E10", type = "ICD-10")
 #> <codeminer_codelist>: 1 code
 #> Code type: "ICD-10"
@@ -395,7 +396,7 @@ CODES("E10", type = "ICD-10")
 #>   <chr> <chr>                    <chr>    
 #> 1 E10   Type 1 diabetes mellitus ICD-10
 
-# This ignores the pin and uses "UKB v4" directly:
+# Ignores the option and uses "UKB v4" directly:
 CODES("E10", type = "ICD-10", lookup_version = "UKB v4")
 #> <codeminer_codelist>: 1 code
 #> Code type: "ICD-10"
@@ -406,35 +407,47 @@ CODES("E10", type = "ICD-10", lookup_version = "UKB v4")
 #> 1 E10   Type 1 diabetes mellitus ICD-10
 ```
 
-To clear all version selections and return to automatic `"latest"`
-resolution:
+[`option_version()`](https://codeminer-io.github.io/codeminer/reference/option_version.md)
+shows what a query would use for a key, and
+[`codeminer_status()`](https://codeminer-io.github.io/codeminer/reference/codeminer_status.md)
+lists the options in force and the versions `"latest"` resolved to this
+session:
 
 ``` r
 
-codeminer_clear_versions()
+option_version("lookup", "ICD-10")
+#> [1] "UKB v4"
+option_version("lookup", "Read v3")
+#> [1] "latest"
+codeminer_status()
+#> ℹ Workbench active
+#>   Database: /tmp/RtmpoDtl7S/filef2e239f260a.duckdb
+#> ℹ Option `codeminer.lookup_version`:
+#>   "ICD-10" = "UKB v4"
+#> ℹ Option `codeminer.relationship_version`:
+#>   "ICD-10" = "UKB v4"
+#> ℹ Option `codeminer.map_version`:
+#>   "Read v3 > ICD-10" = "UKB v4"
+#> ℹ Latest versions resolved this session:
+#>   lookup: "ICD-10" = "UKB v4"
+#>   relationship: "ICD-10" = "UKB v4"
 ```
 
-You can also clear versions selectively by code type:
+To return to automatic `"latest"` resolution, unset the options:
 
 ``` r
 
-# Clear only the ICD-10 lookup version
-codeminer_clear_versions(lookup = "ICD-10")
-
-# Clear lookup and relationship for SNOMED CT
-codeminer_clear_versions(
-  lookup = "SNOMED CT",
-  relationship = "SNOMED CT"
+options(
+  codeminer.lookup_version = NULL,
+  codeminer.relationship_version = NULL,
+  codeminer.map_version = NULL
 )
 ```
 
-[`codeminer_status()`](https://codeminer-io.github.io/codeminer/reference/codeminer_status.md)
-shows any active versions alongside the connection info.
-
 ### Storing version settings
 
-For reproducible analysis, you can store your version pins in a
-configuration file and load them at the start of a session.
+For reproducible analysis, keep the versions in a configuration file and
+load them at the start of a session.
 
 **CSV format** (one row per code type, columns for each table type):
 
@@ -446,14 +459,14 @@ configuration file and load them at the start of a session.
 ``` r
 
 cfg <- read.csv("codeminer_versions.csv")
-codeminer_set_version(
-  lookup       = setNames(cfg$lookup, cfg$code_type),
-  relationship = setNames(cfg$relationship, cfg$code_type)
+options(
+  codeminer.lookup_version = setNames(cfg$lookup, cfg$code_type),
+  codeminer.relationship_version = setNames(cfg$relationship, cfg$code_type)
 )
 ```
 
-Mapping pins use a `"from > to"` key format and are best stored in a
-separate file or in JSON:
+Mapping versions use a `"from > to"` key and are best stored in JSON
+alongside the others:
 
 **JSON format:**
 
@@ -468,10 +481,10 @@ separate file or in JSON:
 ``` r
 
 cfg <- jsonlite::fromJSON("codeminer_versions.json")
-codeminer_set_version(
-  lookup       = unlist(cfg$lookup),
-  relationship = unlist(cfg$relationship),
-  mapping      = unlist(cfg$mapping)
+options(
+  codeminer.lookup_version = unlist(cfg$lookup),
+  codeminer.relationship_version = unlist(cfg$relationship),
+  codeminer.map_version = unlist(cfg$mapping)
 )
 ```
 
@@ -482,16 +495,22 @@ example, inactive SNOMED CT concepts or approximate code mappings.
 Column filters (`col_filters`) let table authors declare which columns
 are filterable, what values are available, and which values should be
 selected by default. You can override them per call, per session, or per
-scope; the model in one sentence:
+scope. For each table a query reads, codeminer uses the first of these
+that is set:
 
-> For each table a query touches: the call’s `col_filters` entry, else
-> the session pin, else the metadata defaults — first match wins,
-> replacing the whole set; `NA` means unfiltered at whatever level you
-> apply it.
+1.  the `col_filters` argument on the call
+2.  the `codeminer.col_filters` option, which
+    [`with_col_filters()`](https://codeminer-io.github.io/codeminer/reference/with_col_filters.md)
+    sets for the duration of an expression
+3.  the default filters registered in the database
+
+See
+[`vignette("col_filters")`](https://codeminer-io.github.io/codeminer/articles/col_filters.md)
+for how entries replace each other and what `NA` means.
 
 ``` r
 
-# Defaults (from metadata / session pins)
+# Defaults (from metadata, or the codeminer.col_filters option)
 CODES("all", type = "SNOMED CT")
 
 # No filtering for this call
@@ -510,18 +529,17 @@ MAP(
 )
 ```
 
-Session pinning works like version pinning
-([`codeminer_set_col_filters()`](https://codeminer-io.github.io/codeminer/reference/codeminer_set_col_filters.md)
-/
-[`codeminer_clear_col_filters()`](https://codeminer-io.github.io/codeminer/reference/codeminer_clear_col_filters.md)),
-scoped overrides use
+Session-wide settings go in the `codeminer.col_filters` option, scoped
+overrides use
 [`with_col_filters()`](https://codeminer-io.github.io/codeminer/reference/with_col_filters.md),
 and
 [`get_col_filters()`](https://codeminer-io.github.io/codeminer/reference/get_col_filters.md)
 returns the registered filters in the same shape for amend-and-pass-back
 workflows. See
 [`vignette("col_filters")`](https://codeminer-io.github.io/codeminer/articles/col_filters.md)
-for the full guide.
+for the full guide and
+[`vignette("configure-queries")`](https://codeminer-io.github.io/codeminer/articles/configure-queries.md)
+for the common tasks.
 
 Denny, Joshua C., Lisa Bastarache, and Dan M. Roden. 2016. “Phenome-Wide
 Association Studies as a Tool to Advance Precision Medicine.” *Annual

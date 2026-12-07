@@ -1,10 +1,10 @@
 # Temporarily override column filters
 
 Applies column filters for the duration of the supplied expression, then
-restores the previous state (even on error). This is useful when you
-need different filters for a group of calls without permanently changing
-session state. For a single call, prefer the `col_filters` argument on
-the query function itself (see
+restores the previous setting (even on error). This is useful when you
+need different filters for a group of calls without changing the setting
+for the whole session. For a single call, prefer the `col_filters`
+argument on the query function itself (see
 [`CODES()`](https://codeminer-io.github.io/codeminer/reference/CODES.md))
 — it has the same semantics, scoped to that call.
 
@@ -20,7 +20,7 @@ with_col_filters(col_filters, code)
 
   The filters to apply: a type-layered list or
   [`get_col_filters()`](https://codeminer-io.github.io/codeminer/reference/get_col_filters.md)
-  object (each table entry replaces that table's pins/defaults
+  object (each table entry replaces that table's current filters
   wholesale), or `NULL` / `NA` for no filtering at all.
 
 - code:
@@ -39,21 +39,28 @@ Note the argument order (filters first, code last, as in
 `withr::with_*()`): wrap the expression rather than piping into this
 function.
 
+The function works through the `codeminer.col_filters` option: it merges
+`col_filters` into the option's current value by table key, sets the
+option for the duration of `code`, and restores the previous value
+afterwards. Tables `col_filters` does not name keep whatever the option
+or the metadata defaults give them. Because the option is the mechanism,
+the scope applies to any code that reads the option, not just to the
+query functions in this package. See
+[`vignette("configure-queries")`](https://codeminer-io.github.io/codeminer/articles/configure-queries.md).
+
 ## See also
 
-[`codeminer_set_col_filters()`](https://codeminer-io.github.io/codeminer/reference/codeminer_set_col_filters.md)
+[`get_col_filters()`](https://codeminer-io.github.io/codeminer/reference/get_col_filters.md),
+[`codeminer_status()`](https://codeminer-io.github.io/codeminer/reference/codeminer_status.md)
 
 Other Workbench management:
-[`codeminer_clear_col_filters()`](https://codeminer-io.github.io/codeminer/reference/codeminer_clear_col_filters.md),
-[`codeminer_clear_versions()`](https://codeminer-io.github.io/codeminer/reference/codeminer_clear_versions.md),
 [`codeminer_connect()`](https://codeminer-io.github.io/codeminer/reference/codeminer_connect.md),
 [`codeminer_disconnect()`](https://codeminer-io.github.io/codeminer/reference/codeminer_disconnect.md),
 [`codeminer_refresh_cache()`](https://codeminer-io.github.io/codeminer/reference/codeminer_refresh_cache.md),
-[`codeminer_set_col_filters()`](https://codeminer-io.github.io/codeminer/reference/codeminer_set_col_filters.md),
-[`codeminer_set_version()`](https://codeminer-io.github.io/codeminer/reference/codeminer_set_version.md),
 [`codeminer_status()`](https://codeminer-io.github.io/codeminer/reference/codeminer_status.md),
 [`default_col_filters()`](https://codeminer-io.github.io/codeminer/reference/default_col_filters.md),
-[`get_col_filters()`](https://codeminer-io.github.io/codeminer/reference/get_col_filters.md)
+[`get_col_filters()`](https://codeminer-io.github.io/codeminer/reference/get_col_filters.md),
+[`option_version()`](https://codeminer-io.github.io/codeminer/reference/option_version.md)
 
 ## Examples
 

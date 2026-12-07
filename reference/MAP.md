@@ -9,8 +9,8 @@ MAP(
   ...,
   from = getOption("codeminer.map_from"),
   to = getOption("codeminer.map_to"),
-  map_version = getOption("codeminer.map_version", default = "latest"),
-  lookup_version = getOption("codeminer.lookup_version", default = "latest"),
+  map_version = "latest",
+  lookup_version = "latest",
   col_filters = "default"
 )
 ```
@@ -26,28 +26,47 @@ MAP(
 - from:
 
   Coding system that `...` codes belong to. Optional if input is a
-  codelist with code_type.
+  codelist with code_type. Defaults from the `codeminer.map_from`
+  option.
 
 - to:
 
-  Coding system to map codes to.
+  Coding system to map codes to. Defaults from the `codeminer.map_to`
+  option.
 
 - map_version:
 
-  Version of the mapping table to use.
+  Version of the mapping table to use. Default `"latest"`: the
+  `codeminer.map_version` option's entry for `"from > to"` (either
+  direction) where set, else the latest registered version. See
+  [`option_version()`](https://codeminer-io.github.io/codeminer/reference/option_version.md).
+  `lookup_version` applies to the target (`to`) lookup.
 
 - lookup_version:
 
-  character. Version of the lookup table to use. Default: `"latest"`.
-  Can be configured through the `codeminer.lookup_version` option.
+  character. Version of the lookup table to use. Default `"latest"`: the
+  `codeminer.lookup_version` option's entry for this code type where
+  set, else the latest registered version. The option takes one version
+  string for every code type or a named vector per code type; see
+  [`option_version()`](https://codeminer-io.github.io/codeminer/reference/option_version.md)
+  and
+  [`vignette("configure-queries")`](https://codeminer-io.github.io/codeminer/articles/configure-queries.md).
+  An explicit version always wins.
 
 - col_filters:
 
   Column filters for the tables this query touches. One of:
 
-  - `"default"` (default): apply session-pinned filters
-    ([`codeminer_set_col_filters()`](https://codeminer-io.github.io/codeminer/reference/codeminer_set_col_filters.md))
-    where set, else the metadata-defined default filters.
+  - `"default"` (default): apply the `codeminer.col_filters` option
+    where set, else the metadata-defined default filters. The option
+    takes the same shapes as this argument: set it once in a script's
+    setup (e.g.
+    `options(codeminer.col_filters = list(relationship = list("SNOMED CT" = NA)))`)
+    and every query applies it; `options(codeminer.col_filters = NA)`
+    turns filtering off (`NULL` would unset the option).
+    [`with_col_filters()`](https://codeminer-io.github.io/codeminer/reference/with_col_filters.md)
+    sets it for one expression. See
+    [`vignette("configure-queries")`](https://codeminer-io.github.io/codeminer/articles/configure-queries.md).
 
   - `NULL` (or `NA`): no filtering for any table this query touches.
 
@@ -56,8 +75,8 @@ MAP(
     — with top-level names `lookup` / `relationship` / `mapping`, keyed
     by code type (or `"from > to"` pair for mappings), e.g.
     `list(lookup = list("SNOMED CT" = list(active_concept = "1")))`.
-    Each table entry *replaces* that table's pinned/default filters
-    wholesale; tables the list does not name keep their pins/defaults.
+    Each table entry *replaces* that table's current filters wholesale;
+    tables the list does not name keep their option/default filters.
     `NA` as a table entry un-filters that one table. The filters reach
     every table the query touches (e.g. both the mapping table and the
     target lookup in `MAP()`).
@@ -115,7 +134,7 @@ temp_db <- tempfile(fileext = ".duckdb")
 create_dummy_database(temp_db)
 #> ✔ Dummy database ready to use!
 #> ℹ To reconnect to your previous database:
-#>   `Sys.setenv(CODEMINER_DB_PATH = "/tmp/Rtmp2UzWkJ/file1c055770189b.duckdb")`
+#>   `Sys.setenv(CODEMINER_DB_PATH = "/tmp/RtmpkNnVxb/file1d45113b2a60.duckdb")`
 #>   `codeminer_connect()`
 
 # Single code

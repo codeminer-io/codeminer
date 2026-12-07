@@ -33,13 +33,10 @@ If called with no arguments, uses the default database path from the
 [`codeminer_status()`](https://codeminer-io.github.io/codeminer/reference/codeminer_status.md)
 
 Other Workbench management:
-[`codeminer_clear_col_filters()`](https://codeminer-io.github.io/codeminer/reference/codeminer_clear_col_filters.md),
-[`codeminer_clear_versions()`](https://codeminer-io.github.io/codeminer/reference/codeminer_clear_versions.md),
 [`codeminer_disconnect()`](https://codeminer-io.github.io/codeminer/reference/codeminer_disconnect.md),
 [`codeminer_refresh_cache()`](https://codeminer-io.github.io/codeminer/reference/codeminer_refresh_cache.md),
-[`codeminer_set_col_filters()`](https://codeminer-io.github.io/codeminer/reference/codeminer_set_col_filters.md),
-[`codeminer_set_version()`](https://codeminer-io.github.io/codeminer/reference/codeminer_set_version.md),
 [`codeminer_status()`](https://codeminer-io.github.io/codeminer/reference/codeminer_status.md),
 [`default_col_filters()`](https://codeminer-io.github.io/codeminer/reference/default_col_filters.md),
 [`get_col_filters()`](https://codeminer-io.github.io/codeminer/reference/get_col_filters.md),
+[`option_version()`](https://codeminer-io.github.io/codeminer/reference/option_version.md),
 [`with_col_filters()`](https://codeminer-io.github.io/codeminer/reference/with_col_filters.md)

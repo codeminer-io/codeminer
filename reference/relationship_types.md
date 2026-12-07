@@ -9,8 +9,8 @@ description looked up from the lookup table where available.
 RELATIONSHIP_TYPES_FROM(
   ...,
   type = getOption("codeminer.code_type"),
-  relationship_version = getOption("codeminer.relationship_version", default = "latest"),
-  lookup_version = getOption("codeminer.lookup_version", default = "latest"),
+  relationship_version = "latest",
+  lookup_version = "latest",
   preferred_description_only = TRUE,
   col_filters = "default"
 )
@@ -18,8 +18,8 @@ RELATIONSHIP_TYPES_FROM(
 RELATIONSHIP_TYPES_TO(
   ...,
   type = getOption("codeminer.code_type"),
-  relationship_version = getOption("codeminer.relationship_version", default = "latest"),
-  lookup_version = getOption("codeminer.lookup_version", default = "latest"),
+  relationship_version = "latest",
+  lookup_version = "latest",
   preferred_description_only = TRUE,
   col_filters = "default"
 )
@@ -27,8 +27,8 @@ RELATIONSHIP_TYPES_TO(
 RELATIONSHIP_TYPES(
   pattern = NULL,
   type = getOption("codeminer.code_type"),
-  relationship_version = getOption("codeminer.relationship_version", default = "latest"),
-  lookup_version = getOption("codeminer.lookup_version", default = "latest"),
+  relationship_version = "latest",
+  lookup_version = "latest",
   ignore_case = TRUE,
   preferred_description_only = TRUE,
   col_filters = "default"
@@ -48,11 +48,16 @@ RELATIONSHIP_TYPES(
 
 - relationship_version:
 
-  Relationship table version (character).
+  Relationship table version. Default `"latest"`: the
+  `codeminer.relationship_version` option's entry for `type` where set,
+  else the latest registered version.
 
 - lookup_version:
 
-  Lookup table version (character).
+  Lookup table version. Default `"latest"`: the
+  `codeminer.lookup_version` option's entry for `type` where set, else
+  the latest registered version. See
+  [`option_version()`](https://codeminer-io.github.io/codeminer/reference/option_version.md).
 
 - preferred_description_only:
 
@@ -113,7 +118,7 @@ Other Code relationships:
 create_dummy_database()
 #> ✔ Dummy database ready to use!
 #> ℹ To reconnect to your previous database:
-#>   `Sys.setenv(CODEMINER_DB_PATH = "/tmp/Rtmp2UzWkJ/file1c0545c76ba8.duckdb")`
+#>   `Sys.setenv(CODEMINER_DB_PATH = "/tmp/RtmpkNnVxb/file1d4549f12f8.duckdb")`
 #>   `codeminer_connect()`
 # RELATIONSHIP_TYPES_FROM() returns types originating from codes
 # RELATIONSHIP_TYPES_TO() returns types pointing to codes
