@@ -1695,20 +1695,23 @@ test_that("get_col_filters('active') passed back reproduces the query", {
   codes <- function(...) {
     suppressMessages(CODES("all", type = "mv", ...))$code
   }
-  for (option in list(
-    list(lookup = list(mv = list(module = c("m2", "m3")))),
-    list(lookup = list(mv = NA)),
-    NA
-  )) {
-    withr::with_options(list(codeminer.col_filters = option), {
-      active <- get_col_filters("active")
-      expect_identical(
-        codes(col_filters = active),
-        codes(),
-        info = deparse(option)
-      )
-    })
-  }
+  purrr::walk(
+    list(
+      list(lookup = list(mv = list(module = c("m2", "m3")))),
+      list(lookup = list(mv = NA)),
+      NA
+    ),
+    \(option) {
+      withr::with_options(list(codeminer.col_filters = option), {
+        active <- get_col_filters("active")
+        expect_identical(
+          codes(col_filters = active),
+          codes(),
+          info = deparse(option)
+        )
+      })
+    }
+  )
 })
 
 test_that("spec output is refused as a filter value, active output is not", {

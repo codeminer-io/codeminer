@@ -685,10 +685,8 @@ get_col_filters <- function(
     lookup = lookup_version,
     relationship = relationship_version,
     mapping = map_version
-  )
-  for (type in names(version_args)) {
-    value <- version_args[[type]]
-    version_args[type] <- list(
+  ) |>
+    purrr::imap(\(value, type) {
       if (!identical(value, "latest")) {
         validate_version_option(
           value,
@@ -697,62 +695,25 @@ get_col_filters <- function(
           noun = "argument"
         )
       }
-    )
-  }
+    })
 
-  result <- list()
-  bullets <- character()
-  for (type in c("lookup", "mapping", "relationship")) {
-    meta <- .codeminer_env$metadata[[type]]
-    if (is.null(meta) || nrow(meta) == 0) {
-      next
-    }
-    keys <- unique(metadata_keys(meta, type))
-    value <- version_args[[type]]
-
-    unknown <- setdiff(names(value), keys)
-    if (identical(type, "mapping")) {
-      unknown <- unknown[!vapply(unknown, reverse_mapping_key, "") %in% keys]
-    }
-    for (key in unknown) {
-      bullets <- c(
-        bullets,
-        "x" = escape_cli(cli::format_inline(
-          "{.arg {arg_names[[type]]}}: no registered {type} table keyed {.val {key}}."
-        ))
+  per_type <- c("lookup", "mapping", "relationship") |>
+    rlang::set_names() |>
+    purrr::map(\(type) {
+      col_filters_for_type(
+        type,
+        value = version_args[[type]],
+        arg_name = arg_names[[type]],
+        what = what
       )
-    }
+    }) |>
+    purrr::compact()
 
-    type_result <- list()
-    for (key in keys) {
-      version <- resolve_table_version(type, key, value)
-      if (!version %in% registered_versions(type, key)) {
-        bullets <- c(
-          bullets,
-          "x" = escape_cli(cli::format_inline(
-            "{type} {.val {key}}: version {.val {version}} is not registered."
-          ))
-        )
-        next
-      }
-      spec <- col_filter_spec_for(type, key, version)
-      if (is.null(spec)) {
-        next
-      }
-      type_result[[key]] <- if (identical(what, "spec")) {
-        spec
-      } else {
-        lapply(spec, function(entry) entry$defaults)
-      }
-    }
-
-    if (identical(what, "active")) {
-      type_result <- overlay_col_filters_option(type_result, type, keys)
-    }
-    if (length(type_result) > 0) {
-      result[[type]] <- type_result
-    }
-  }
+  result <- purrr::map(per_type, "filters") |>
+    purrr::discard(\(filters) length(filters) == 0)
+  bullets <- purrr::map(per_type, "bullets") |>
+    unname() |>
+    purrr::list_c()
 
   if (length(bullets) > 0) {
     codeminer_warn(
@@ -766,6 +727,65 @@ get_col_filters <- function(
   }
 
   new_col_filters(result, what = what)
+}
+
+#' Column filters for one table type, at the versions chosen for each key
+#'
+#' @param type `"lookup"`, `"mapping"` or `"relationship"`.
+#' @param value The version argument for `type`, already validated, or `NULL`
+#'   for `"latest"`.
+#' @param arg_name The argument's name, for warnings.
+#' @param what As for [get_col_filters()].
+#' @return `NULL` when nothing of `type` is registered, else a list with
+#'   `filters` (named by key) and `bullets` (warning lines for keys left out).
+#' @keywords internal
+#' @noRd
+col_filters_for_type <- function(type, value, arg_name, what) {
+  meta <- .codeminer_env$metadata[[type]]
+  if (is.null(meta) || nrow(meta) == 0) {
+    return(NULL)
+  }
+  keys <- unique(metadata_keys(meta, type))
+
+  unknown <- setdiff(names(value), keys)
+  if (identical(type, "mapping")) {
+    unknown <- purrr::discard(unknown, \(key) {
+      reverse_mapping_key(key) %in% keys
+    })
+  }
+  unknown_bullets <- purrr::map_chr(unknown, \(key) {
+    escape_cli(cli::format_inline(
+      "{.arg {arg_name}}: no registered {type} table keyed {.val {key}}."
+    ))
+  })
+
+  versions <- rlang::set_names(keys) |>
+    purrr::map_chr(\(key) resolve_table_version(type, key, value))
+  registered <- purrr::imap_lgl(versions, \(version, key) {
+    version %in% registered_versions(type, key)
+  })
+  unregistered_bullets <- purrr::imap_chr(
+    versions[!registered],
+    \(version, key) {
+      escape_cli(cli::format_inline(
+        "{type} {.val {key}}: version {.val {version}} is not registered."
+      ))
+    }
+  )
+
+  filters <- versions[registered] |>
+    purrr::imap(\(version, key) col_filter_spec_for(type, key, version)) |>
+    purrr::compact()
+  if (!identical(what, "spec")) {
+    filters <- purrr::map(filters, \(spec) purrr::map(spec, "defaults"))
+  }
+  if (identical(what, "active")) {
+    filters <- overlay_col_filters_option(filters, type, keys)
+  }
+
+  bullets <- unname(c(unknown_bullets, unregistered_bullets))
+  names(bullets) <- rep("x", length(bullets))
+  list(filters = filters, bullets = bullets)
 }
 
 #' Lay the `codeminer.col_filters` option over one table type's defaults
@@ -791,15 +811,16 @@ overlay_col_filters_option <- function(type_result, type, keys) {
     return(type_result)
   }
   entries <- option[[type]]
-  for (key in keys) {
-    entry <- entries[[key]]
-    if (is.null(entry) && identical(type, "mapping")) {
-      entry <- entries[[reverse_mapping_key(key)]]
-    }
-    if (!is.null(entry)) {
-      type_result[key] <- list(entry)
-    }
-  }
+  overrides <- rlang::set_names(keys) |>
+    purrr::map(\(key) {
+      entry <- entries[[key]]
+      if (is.null(entry) && identical(type, "mapping")) {
+        entry <- entries[[reverse_mapping_key(key)]]
+      }
+      entry
+    }) |>
+    purrr::compact()
+  type_result[names(overrides)] <- overrides
   type_result
 }
 
