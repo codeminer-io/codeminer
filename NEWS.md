@@ -47,6 +47,14 @@
   filters, in the same forms as the version options. `default_col_filters()`
   is removed; use `get_col_filters()`.
 
+* New `codeminer_config_app()`: a small Shiny app (shiny is a suggested
+  package) for choosing table versions and column filters from those
+  registered in the connected database. It shows what the session's options
+  are set to, applies a draft to the session, writes the `options()` call for
+  a recipe and the `col_filters` argument for one query, and can reset to the
+  session's settings or the database defaults. "Don't filter" writes `NA`
+  for a table or a column (#200).
+
 * Documentation fixes: `preferred_description_only` defaults to `TRUE` and
   `chunk_batch_size` to 200000, as the code always did.
 

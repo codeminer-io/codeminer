@@ -57,6 +57,7 @@ Suggests:
     knitr,
     nhsbsa,
     rmarkdown,
+    shiny,
     testthat (>= 3.0.0),
     trud
 VignetteBuilder: knitr

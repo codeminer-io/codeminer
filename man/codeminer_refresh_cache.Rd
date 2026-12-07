@@ -21,6 +21,7 @@ to this session; adding or removing a table drops that cache for its key.
 }
 \seealso{
 Other Workbench management:
+\code{\link[=codeminer_config_app]{codeminer_config_app()}},
 \code{\link[=codeminer_connect]{codeminer_connect()}},
 \code{\link[=codeminer_disconnect]{codeminer_disconnect()}},
 \code{\link[=codeminer_status]{codeminer_status()}},

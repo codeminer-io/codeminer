@@ -28,6 +28,7 @@ reference:
       - codeminer_connect
       - codeminer_disconnect
       - codeminer_status
+      - codeminer_config_app
       - codeminer_refresh_cache
       - option_version
       - with_col_filters

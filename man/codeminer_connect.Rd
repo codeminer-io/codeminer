@@ -27,6 +27,7 @@ If called with no arguments, uses the default database path from the
 \code{\link[=codeminer_disconnect]{codeminer_disconnect()}}, \code{\link[=codeminer_status]{codeminer_status()}}
 
 Other Workbench management:
+\code{\link[=codeminer_config_app]{codeminer_config_app()}},
 \code{\link[=codeminer_disconnect]{codeminer_disconnect()}},
 \code{\link[=codeminer_refresh_cache]{codeminer_refresh_cache()}},
 \code{\link[=codeminer_status]{codeminer_status()}},

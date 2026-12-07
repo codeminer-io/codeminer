@@ -15,6 +15,7 @@ Non-connection state (e.g. extracted file paths) is preserved.
 }
 \seealso{
 Other Workbench management:
+\code{\link[=codeminer_config_app]{codeminer_config_app()}},
 \code{\link[=codeminer_connect]{codeminer_connect()}},
 \code{\link[=codeminer_refresh_cache]{codeminer_refresh_cache()}},
 \code{\link[=codeminer_status]{codeminer_status()}},
