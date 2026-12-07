@@ -267,9 +267,8 @@ CODES("all", type = "Demo", col_filters = cf)$code
 #> [1] "A"
 ```
 
-Opt-in columns are still fully visible under
-`get_col_filters(defaults_only = FALSE)` for discovery — they are only
-absent from the applied-defaults shape.
+Opt-in columns are still fully visible under `get_col_filters("spec")`
+for discovery — they are only absent from the applied-defaults shape.
 
 ## The option and scoped overrides
 
@@ -349,9 +348,9 @@ it after the scope has ended.
 ## Amending filters: the round-trip workflow
 
 [`get_col_filters()`](https://codeminer-io.github.io/codeminer/reference/get_col_filters.md)
-returns the currently registered default filters for every table, in
-exactly the shape the `col_filters` argument (and the option) accept.
-Amend it with plain assignment and pass it back:
+returns the registered default filters for every table, in exactly the
+shape the `col_filters` argument (and the option) accept. Amend it with
+plain assignment and pass it back:
 
 ``` r
 
@@ -390,6 +389,42 @@ Columns need not have a registered filter specification — any real
 column of the table can be filtered (like `moduleId_concept` in the
 motivating example).
 
+To start from what is in force now rather than from the registered
+defaults, use `get_col_filters("active")`. It lays the
+`codeminer.col_filters` option (and any
+[`with_col_filters()`](https://codeminer-io.github.io/codeminer/reference/with_col_filters.md)
+scope) over the defaults, in the same shape, with `NA` for a table that
+is not filtered:
+
+``` r
+
+options(
+  codeminer.col_filters = list(mapping = list("Read v3 > ICD-10" = NA))
+)
+get_col_filters("active")$mapping[["Read v3 > ICD-10"]]
+#> [1] NA
+options(codeminer.col_filters = NULL)
+```
+
+### Filters and table versions
+
+Each version of a table registers its own filters: two releases of a
+terminology can list different module ids, for example. Queries use the
+filters of the version they read, and so does
+[`get_col_filters()`](https://codeminer-io.github.io/codeminer/reference/get_col_filters.md):
+by default it reads, for each table, the version a query would use (the
+`codeminer.*_version` option’s entry, else the latest). To see another
+version’s filters, pass its version in the same form as the options:
+
+``` r
+
+get_col_filters("spec", lookup_version = c("SNOMED CT" = "uk_sct2mo_40.0.0"))
+```
+
+When you set a version option, take the filters to amend from
+[`get_col_filters()`](https://codeminer-io.github.io/codeminer/reference/get_col_filters.md)
+after setting it, so they come from that version.
+
 ## Where should filters live?
 
 - **Defaults that should always apply** belong in the database metadata
@@ -406,14 +441,14 @@ motivating example).
 
 ## Discovering available filters
 
-`get_col_filters(defaults_only = FALSE)` returns the full specification
-— every filterable column with all its `values` and the `defaults`, plus
-any `description` and `value_labels` the filter declares — which is what
-a UI needs to render labelled filter choices:
+`get_col_filters("spec")` returns the full specification — every
+filterable column with all its `values` and the `defaults`, plus any
+`description` and `value_labels` the filter declares — which is what a
+UI needs to render labelled filter choices:
 
 ``` r
 
-get_col_filters(defaults_only = FALSE)$mapping[["Read v3 > ICD-10"]]
+get_col_filters("spec")$mapping[["Read v3 > ICD-10"]]
 #> $mapping_status
 #> $mapping_status$values
 #> [1] "E" "G" "D" "R" "A" "U"

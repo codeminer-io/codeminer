@@ -39,6 +39,28 @@
   shows the version options and the versions `"latest"` resolved to this
   session.
 
+- [`get_col_filters()`](https://codeminer-io.github.io/codeminer/reference/get_col_filters.md)
+  now reads each table’s filters from the version a query would use (the
+  version option’s entry, else the latest), instead of the last metadata
+  row registered for the key. Each version of a table registers its own
+  filters, so on a database with several versions of a table the old
+  result could come from the wrong version, and amending and passing it
+  back applied that version’s filters
+  ([\#202](https://github.com/codeminer-io/codeminer/issues/202)). The
+  check that warns about unknown filter columns and values uses the same
+  version.
+
+- [`get_col_filters()`](https://codeminer-io.github.io/codeminer/reference/get_col_filters.md)
+  gains `what`, replacing `defaults_only`: `"defaults"` (the default, as
+  before), `"spec"` (the full specification, formerly
+  `defaults_only = FALSE`) and the new `"active"`, which lays the
+  `codeminer.col_filters` option over the defaults to show what queries
+  apply now, in the shape you can pass back. New `lookup_version`,
+  `relationship_version` and `map_version` arguments read other
+  versions’ filters, in the same forms as the version options.
+  `default_col_filters()` is removed; use
+  [`get_col_filters()`](https://codeminer-io.github.io/codeminer/reference/get_col_filters.md).
+
 - Documentation fixes: `preferred_description_only` defaults to `TRUE`
   and `chunk_batch_size` to 200000, as the code always did.
 

@@ -92,7 +92,7 @@ option_version("lookup", "Read v3")
 #> [1] "latest"
 codeminer_status()
 #> ℹ Workbench active
-#>   Database: /tmp/Rtmp5cK8Gn/file10ef150f671f3.duckdb
+#>   Database: /tmp/RtmpaasoRc/file10f4f6f01d65e.duckdb
 #> ℹ Option `codeminer.lookup_version`:
 #>   "ICD-10" = "UKB v4"
 
@@ -129,7 +129,7 @@ against a real database. Discover a real database’s filters with:
 
 ``` r
 
-get_col_filters(defaults_only = FALSE)
+get_col_filters("spec")
 ```
 
 On a database built from the UK SNOMED CT release that returns, among

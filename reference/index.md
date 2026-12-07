@@ -38,10 +38,9 @@ coding systems.
   : Get the full relationship table for a code type
 - [`get_relationship_tree()`](https://codeminer-io.github.io/codeminer/reference/get_relationship_tree.md)
   : Build a flat nodes/edges tree view for a set of codes
-- [`default_col_filters()`](https://codeminer-io.github.io/codeminer/reference/default_col_filters.md)
-  : Default column filters
 - [`get_col_filters()`](https://codeminer-io.github.io/codeminer/reference/get_col_filters.md)
-  : Extract column filters from database metadata
+  : Column filters: registered defaults, active settings, or full
+  specification
 
 ## Workbench management
 

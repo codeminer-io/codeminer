@@ -386,8 +386,8 @@ back reproduces the default query exactly:</p>
 <span><span class="fu"><a href="../reference/CODES.html">CODES</a></span><span class="op">(</span><span class="st">"all"</span>, type <span class="op">=</span> <span class="st">"Demo"</span>, col_filters <span class="op">=</span> <span class="va">cf</span><span class="op">)</span><span class="op">$</span><span class="va">code</span></span>
 <span><span class="co">#&gt; [1] "A"</span></span></code></pre></div>
 <p>Opt-in columns are still fully visible under
-<code>get_col_filters(defaults_only = FALSE)</code> for discovery — they
-are only absent from the applied-defaults shape.</p>
+<code>get_col_filters("spec")</code> for discovery — they are only
+absent from the applied-defaults shape.</p>
 </div>
 </div>
 <div class="section level2">
@@ -455,10 +455,10 @@ ended.</p>
 <div class="section level2">
 <h2 id="amending-filters-the-round-trip-workflow">Amending filters: the round-trip workflow<a class="anchor" aria-label="anchor" href="#amending-filters-the-round-trip-workflow"></a>
 </h2>
-<p><code><a href="../reference/get_col_filters.html">get_col_filters()</a></code> returns the currently registered
-default filters for every table, in exactly the shape the
-<code>col_filters</code> argument (and the option) accept. Amend it with
-plain assignment and pass it back:</p>
+<p><code><a href="../reference/get_col_filters.html">get_col_filters()</a></code> returns the registered default filters
+for every table, in exactly the shape the <code>col_filters</code>
+argument (and the option) accept. Amend it with plain assignment and
+pass it back:</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">cf</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/get_col_filters.html">get_col_filters</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">cf</span><span class="op">)</span></span>
@@ -494,6 +494,34 @@ removes that override, and setting a table’s entry to <code>NA</code>
 un-filters the table. Columns need not have a registered filter
 specification — any real column of the table can be filtered (like
 <code>moduleId_concept</code> in the motivating example).</p>
+<p>To start from what is in force now rather than from the registered
+defaults, use <code>get_col_filters("active")</code>. It lays the
+<code>codeminer.col_filters</code> option (and any
+<code><a href="../reference/with_col_filters.html">with_col_filters()</a></code> scope) over the defaults, in the same
+shape, with <code>NA</code> for a table that is not filtered:</p>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span></span>
+<span>  codeminer.col_filters <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>mapping <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="st">"Read v3 &gt; ICD-10"</span> <span class="op">=</span> <span class="cn">NA</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/get_col_filters.html">get_col_filters</a></span><span class="op">(</span><span class="st">"active"</span><span class="op">)</span><span class="op">$</span><span class="va">mapping</span><span class="op">[[</span><span class="st">"Read v3 &gt; ICD-10"</span><span class="op">]</span><span class="op">]</span></span>
+<span><span class="co">#&gt; [1] NA</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span>codeminer.col_filters <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
+<div class="section level3">
+<h3 id="filters-and-table-versions">Filters and table versions<a class="anchor" aria-label="anchor" href="#filters-and-table-versions"></a>
+</h3>
+<p>Each version of a table registers its own filters: two releases of a
+terminology can list different module ids, for example. Queries use the
+filters of the version they read, and so does
+<code><a href="../reference/get_col_filters.html">get_col_filters()</a></code>: by default it reads, for each table, the
+version a query would use (the <code>codeminer.*_version</code> option’s
+entry, else the latest). To see another version’s filters, pass its
+version in the same form as the options:</p>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/get_col_filters.html">get_col_filters</a></span><span class="op">(</span><span class="st">"spec"</span>, lookup_version <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"SNOMED CT"</span> <span class="op">=</span> <span class="st">"uk_sct2mo_40.0.0"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<p>When you set a version option, take the filters to amend from
+<code><a href="../reference/get_col_filters.html">get_col_filters()</a></code> after setting it, so they come from that
+version.</p>
+</div>
 </div>
 <div class="section level2">
 <h2 id="where-should-filters-live">Where should filters live?<a class="anchor" aria-label="anchor" href="#where-should-filters-live"></a>
@@ -521,13 +549,13 @@ connect.</li>
 <div class="section level2">
 <h2 id="discovering-available-filters">Discovering available filters<a class="anchor" aria-label="anchor" href="#discovering-available-filters"></a>
 </h2>
-<p><code>get_col_filters(defaults_only = FALSE)</code> returns the full
-specification — every filterable column with all its <code>values</code>
-and the <code>defaults</code>, plus any <code>description</code> and
+<p><code>get_col_filters("spec")</code> returns the full specification —
+every filterable column with all its <code>values</code> and the
+<code>defaults</code>, plus any <code>description</code> and
 <code>value_labels</code> the filter declares — which is what a UI needs
 to render labelled filter choices:</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/get_col_filters.html">get_col_filters</a></span><span class="op">(</span>defaults_only <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span><span class="op">$</span><span class="va">mapping</span><span class="op">[[</span><span class="st">"Read v3 &gt; ICD-10"</span><span class="op">]</span><span class="op">]</span></span>
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/get_col_filters.html">get_col_filters</a></span><span class="op">(</span><span class="st">"spec"</span><span class="op">)</span><span class="op">$</span><span class="va">mapping</span><span class="op">[[</span><span class="st">"Read v3 &gt; ICD-10"</span><span class="op">]</span><span class="op">]</span></span>
 <span><span class="co">#&gt; $mapping_status</span></span>
 <span><span class="co">#&gt; $mapping_status$values</span></span>
 <span><span class="co">#&gt; [1] "E" "G" "D" "R" "A" "U"</span></span>

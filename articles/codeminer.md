@@ -50,9 +50,9 @@ of data frames:
 # Create a temporary database with dummy data
 (db_path <- create_dummy_database())
 #> ✔ Dummy database ready to use!
-#> [1] "/tmp/RtmpoDtl7S/filef2e239f260a.duckdb"
+#> [1] "/tmp/RtmpayT84y/filef32469659f75.duckdb"
 Sys.getenv("CODEMINER_DB_PATH")
-#> [1] "/tmp/RtmpoDtl7S/filef2e239f260a.duckdb"
+#> [1] "/tmp/RtmpayT84y/filef32469659f75.duckdb"
 ```
 
 `codeminer` resolves the database location using the following
@@ -88,7 +88,7 @@ connection status with
 
 codeminer_status()
 #> ℹ Workbench active
-#>   Database: /tmp/RtmpoDtl7S/filef2e239f260a.duckdb
+#>   Database: /tmp/RtmpayT84y/filef32469659f75.duckdb
 ```
 
 ### Single file vs folder
@@ -421,7 +421,7 @@ option_version("lookup", "Read v3")
 #> [1] "latest"
 codeminer_status()
 #> ℹ Workbench active
-#>   Database: /tmp/RtmpoDtl7S/filef2e239f260a.duckdb
+#>   Database: /tmp/RtmpayT84y/filef32469659f75.duckdb
 #> ℹ Option `codeminer.lookup_version`:
 #>   "ICD-10" = "UKB v4"
 #> ℹ Option `codeminer.relationship_version`:
