@@ -117,7 +117,7 @@ each one is followed by the command to run against a real database. Discover a
 real database's filters with:
 
 ```r
-get_col_filters(defaults_only = FALSE)
+get_col_filters("spec")
 ```
 
 On a database built from the UK SNOMED CT release that returns, among others:

@@ -267,7 +267,7 @@ test_that("legacy flat col_filters and malformed shapes abort", {
     CODES(
       "all",
       type = "shape_test",
-      col_filters = get_col_filters(defaults_only = FALSE)
+      col_filters = get_col_filters("spec")
     ),
     class = "codeminer_col_filters_invalid"
   )
@@ -568,7 +568,7 @@ test_that("CHILDREN applies col_filters to relationship table", {
 
 # === get_col_filters ========================================================
 
-test_that("get_col_filters returns full spec when defaults_only = FALSE", {
+test_that("get_col_filters returns the full spec for what = spec", {
   local_build_temp_database()
 
   table <- data.frame(
@@ -584,14 +584,14 @@ test_that("get_col_filters returns full spec when defaults_only = FALSE", {
   )
   suppressMessages(add_lookup_table(table, meta))
 
-  full <- get_col_filters(defaults_only = FALSE)
+  full <- get_col_filters("spec")
   expect_true("lookup" %in% names(full))
   expect_true("gcf_test" %in% names(full$lookup))
   expect_identical(full$lookup$gcf_test$status$values, c("0", "1"))
   expect_identical(full$lookup$gcf_test$status$defaults, c("1"))
 })
 
-test_that("get_col_filters(defaults_only = FALSE) surfaces description and value_labels", {
+test_that("get_col_filters('spec') surfaces description and value_labels", {
   local_build_temp_database()
 
   table <- data.frame(
@@ -612,12 +612,12 @@ test_that("get_col_filters(defaults_only = FALSE) surfaces description and value
   )
   suppressMessages(add_lookup_table(table, meta))
 
-  spec <- get_col_filters(defaults_only = FALSE)$lookup$gcf_doc_test$status
+  spec <- get_col_filters("spec")$lookup$gcf_doc_test$status
   expect_identical(spec$description, "Whether the code is active.")
   expect_identical(spec$value_labels, c("1" = "Active", "0" = "Inactive"))
 })
 
-test_that("get_col_filters returns defaults only when defaults_only = TRUE", {
+test_that("get_col_filters returns default selections by default", {
   local_build_temp_database()
 
   table <- data.frame(
@@ -633,12 +633,12 @@ test_that("get_col_filters returns defaults only when defaults_only = TRUE", {
   )
   suppressMessages(add_lookup_table(table, meta))
 
-  defaults <- get_col_filters(defaults_only = TRUE)
+  defaults <- get_col_filters()
   expect_true("lookup" %in% names(defaults))
   expect_identical(defaults$lookup$gcf_default_test$status, c("1"))
 })
 
-test_that("get_col_filters(defaults_only = TRUE) round-trips reproducing the default", {
+test_that("get_col_filters() round-trips reproducing the default", {
   local_build_temp_database()
 
   table <- data.frame(
@@ -658,7 +658,7 @@ test_that("get_col_filters(defaults_only = TRUE) round-trips reproducing the def
   suppressMessages(add_lookup_table(table, meta))
 
   # Each column's default is its applied value set (the full set for `module`).
-  d <- get_col_filters(defaults_only = TRUE)$lookup$rt_test
+  d <- get_col_filters()$lookup$rt_test
   expect_identical(d$status, "1")
   expect_identical(d$module, c("m1", "m2"))
 
@@ -668,12 +668,12 @@ test_that("get_col_filters(defaults_only = TRUE) round-trips reproducing the def
   ))))
   n_passback <- nrow(dplyr::collect(suppressMessages(get_lookup_table(
     "rt_test",
-    col_filters = get_col_filters(TRUE)
+    col_filters = get_col_filters()
   ))))
   expect_identical(n_default, n_passback)
 
   # Narrowing a column (plain assignment) filters further.
-  cf <- get_col_filters(TRUE)
+  cf <- get_col_filters()
   cf$lookup$rt_test$module <- "m1"
   n_m1 <- nrow(dplyr::collect(suppressMessages(get_lookup_table(
     "rt_test",
@@ -708,7 +708,7 @@ test_that("an empty default is an empty allow-set (excludes everything)", {
 
   # The empty default is surfaced as-is and round-trips (still 0 rows).
   expect_identical(
-    get_col_filters(TRUE)$lookup$empty_default_test$flag,
+    get_col_filters()$lookup$empty_default_test$flag,
     character(0)
   )
 })
@@ -1225,7 +1225,7 @@ test_that("get_col_filters returns a classed object with a print method", {
   )
 
   # Full specification prints values and defaults
-  full <- get_col_filters(defaults_only = FALSE)
+  full <- get_col_filters("spec")
   expect_s3_class(full, "codeminer_col_filters")
   expect_output(print(full), "values")
 })
@@ -1247,7 +1247,7 @@ test_that("print renders description and value_labels in full-spec mode", {
   )
   suppressMessages(add_lookup_table(table, meta))
 
-  full <- get_col_filters(defaults_only = FALSE)
+  full <- get_col_filters("spec")
   expect_output(print(full), "description: Whether the code is active\\.")
   expect_output(print(full), "value_labels:")
   expect_output(print(full), "1 = Active")
@@ -1554,4 +1554,208 @@ test_that("codeminer_status() shows the option", {
       "codeminer.col_filters.*invalid"
     )
   )
+})
+
+# === get_col_filters and table versions =====================================
+
+# Two versions of one lookup, each registering its own filters. The older
+# version is added last, so "the last metadata row" is the wrong answer.
+local_multi_version_lookup <- function(.envir = parent.frame()) {
+  local_build_temp_database(.envir = .envir)
+  v2 <- data.frame(
+    code = c("A", "B", "C"),
+    description = c("a", "b", "c"),
+    module = c("m1", "m2", "m3")
+  )
+  v1 <- data.frame(
+    code = c("A", "B"),
+    description = c("a", "b"),
+    module = c("m1", "m2")
+  )
+  suppressMessages(add_lookup_table(
+    v2,
+    lookup_metadata(
+      "mv",
+      lookup_version = "v2",
+      col_filters = list(
+        module = list(values = c("m1", "m2", "m3"), defaults = c("m1", "m3"))
+      )
+    )
+  ))
+  suppressMessages(add_lookup_table(
+    v1,
+    lookup_metadata(
+      "mv",
+      lookup_version = "v1",
+      col_filters = list(
+        module = list(values = c("m1", "m2"), defaults = "m2")
+      )
+    )
+  ))
+  withr::local_options(
+    codeminer.lookup_version = NULL,
+    codeminer.col_filters = NULL,
+    .local_envir = .envir
+  )
+}
+
+test_that("get_col_filters reads the latest version, not the last row added", {
+  local_multi_version_lookup()
+  expect_identical(get_col_filters()$lookup$mv$module, c("m1", "m3"))
+  expect_identical(
+    get_col_filters("spec")$lookup$mv$module$values,
+    c("m1", "m2", "m3")
+  )
+})
+
+test_that("get_col_filters follows the version option and the argument", {
+  local_multi_version_lookup()
+
+  withr::local_options(codeminer.lookup_version = c(mv = "v1"))
+  expect_identical(get_col_filters()$lookup$mv$module, "m2")
+  expect_identical(
+    get_col_filters("spec")$lookup$mv$module$values,
+    c("m1", "m2")
+  )
+
+  # An explicit argument wins over the option, in either form
+  expect_identical(
+    get_col_filters(lookup_version = c(mv = "v2"))$lookup$mv$module,
+    c("m1", "m3")
+  )
+  expect_identical(
+    get_col_filters(lookup_version = "v2")$lookup$mv$module,
+    c("m1", "m3")
+  )
+})
+
+test_that("get_col_filters round-trips on a multi-version database", {
+  local_multi_version_lookup()
+  codes <- function(...) {
+    suppressMessages(CODES("all", type = "mv", ...))$code
+  }
+
+  expect_identical(codes(col_filters = get_col_filters()), codes())
+
+  withr::local_options(codeminer.lookup_version = c(mv = "v1"))
+  expect_identical(codes(), "B")
+  expect_identical(codes(col_filters = get_col_filters()), codes())
+})
+
+test_that("get_col_filters warns and omits a version that is not registered", {
+  local_multi_version_lookup()
+  expect_warning(
+    cf <- get_col_filters(lookup_version = c(mv = "v9")),
+    class = "codeminer_version_option_unmatched"
+  )
+  expect_null(cf$lookup$mv)
+
+  expect_warning(
+    get_col_filters(lookup_version = c(nope = "v1")),
+    "no registered lookup table keyed"
+  )
+  expect_error(
+    get_col_filters(lookup_version = c("v1", "v2")),
+    class = "codeminer_version_option_invalid"
+  )
+})
+
+test_that("get_col_filters('active') lays the option over the defaults", {
+  local_multi_version_lookup()
+
+  active <- get_col_filters("active")
+  expect_identical(active$lookup$mv$module, c("m1", "m3"))
+  expect_identical(attr(active, "what"), "active")
+
+  withr::with_options(
+    list(codeminer.col_filters = list(lookup = list(mv = list(module = "m2")))),
+    expect_identical(get_col_filters("active")$lookup$mv$module, "m2")
+  )
+  withr::with_options(
+    list(codeminer.col_filters = list(lookup = list(mv = NA))),
+    expect_identical(get_col_filters("active")$lookup$mv, NA)
+  )
+  withr::with_options(
+    list(codeminer.col_filters = NA),
+    expect_identical(get_col_filters("active")$lookup$mv, NA)
+  )
+  with_col_filters(
+    list(lookup = list(mv = list(module = "m1"))),
+    expect_identical(get_col_filters("active")$lookup$mv$module, "m1")
+  )
+  # The defaults themselves are unaffected by the option
+  withr::with_options(
+    list(codeminer.col_filters = list(lookup = list(mv = NA))),
+    expect_identical(get_col_filters()$lookup$mv$module, c("m1", "m3"))
+  )
+})
+
+test_that("get_col_filters('active') passed back reproduces the query", {
+  local_multi_version_lookup()
+  codes <- function(...) {
+    suppressMessages(CODES("all", type = "mv", ...))$code
+  }
+  purrr::walk(
+    list(
+      list(lookup = list(mv = list(module = c("m2", "m3")))),
+      list(lookup = list(mv = NA)),
+      NA
+    ),
+    \(option) {
+      withr::with_options(list(codeminer.col_filters = option), {
+        active <- get_col_filters("active")
+        expect_identical(
+          codes(col_filters = active),
+          codes(),
+          info = deparse(option)
+        )
+      })
+    }
+  )
+})
+
+test_that("spec output is refused as a filter value, active output is not", {
+  local_multi_version_lookup()
+  expect_error(
+    suppressMessages(CODES(
+      "all",
+      type = "mv",
+      col_filters = get_col_filters("spec")
+    )),
+    class = "codeminer_col_filters_invalid"
+  )
+  expect_no_error(suppressMessages(
+    CODES("all", type = "mv", col_filters = get_col_filters("active"))
+  ))
+})
+
+test_that("printing labels the active and spec forms", {
+  local_multi_version_lookup()
+  expect_match(
+    paste(capture.output(print(get_col_filters("active"))), collapse = "\n"),
+    "(active)",
+    fixed = TRUE
+  )
+  expect_match(
+    paste(capture.output(print(get_col_filters("spec"))), collapse = "\n"),
+    "(full specification)",
+    fixed = TRUE
+  )
+})
+
+test_that("latest_version_for has no side effects and agrees with queries", {
+  local_multi_version_lookup()
+  expect_silent(latest <- latest_version_for("lookup", "mv"))
+  expect_identical(latest, "v2")
+  expect_null(.codeminer_env$latest_versions$lookup$mv)
+
+  suppressMessages(CODES("all", type = "mv"))
+  expect_identical(.codeminer_env$latest_versions$lookup$mv, latest)
+  expect_identical(latest_version_for("lookup", "nope"), NA_character_)
+})
+
+test_that("select_latest_version keeps the latest rule", {
+  expect_identical(select_latest_version(c("v2", "v10", "v9")), "v10")
+  expect_identical(select_latest_version(c("beta", "alpha")), "beta")
+  expect_identical(select_latest_version(c("v1", "beta")), "v1")
 })

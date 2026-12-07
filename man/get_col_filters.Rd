@@ -2,41 +2,77 @@
 % Please edit documentation in R/database-utils.R
 \name{get_col_filters}
 \alias{get_col_filters}
-\title{Extract column filters from database metadata}
+\title{Column filters: registered defaults, active settings, or full specification}
 \usage{
-get_col_filters(defaults_only = TRUE)
+get_col_filters(
+  what = c("defaults", "active", "spec"),
+  lookup_version = "latest",
+  relationship_version = "latest",
+  map_version = "latest"
+)
 }
 \arguments{
-\item{defaults_only}{Logical. If \code{TRUE} (default), return the applied default
-filters — the shape you amend and pass back to filter a query. If \code{FALSE},
-return the full specification (all \code{values}, the \code{defaults}, and any
-\code{description} / \code{value_labels}), useful for building filter UIs.}
+\item{what}{What to return:
+\itemize{
+\item \code{"defaults"} (the default): each table's registered default
+selections, \code{list(col = c(values))}. This is the shape you amend and
+pass back.
+\item \code{"active"}: what queries would apply now. For each table this is the
+\code{codeminer.col_filters} option's entry where set (including one set by
+\code{\link[=with_col_filters]{with_col_filters()}}, and \code{NA} for a table that is not filtered), else
+the registered defaults. Same shape as \code{"defaults"}.
+\item \code{"spec"}: the full specification, \code{list(col = list(values = ..., defaults = ..., description = ..., value_labels = ...))}, useful for
+building filter UIs. It cannot be passed back as \code{col_filters}.
+}}
+
+\item{lookup_version, relationship_version, map_version}{The table versions to
+read, in the same forms as the version options: \code{"latest"} (the default,
+meaning the option's entry, else the latest version), one version string
+for every key, or a named character vector keyed by code type (or
+\code{"from > to"} for \code{map_version}). A key whose chosen version is not
+registered is left out with a warning.}
 }
 \value{
-A \code{codeminer_col_filters} object (a list with entries for
-\code{lookup}, \code{mapping}, and \code{relationship}). Each entry is a named list
-keyed by code type (or \code{"from > to"} for mappings), containing either:
-\itemize{
-\item If \code{defaults_only = TRUE}: a flat \code{list(col = c(default_values))}
-\item If \code{defaults_only = FALSE}: a full \code{list(col = list(values = ..., defaults = ..., description = ..., value_labels = ...))}
-}
+A \code{codeminer_col_filters} object: a list with entries for
+\code{lookup}, \code{mapping} and \code{relationship} (types with no filters are
+omitted), each a named list keyed by code type or \code{"from > to"}. Empty if
+no database is connected.
 
-The \code{defaults_only = TRUE} form is the shape accepted by the
-\code{col_filters} argument on query functions (see \code{\link[=CODES]{CODES()}}), the
-\code{codeminer.col_filters} option, and \code{\link[=with_col_filters]{with_col_filters()}} — amend it with
-plain assignment and pass it back. Each column's default is its applied
-value set (a column included in full by default lists all of its values),
-so passing the output back unchanged reproduces the default query exactly.
+The \code{"defaults"} and \code{"active"} forms are accepted by the \code{col_filters}
+argument on query functions (see \code{\link[=CODES]{CODES()}}), the \code{codeminer.col_filters}
+option and \code{\link[=with_col_filters]{with_col_filters()}}. Each column's default is its applied
+value set (a column included in full by default lists all of its
+values), so passing either back unchanged reproduces the query exactly.
 Narrow a column by assigning a subset (e.g.
-\code{cf$lookup[["SNOMED CT"]]$moduleId_concept <- "999000011000001104"}), drop
-a column's filter with \code{NA}, or clear a whole table with \code{NA}. Returns an
-empty object if no database is connected.
+\code{cf$lookup[["SNOMED CT"]]$moduleId_concept <- "999000011000001104"}),
+drop a column's filter with \code{NA}, or clear a whole table with \code{NA}.
 }
 \description{
-Reads the registered \code{col_filters} from the metadata tables of the connected
-database. Returns a nested list keyed by table type and table key (code type
-or mapping pair). This reflects the \strong{registered defaults}, not the
-\code{codeminer.col_filters} option — use \code{\link[=codeminer_status]{codeminer_status()}} to see that.
+Reads the column filters registered in the connected database's metadata,
+for the table versions queries would use. Returns a nested list keyed by
+table type and table key (code type, or \code{"from > to"} for mappings).
+}
+\details{
+Each version of a table registers its own filters, so the result depends on
+which version is read for each key. By default that is the version a query
+would use: the \verb{codeminer.*_version} option's entry for the key, else the
+latest version (see \code{\link[=option_version]{option_version()}}). Pass \code{lookup_version},
+\code{relationship_version} or \code{map_version} to read other versions.
+}
+\examples{
+\dontrun{
+# Defaults for the versions queries use
+get_col_filters()
+
+# What the session's options make queries apply
+get_col_filters("active")
+
+# The full specification of an older SNOMED CT release
+get_col_filters(
+  "spec",
+  lookup_version = c("SNOMED CT" = "uk_sct2mo_40.0.0")
+)
+}
 }
 \seealso{
 Other Workbench management:
@@ -44,7 +80,6 @@ Other Workbench management:
 \code{\link[=codeminer_disconnect]{codeminer_disconnect()}},
 \code{\link[=codeminer_refresh_cache]{codeminer_refresh_cache()}},
 \code{\link[=codeminer_status]{codeminer_status()}},
-\code{\link[=default_col_filters]{default_col_filters()}},
 \code{\link[=option_version]{option_version()}},
 \code{\link[=with_col_filters]{with_col_filters()}}
 }
