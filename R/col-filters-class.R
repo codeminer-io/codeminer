@@ -17,14 +17,15 @@ is_col_filters_off <- function(x) {
 #'
 #' @param x A type-layered list (`lookup` / `relationship` / `mapping`, each
 #'   keyed by code type or `"from > to"`).
-#' @param defaults_only Whether `x` holds applied values only (`TRUE`) or the
-#'   full `values`/`defaults` specification (`FALSE`).
+#' @param what Which form `x` holds: `"defaults"` or `"active"` (applied
+#'   values per column) or `"spec"` (the full `values`/`defaults`
+#'   specification). See [get_col_filters()].
 #' @return A `codeminer_col_filters` object (list with additional class).
 #' @keywords internal
 #' @noRd
-new_col_filters <- function(x, defaults_only = TRUE) {
+new_col_filters <- function(x, what = "defaults") {
   class(x) <- c("codeminer_col_filters", class(x))
-  attr(x, "defaults_only") <- defaults_only
+  attr(x, "what") <- what
   x
 }
 
@@ -167,13 +168,18 @@ cat_col_filter_tree <- function(x, prefix = "") {
 print.codeminer_col_filters <- function(x, ...) {
   # cat_line rather than cli_text throughout: print methods write to stdout,
   # and cli trims the leading whitespace that renders the tree.
-  full_spec <- identical(attr(x, "defaults_only"), FALSE)
+  what <- attr(x, "what")
   cli::cat_line(
     "<codeminer_col_filters>",
-    if (full_spec) "  (full specification)" else ""
+    switch(
+      what %||% "defaults",
+      spec = "  (full specification)",
+      active = "  (active)",
+      ""
+    )
   )
   body <- unclass(x)
-  attr(body, "defaults_only") <- NULL
+  attr(body, "what") <- NULL
   if (length(body) == 0) {
     cli::cat_line("No column filters registered.")
     return(invisible(x))
@@ -212,9 +218,13 @@ registered_col_filter_keys <- function(type) {
 
 #' Metadata row for a registered (type, key) pair
 #'
-#' Best effort: when several versions are registered for a key, the last row
-#' is used. Filters apply to whichever version resolves at query time, so
-#' validation against one version's table/spec is advisory only.
+#' When several versions are registered for a key, the row for the version a
+#' query would use (the version option's entry, else latest) is returned, so
+#' validation checks the same version's columns and values as
+#' [get_col_filters()] reports. A query's own version argument can still pick
+#' another version, so validation stays advisory. Falls back to the last row
+#' if the version cannot be resolved (e.g. a malformed version option, which
+#' errors at the query instead).
 #'
 #' @param type One of "lookup", "relationship", or "mapping".
 #' @param key A code type, or a normalised `"from > to"` pair (either
@@ -241,6 +251,15 @@ registered_meta_row_for_key <- function(type, key) {
   }
   if (nrow(rows) == 0) {
     return(NULL)
+  }
+  registered_key <- metadata_keys(rows, type)[[1]]
+  version <- tryCatch(
+    resolve_table_version(type, registered_key),
+    error = function(e) NA_character_
+  )
+  match <- rows[[version_meta_cols(type)$version]] %in% version
+  if (any(match)) {
+    return(rows[which(match)[[1]], ])
   }
   rows[nrow(rows), ]
 }
@@ -281,11 +300,14 @@ validate_col_filters_value <- function(x, call = rlang::caller_env()) {
     )
   }
 
-  if (identical(attr(x, "defaults_only"), FALSE)) {
+  if (identical(attr(x, "what"), "spec")) {
     codeminer_abort(
       c(
-        "{.arg col_filters} looks like {.code get_col_filters(defaults_only = FALSE)} output.",
-        "i" = "Pass {.code get_col_filters()} output (applied values only) instead."
+        "{.arg col_filters} looks like {.code get_col_filters(\"spec\")} output.",
+        "i" = paste0(
+          "Pass {.code get_col_filters()} or ",
+          "{.code get_col_filters(\"active\")} output (applied values only) instead."
+        )
       ),
       class = "codeminer_col_filters_invalid",
       call = call
@@ -317,7 +339,7 @@ validate_col_filters_value <- function(x, call = rlang::caller_env()) {
   }
 
   x <- unclass(x)
-  attr(x, "defaults_only") <- NULL
+  attr(x, "what") <- NULL
 
   for (type in names(x)) {
     layer <- x[[type]]

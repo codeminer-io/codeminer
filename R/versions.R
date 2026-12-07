@@ -50,22 +50,35 @@ option_version <- function(type, key) {
   if (is.null(key)) {
     return("latest")
   }
-  option <- option_versions(type)
-  if (is.null(option)) {
+  version_for_key(option_versions(type), type, key)
+}
+
+#' Look up one key in a validated version setting
+#'
+#' Shared by the version options and the version arguments of
+#' [get_col_filters()], which take the same forms.
+#'
+#' @param value `NULL`, one unnamed version string (every key), or a named
+#'   character vector, as returned by `validate_version_option()`.
+#' @return A version string, or `"latest"` when `value` gives none for `key`.
+#' @keywords internal
+#' @noRd
+version_for_key <- function(value, type, key) {
+  if (is.null(value)) {
     return("latest")
   }
-  if (is.null(names(option))) {
-    return(unname(option))
+  if (is.null(names(value))) {
+    return(unname(value))
   }
   keys <- key
   if (identical(type, "mapping")) {
     keys <- c(normalize_mapping_key(key), reverse_mapping_key(key))
   }
-  hit <- keys[keys %in% names(option)]
+  hit <- keys[keys %in% names(value)]
   if (length(hit) == 0) {
     return("latest")
   }
-  unname(option[[hit[[1]]]])
+  unname(value[[hit[[1]]]])
 }
 
 version_option_name <- function(type) {
@@ -138,12 +151,17 @@ clear_option_versions_cache <- function() {
   invisible()
 }
 
-validate_version_option <- function(x, type, call = rlang::caller_env()) {
-  name <- version_option_name(type)
+validate_version_option <- function(
+  x,
+  type,
+  call = rlang::caller_env(),
+  name = version_option_name(type),
+  noun = "option"
+) {
   abort <- function(...) {
     codeminer_abort(
       c(
-        "Invalid {.code {name}} option.",
+        "Invalid {.code {name}} {noun}.",
         ...,
         "i" = paste0(
           "Use one version string for every key, or a named character ",
@@ -224,11 +242,7 @@ check_version_option_registered <- function(option, type) {
   cols <- version_meta_cols(type)
   name <- version_option_name(type)
 
-  meta_keys <- if (identical(type, "mapping")) {
-    paste(meta$from_code_type, ">", meta$to_code_type)
-  } else {
-    meta[[cols$key]]
-  }
+  meta_keys <- metadata_keys(meta, type)
   rows_for <- function(key) {
     if (identical(type, "mapping")) {
       meta_keys == key | meta_keys == reverse_mapping_key(key)
@@ -330,4 +344,91 @@ drop_latest_version <- function(type, key) {
     .codeminer_env$latest_versions <- cache
   }
   invisible()
+}
+
+# --- Versions registered in the metadata -----------------------------------------
+
+#' The key of each metadata row
+#'
+#' Code types for lookup and relationship tables, `"from > to"` (in the
+#' registered direction) for mappings.
+#' @keywords internal
+#' @noRd
+metadata_keys <- function(meta, type) {
+  if (identical(type, "mapping")) {
+    paste(meta$from_code_type, ">", meta$to_code_type)
+  } else {
+    meta[[version_meta_cols(type)$key]]
+  }
+}
+
+#' Versions registered for one key, from the metadata cache
+#' @keywords internal
+#' @noRd
+registered_versions <- function(type, key) {
+  meta <- .codeminer_env$metadata[[type]]
+  if (is.null(meta) || nrow(meta) == 0) {
+    return(character())
+  }
+  meta[[version_meta_cols(type)$version]][metadata_keys(meta, type) == key]
+}
+
+#' The version "latest" resolves to for one key, without side effects
+#'
+#' Uses the version this session already resolved (so it agrees with the
+#' queries that ran), else applies the "latest" rule to the registered
+#' versions. Unlike query-time resolution it prints no message and writes
+#' nothing to the cache. The version options are not consulted.
+#'
+#' @param key A code type, or a `"from > to"` pair in the registered
+#'   direction.
+#' @return A version string, or `NA` when nothing is registered for `key`.
+#' @keywords internal
+#' @noRd
+latest_version_for <- function(type, key) {
+  cached <- .codeminer_env$latest_versions[[type]][[key]]
+  if (!is.null(cached)) {
+    return(cached)
+  }
+  versions <- registered_versions(type, key)
+  if (length(versions) == 0) {
+    return(NA_character_)
+  }
+  select_latest_version(versions)
+}
+
+#' The version a query would use for one key
+#'
+#' A concrete version from `value` (a validated version argument) wins, then
+#' the version option's entry, then latest, matching query-time resolution.
+#' @keywords internal
+#' @noRd
+resolve_table_version <- function(type, key, value = NULL) {
+  version <- version_for_key(value, type, key)
+  if (identical(version, "latest")) {
+    version <- option_version(type, key)
+  }
+  if (identical(version, "latest")) {
+    version <- latest_version_for(type, key)
+  }
+  version
+}
+
+#' The registered column-filter specification of one table version
+#'
+#' @return The deserialised `col_filters` (a list of column specs), or `NULL`
+#'   when the version is not registered or registers no filters.
+#' @keywords internal
+#' @noRd
+col_filter_spec_for <- function(type, key, version) {
+  meta <- .codeminer_env$metadata[[type]]
+  if (is.null(meta) || nrow(meta) == 0) {
+    return(NULL)
+  }
+  rows <- metadata_keys(meta, type) == key &
+    meta[[version_meta_cols(type)$version]] == version
+  if (!any(rows)) {
+    return(NULL)
+  }
+  deserialise_col_filters(meta$col_filters[which(rows)[[1]]])
 }

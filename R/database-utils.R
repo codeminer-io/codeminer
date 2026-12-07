@@ -610,100 +610,197 @@ apply_col_filters <- function(
   tbl
 }
 
-#' Extract column filters from database metadata
+#' Column filters: registered defaults, active settings, or full specification
 #'
-#' Reads the registered `col_filters` from the metadata tables of the connected
-#' database. Returns a nested list keyed by table type and table key (code type
-#' or mapping pair). This reflects the **registered defaults**, not the
-#' `codeminer.col_filters` option — use [codeminer_status()] to see that.
+#' Reads the column filters registered in the connected database's metadata,
+#' for the table versions queries would use. Returns a nested list keyed by
+#' table type and table key (code type, or `"from > to"` for mappings).
 #'
-#' @param defaults_only Logical. If `TRUE` (default), return the applied default
-#'   filters — the shape you amend and pass back to filter a query. If `FALSE`,
-#'   return the full specification (all `values`, the `defaults`, and any
-#'   `description` / `value_labels`), useful for building filter UIs.
+#' Each version of a table registers its own filters, so the result depends on
+#' which version is read for each key. By default that is the version a query
+#' would use: the `codeminer.*_version` option's entry for the key, else the
+#' latest version (see [option_version()]). Pass `lookup_version`,
+#' `relationship_version` or `map_version` to read other versions.
 #'
-#' @return A `codeminer_col_filters` object (a list with entries for
-#'   `lookup`, `mapping`, and `relationship`). Each entry is a named list
-#'   keyed by code type (or `"from > to"` for mappings), containing either:
-#'   - If `defaults_only = TRUE`: a flat `list(col = c(default_values))`
-#'   - If `defaults_only = FALSE`: a full `list(col = list(values = ...,
-#'     defaults = ..., description = ..., value_labels = ...))`
+#' @param what What to return:
+#'   - `"defaults"` (the default): each table's registered default
+#'     selections, `list(col = c(values))`. This is the shape you amend and
+#'     pass back.
+#'   - `"active"`: what queries would apply now. For each table this is the
+#'     `codeminer.col_filters` option's entry where set (including one set by
+#'     [with_col_filters()], and `NA` for a table that is not filtered), else
+#'     the registered defaults. Same shape as `"defaults"`.
+#'   - `"spec"`: the full specification, `list(col = list(values = ...,
+#'     defaults = ..., description = ..., value_labels = ...))`, useful for
+#'     building filter UIs. It cannot be passed back as `col_filters`.
+#' @param lookup_version,relationship_version,map_version The table versions to
+#'   read, in the same forms as the version options: `"latest"` (the default,
+#'   meaning the option's entry, else the latest version), one version string
+#'   for every key, or a named character vector keyed by code type (or
+#'   `"from > to"` for `map_version`). A key whose chosen version is not
+#'   registered is left out with a warning.
 #'
-#'   The `defaults_only = TRUE` form is the shape accepted by the
-#'   `col_filters` argument on query functions (see [CODES()]), the
-#'   `codeminer.col_filters` option, and [with_col_filters()] — amend it with
-#'   plain assignment and pass it back. Each column's default is its applied
-#'   value set (a column included in full by default lists all of its values),
-#'   so passing the output back unchanged reproduces the default query exactly.
+#' @return A `codeminer_col_filters` object: a list with entries for
+#'   `lookup`, `mapping` and `relationship` (types with no filters are
+#'   omitted), each a named list keyed by code type or `"from > to"`. Empty if
+#'   no database is connected.
+#'
+#'   The `"defaults"` and `"active"` forms are accepted by the `col_filters`
+#'   argument on query functions (see [CODES()]), the `codeminer.col_filters`
+#'   option and [with_col_filters()]. Each column's default is its applied
+#'   value set (a column included in full by default lists all of its
+#'   values), so passing either back unchanged reproduces the query exactly.
 #'   Narrow a column by assigning a subset (e.g.
-#'   `cf$lookup[["SNOMED CT"]]$moduleId_concept <- "999000011000001104"`), drop
-#'   a column's filter with `NA`, or clear a whole table with `NA`. Returns an
-#'   empty object if no database is connected.
+#'   `cf$lookup[["SNOMED CT"]]$moduleId_concept <- "999000011000001104"`),
+#'   drop a column's filter with `NA`, or clear a whole table with `NA`.
+#' @examples
+#' \dontrun{
+#' # Defaults for the versions queries use
+#' get_col_filters()
+#'
+#' # What the session's options make queries apply
+#' get_col_filters("active")
+#'
+#' # The full specification of an older SNOMED CT release
+#' get_col_filters(
+#'   "spec",
+#'   lookup_version = c("SNOMED CT" = "uk_sct2mo_40.0.0")
+#' )
+#' }
 #' @export
 #' @family Workbench management
-get_col_filters <- function(defaults_only = TRUE) {
-  check_logical_scalar(defaults_only, "defaults_only")
+get_col_filters <- function(
+  what = c("defaults", "active", "spec"),
+  lookup_version = "latest",
+  relationship_version = "latest",
+  map_version = "latest"
+) {
+  what <- rlang::arg_match(what)
+  arg_names <- c(
+    lookup = "lookup_version",
+    relationship = "relationship_version",
+    mapping = "map_version"
+  )
+  version_args <- list(
+    lookup = lookup_version,
+    relationship = relationship_version,
+    mapping = map_version
+  )
+  for (type in names(version_args)) {
+    value <- version_args[[type]]
+    version_args[type] <- list(
+      if (!identical(value, "latest")) {
+        validate_version_option(
+          value,
+          type,
+          name = arg_names[[type]],
+          noun = "argument"
+        )
+      }
+    )
+  }
 
   result <- list()
-
-  # Safely access metadata — return empty list if no connection
-  tryCatch(
-    {
-      for (type in c("lookup", "mapping", "relationship")) {
-        meta <- .codeminer_env$metadata[[type]]
-        if (is.null(meta) || nrow(meta) == 0) {
-          next
-        }
-
-        # Determine the key column(s) for each type
-        key_fn <- switch(
-          type,
-          lookup = function(row) row$code_type,
-          mapping = function(row) {
-            paste(row$from_code_type, ">", row$to_code_type)
-          },
-          relationship = function(row) row$code_type
-        )
-
-        type_result <- list()
-        for (i in seq_len(nrow(meta))) {
-          row <- meta[i, ]
-          cf <- deserialise_col_filters(row$col_filters)
-          if (is.null(cf)) {
-            next
-          }
-
-          key <- key_fn(row)
-          if (defaults_only) {
-            type_result[[key]] <- lapply(cf, function(entry) entry$defaults)
-          } else {
-            type_result[[key]] <- cf
-          }
-        }
-
-        if (length(type_result) > 0) {
-          result[[type]] <- type_result
-        }
-      }
-    },
-    error = function(e) {
-      # No database connected — return empty list
+  bullets <- character()
+  for (type in c("lookup", "mapping", "relationship")) {
+    meta <- .codeminer_env$metadata[[type]]
+    if (is.null(meta) || nrow(meta) == 0) {
+      next
     }
-  )
+    keys <- unique(metadata_keys(meta, type))
+    value <- version_args[[type]]
 
-  new_col_filters(result, defaults_only = defaults_only)
+    unknown <- setdiff(names(value), keys)
+    if (identical(type, "mapping")) {
+      unknown <- unknown[!vapply(unknown, reverse_mapping_key, "") %in% keys]
+    }
+    for (key in unknown) {
+      bullets <- c(
+        bullets,
+        "x" = escape_cli(cli::format_inline(
+          "{.arg {arg_names[[type]]}}: no registered {type} table keyed {.val {key}}."
+        ))
+      )
+    }
+
+    type_result <- list()
+    for (key in keys) {
+      version <- resolve_table_version(type, key, value)
+      if (!version %in% registered_versions(type, key)) {
+        bullets <- c(
+          bullets,
+          "x" = escape_cli(cli::format_inline(
+            "{type} {.val {key}}: version {.val {version}} is not registered."
+          ))
+        )
+        next
+      }
+      spec <- col_filter_spec_for(type, key, version)
+      if (is.null(spec)) {
+        next
+      }
+      type_result[[key]] <- if (identical(what, "spec")) {
+        spec
+      } else {
+        lapply(spec, function(entry) entry$defaults)
+      }
+    }
+
+    if (identical(what, "active")) {
+      type_result <- overlay_col_filters_option(type_result, type, keys)
+    }
+    if (length(type_result) > 0) {
+      result[[type]] <- type_result
+    }
+  }
+
+  if (length(bullets) > 0) {
+    codeminer_warn(
+      c(
+        "!" = "Some tables were left out of {.fun get_col_filters}:",
+        bullets,
+        "i" = "See {.code get_codeminer_metadata()} for the registered versions."
+      ),
+      class = "codeminer_version_option_unmatched"
+    )
+  }
+
+  new_col_filters(result, what = what)
 }
 
-#' Default column filters
+#' Lay the `codeminer.col_filters` option over one table type's defaults
 #'
-#' Returns the default filtering parameters for all registered lookup, mapping,
-#' and relationship tables. Equivalent to `get_col_filters(defaults_only = TRUE)`.
+#' Mirrors `resolve_col_filters()`: an option entry for a table replaces its
+#' defaults wholesale, `NA` (whole option or one entry) leaves tables
+#' unfiltered, and a mapping entry may be keyed in either direction (the
+#' registered direction wins).
 #'
-#' @return A named list. See [get_col_filters()] for details.
-#' @export
-#' @family Workbench management
-default_col_filters <- function() {
-  get_col_filters(defaults_only = TRUE)
+#' @param type_result Named list of default selections for `type`, keyed by
+#'   registered key.
+#' @param keys All registered keys for `type`, including tables with no
+#'   registered filters, which an option entry can still filter.
+#' @keywords internal
+#' @noRd
+overlay_col_filters_option <- function(type_result, type, keys) {
+  option <- option_col_filters()
+  if (is.null(option)) {
+    return(type_result)
+  }
+  if (is_col_filters_off(option)) {
+    type_result[] <- list(NA)
+    return(type_result)
+  }
+  entries <- option[[type]]
+  for (key in keys) {
+    entry <- entries[[key]]
+    if (is.null(entry) && identical(type, "mapping")) {
+      entry <- entries[[reverse_mapping_key(key)]]
+    }
+    if (!is.null(entry)) {
+      type_result[key] <- list(entry)
+    }
+  }
+  type_result
 }
 
 # Helper to read a table from the database as a data.frame
