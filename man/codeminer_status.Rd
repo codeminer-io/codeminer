@@ -16,6 +16,7 @@ resolved to this session, and the \code{codeminer.col_filters} option when set.
 }
 \seealso{
 Other Workbench management:
+\code{\link[=codeminer_config_app]{codeminer_config_app()}},
 \code{\link[=codeminer_connect]{codeminer_connect()}},
 \code{\link[=codeminer_disconnect]{codeminer_disconnect()}},
 \code{\link[=codeminer_refresh_cache]{codeminer_refresh_cache()}},
