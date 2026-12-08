@@ -231,7 +231,7 @@ test_that("the session command restores the session exactly", {
   withr::local_options(
     codeminer.col_filters = list(lookup = list(mv = list(module = "m2")))
   )
-  command <- config_session_command(tables)
+  command <- config_session_command(tables, config_session_records(tables))
   # "latest" is pinned to the version it resolves to now
   expect_match(
     command,
@@ -249,6 +249,78 @@ test_that("the session command restores the session exactly", {
   expect_identical(
     getOption("codeminer.col_filters"),
     list(lookup = list(mv = list(module = "m2")))
+  )
+})
+
+test_that("the session command writes default filters out in full", {
+  local_multi_version_lookup()
+  tables <- config_app_tables()
+  command <- config_session_command(tables, config_session_records(tables))
+  expect_match(command, "module = c(\"m1\", \"m3\")", fixed = TRUE)
+
+  # An unfiltered table is written as NA
+  withr::local_options(codeminer.col_filters = NA)
+  command <- config_session_command(tables, config_session_records(tables))
+  expect_match(command, "mv = NA", fixed = TRUE)
+})
+
+test_that("tables whose session differs from the defaults are marked", {
+  local_multi_version_lookup()
+  tables <- config_app_tables()
+  id <- mv_table(tables)$id
+
+  shiny::testServer(config_app_server(tables), {
+    session$flushReact()
+    expect_identical(output[[paste0(id, "_session_dot")]], "")
+    expect_match(output$session_note, "uses the database defaults")
+
+    set_input(session, paste0(id, "_version"), "v1")
+    set_input(session, "apply", 1)
+    expect_identical(output[[paste0(id, "_session_dot")]], " \u2022")
+    expect_match(
+      output$session_note,
+      "differs from the database defaults for: mv (lookup)",
+      fixed = TRUE
+    )
+    expect_match(
+      output[[paste0(id, "_session_note")]],
+      "differs from the database"
+    )
+  })
+})
+
+test_that("the app can list tables from metadata passed in", {
+  local_multi_version_lookup()
+  metadata <- get_codeminer_metadata()
+  tables <- config_app_tables(
+    check_config_app_metadata(metadata),
+    local = FALSE
+  )
+  table <- mv_table(tables)
+  expect_identical(table$latest, "v2")
+  expect_identical(table$specs$v1$module$values, c("m1", "m2"))
+
+  app <- codeminer_config_app(
+    metadata = metadata,
+    source = "https://example.org/api",
+    launch = FALSE
+  )
+  expect_s3_class(app, "shiny.appobj")
+  expect_match(
+    as.character(config_app_ui(tables, source = "https://example.org/api")),
+    "https://example.org/api",
+    fixed = TRUE
+  )
+})
+
+test_that("metadata passed in is checked", {
+  expect_error(
+    check_config_app_metadata(data.frame()),
+    class = "codeminer_config_app_metadata_invalid"
+  )
+  expect_error(
+    check_config_app_metadata(list(lookup = data.frame(code_type = "A"))),
+    class = "codeminer_config_app_metadata_invalid"
   )
 })
 

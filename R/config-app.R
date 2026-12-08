@@ -1,17 +1,20 @@
 #' Choose table versions and column filters in an app
 #'
-#' Opens a small Shiny app for the connected database, to choose a version
-#' and the column filters for each lookup, relationship and mapping table and
-#' write the R code that sets them.
+#' Opens a small Shiny app to choose a version and the column filters for
+#' each lookup, relationship and mapping table, and write the R code that
+#' sets them.
 #'
-#' The commands sit at the top and follow every change:
+#' The commands sit at the top and follow every change. Each has a copy
+#' button, folds away, and can be resized from its corner:
 #'
 #' * **Draft**: the `options()` call that sets your choices, to paste into a
 #'   recipe, and the same filters as a `col_filters` argument for one query.
 #'   Only settings that differ from the defaults are written.
 #' * **Current session**: an `options()` call that restores the session as
-#'   it is, with every table pinned to the version it uses now, so it gives
-#'   the same results after newer versions are added to the database.
+#'   it is, with every table pinned to the version it uses now and every
+#'   filter written out, so it does not depend on the defaults a database
+#'   registers. Tables whose session settings differ from the database
+#'   defaults are listed above it and marked with a dot.
 #'
 #' Below them is a tab for each table type and, within it, a tab for each
 #' table, with its version and its registered filter values. `"latest"`
@@ -25,8 +28,8 @@
 #' session. Anything that differs from the session is marked: a table, its
 #' version, a column and each value. You can reset everything, or one table,
 #' to the session's settings or to the database defaults. Applying replaces
-#' the four options as a whole, so entries for tables that are not in the
-#' database are dropped.
+#' the four options as a whole, so entries for tables that are not listed
+#' are dropped.
 #'
 #' **Done** closes the app (offering to apply unapplied changes first) and
 #' prints the `options()` call for the session's settings in the console.
@@ -36,6 +39,19 @@
 #' as a background job, it sets the options of the background process
 #' instead, and your session is unchanged. Requires the shiny package.
 #'
+#' @section Other sources of metadata:
+#' By default the app lists the tables in the connected database. A front end
+#' that reads the same metadata from elsewhere, such as a server, can pass it
+#' as `metadata`: a list with any of `lookup`, `relationship` and `mapping`,
+#' each a data frame shaped like the corresponding element of
+#' [get_codeminer_metadata()], including its `col_filters` column. `source`
+#' is shown in the header in place of the database path. The app then sets
+#' the same options, so it suits any front end that reads them.
+#'
+#' @param metadata `NULL` (the default) for the connected database, or the
+#'   table metadata from another source (see below).
+#' @param source A short description of where `metadata` comes from, shown in
+#'   the header. Defaults to the database path.
 #' @param launch If `TRUE` (the default in an interactive session), run the
 #'   app. If `FALSE`, return it without running it.
 #' @return When `launch` is `TRUE`, the `options()` call for the session's
@@ -48,13 +64,27 @@
 #' }
 #' @export
 #' @family Workbench management
-codeminer_config_app <- function(launch = interactive()) {
+codeminer_config_app <- function(
+  metadata = NULL,
+  source = NULL,
+  launch = interactive()
+) {
   rlang::check_installed("shiny", reason = "to run the configuration app.")
-  get_db_con()
-  tables <- config_app_tables()
+  if (is.null(metadata)) {
+    get_db_con()
+    tables <- config_app_tables(.codeminer_env$metadata, local = TRUE)
+    if (is.null(source)) {
+      source <- .codeminer_env$db_path
+    }
+  } else {
+    tables <- config_app_tables(
+      check_config_app_metadata(metadata),
+      local = FALSE
+    )
+  }
   if (length(tables) == 0) {
     codeminer_abort(
-      "The database has no lookup, relationship or mapping tables to configure.",
+      "There are no lookup, relationship or mapping tables to configure.",
       class = "codeminer_config_app_empty"
     )
   }
@@ -63,7 +93,7 @@ codeminer_config_app <- function(launch = interactive()) {
     shiny::addResourcePath("codeminer-app", assets)
   }
   app <- shiny::shinyApp(
-    ui = config_app_ui(tables, logo = nzchar(assets)),
+    ui = config_app_ui(tables, source = source, logo = nzchar(assets)),
     server = config_app_server(tables, standalone = TRUE)
   )
   if (!launch) {
@@ -77,10 +107,51 @@ codeminer_config_app <- function(launch = interactive()) {
   invisible(command)
 }
 
+#' Check metadata passed to the app from another source
+#' @keywords internal
+#' @noRd
+check_config_app_metadata <- function(metadata, call = rlang::caller_env()) {
+  types <- c("lookup", "relationship", "mapping")
+  ok <- is.list(metadata) &&
+    !is.data.frame(metadata) &&
+    length(metadata) > 0 &&
+    all(names(metadata) %in% types) &&
+    all(purrr::map_lgl(metadata, is.data.frame))
+  if (!ok) {
+    codeminer_abort(
+      c(
+        "{.arg metadata} must be a list of data frames named {.val {types}}.",
+        "i" = "Use the shape {.fun get_codeminer_metadata} returns."
+      ),
+      class = "codeminer_config_app_metadata_invalid",
+      call = call
+    )
+  }
+  purrr::iwalk(metadata, \(meta, type) {
+    needed <- c(
+      unlist(version_meta_cols(type), use.names = FALSE),
+      "col_filters"
+    )
+    missing <- setdiff(needed, names(meta))
+    if (length(missing) > 0) {
+      codeminer_abort(
+        "{.arg metadata${type}} lacks column{?s} {.val {missing}}.",
+        class = "codeminer_config_app_metadata_invalid",
+        call = call
+      )
+    }
+  })
+  metadata
+}
+
 # --- Tables ---------------------------------------------------------------------
 
-#' The tables the app configures, read from the metadata cache
+#' The tables the app configures
 #'
+#' @param metadata A list of metadata data frames, as in the metadata cache.
+#' @param local Whether `metadata` is the connected database's (the
+#'   default). Then
+#'   `"latest"` is what this session has resolved it to, if it has.
 #' @return A list named by input id prefix (`"t1"`, `"t2"`, ...), one entry
 #'   per lookup, relationship and mapping key, each with `type`, `key`,
 #'   `versions`, `latest` (the version `"latest"` resolves to), `specs` (the
@@ -88,26 +159,38 @@ codeminer_config_app <- function(launch = interactive()) {
 #'   `col_ids` (an input id prefix for each column found in any version).
 #' @keywords internal
 #' @noRd
-config_app_tables <- function() {
+config_app_tables <- function(
+  metadata = .codeminer_env$metadata,
+  local = TRUE
+) {
   tables <- c("lookup", "relationship", "mapping") |>
     purrr::map(\(type) {
-      meta <- .codeminer_env$metadata[[type]]
+      meta <- metadata[[type]]
       if (is.null(meta) || nrow(meta) == 0) {
         return(list())
       }
-      unique(metadata_keys(meta, type)) |>
+      meta_keys <- metadata_keys(meta, type)
+      meta_versions <- meta[[version_meta_cols(type)$version]]
+      unique(meta_keys) |>
         purrr::map(\(key) {
-          versions <- registered_versions(type, key)
+          rows <- which(meta_keys == key)
+          versions <- unique(meta_versions[rows])
           specs <- rlang::set_names(versions) |>
             purrr::map(\(version) {
-              spec <- col_filter_spec_for(type, key, version)
+              row <- rows[meta_versions[rows] == version][[1]]
+              spec <- deserialise_col_filters(meta$col_filters[[row]])
               if (is.null(spec)) list() else spec
             })
+          latest <- if (local) {
+            latest_version_for(type, key)
+          } else {
+            select_latest_version(versions)
+          }
           list(
             type = type,
             key = key,
             versions = versions,
-            latest = latest_version_for(type, key),
+            latest = latest,
             specs = specs,
             columns = unique(unlist(purrr::map(specs, names)))
           )
@@ -248,16 +331,23 @@ config_switch_version <- function(table, record, version) {
 }
 
 #' Each table's record from the session's options
+#'
+#' Reads the version options and the `codeminer.col_filters` option directly,
+#' so it needs only the tables, not a database connection.
 #' @keywords internal
 #' @noRd
 config_session_records <- function(tables) {
-  active <- get_col_filters("active")
+  option <- option_col_filters()
   purrr::map(tables, \(table) {
     version <- option_version(table$type, table$key)
     if (!version %in% c("latest", table$versions)) {
       version <- "latest"
     }
-    entry <- active[[table$type]][[table$key]]
+    entry <- if (is_col_filters_off(option)) {
+      NA
+    } else {
+      config_option_entry(option, table)
+    }
     if (!is.null(entry) && !is_col_filters_off(entry)) {
       # A column the entry leaves out is unfiltered
       columns <- as.character(names(config_table_spec(table, version)))
@@ -267,6 +357,20 @@ config_session_records <- function(tables) {
     }
     config_record(table, version, entry)
   })
+}
+
+#' A table's entry in a validated `codeminer.col_filters` option, or `NULL`
+#'
+#' A mapping entry may be keyed in either direction.
+#' @keywords internal
+#' @noRd
+config_option_entry <- function(option, table) {
+  entries <- option[[table$type]]
+  entry <- entries[[table$key]]
+  if (is.null(entry) && identical(table$type, "mapping")) {
+    entry <- entries[[reverse_mapping_key(table$key)]]
+  }
+  entry
 }
 
 #' The draft's version option values and column filters
@@ -322,23 +426,37 @@ config_apply <- function(draft) {
 
 #' An `options()` call that restores the session's versions and filters
 #'
-#' Every table is pinned to the version it uses now, and every option is
-#' written, `NULL` when unset, so the call gives the same results in any
-#' session and after newer versions are added.
+#' Every table is pinned to the version it uses now, and every table with
+#' filters has its filters written out in full, so the call gives the same
+#' results in any session, after newer versions are added, and on a database
+#' that registers different defaults. Options with nothing to set are written
+#' as `NULL`, which clears them.
+#'
+#' @param records Each table's session record.
 #' @keywords internal
 #' @noRd
-config_session_command <- function(tables) {
-  versions <- c("lookup", "relationship", "mapping") |>
-    rlang::set_names() |>
-    purrr::map(\(type) {
-      of_type <- purrr::keep(tables, \(table) table$type == type)
-      pinned <- purrr::map_chr(of_type, \(table) {
-        resolve_table_version(table$type, table$key)
+config_session_command <- function(tables, records) {
+  by_type <- function(f) {
+    c("lookup", "relationship", "mapping") |>
+      rlang::set_names() |>
+      purrr::map(\(type) {
+        of_type <- purrr::keep(tables, \(table) table$type == type)
+        purrr::map(of_type, \(table) f(table, records[[table$id]])) |>
+          rlang::set_names(purrr::map_chr(of_type, "key")) |>
+          purrr::compact()
       })
-      pinned <- rlang::set_names(pinned, purrr::map_chr(of_type, "key"))
-      pinned[!is.na(pinned)]
-    })
-  col_filters <- option_col_filters()
+  }
+  versions <- by_type(\(table, record) {
+    version <- config_resolve_version(table, record$version)
+    if (is.na(version)) NULL else version
+  }) |>
+    purrr::map(unlist)
+  col_filters <- by_type(\(table, record) {
+    entry <- config_entry(table, record)
+    if (is_col_filters_off(entry) || length(entry) > 0) entry
+  }) |>
+    purrr::discard(\(entries) length(entries) == 0)
+
   args <- c(
     purrr::imap_chr(versions, \(pinned, type) {
       value <- if (length(pinned) > 0) r_literal(pinned, 2) else "NULL"
@@ -346,10 +464,17 @@ config_session_command <- function(tables) {
     }),
     paste0(
       "  codeminer.col_filters = ",
-      if (is.null(col_filters)) "NULL" else r_literal(col_filters, 2)
+      if (length(col_filters) == 0) "NULL" else r_literal(col_filters, 2)
     )
   )
   paste0("options(\n", paste(unname(args), collapse = ",\n"), "\n)")
+}
+
+#' Does a table's session record differ from the database defaults?
+#' @keywords internal
+#' @noRd
+config_differs_from_defaults <- function(table, record) {
+  !config_same_record(table, record, config_record(table, "latest"))
 }
 
 #' What differs between a draft record and the session's, column by column
@@ -418,6 +543,21 @@ config_type_labels <- c(
   mapping = "Mapping tables"
 )
 
+# Copies a command's text; the button sits in a <summary>, so the click must
+# not also fold the box away
+config_app_js <- "
+function cmCopy(event, id) {
+  event.preventDefault();
+  event.stopPropagation();
+  var button = event.currentTarget;
+  var text = document.getElementById(id).innerText;
+  navigator.clipboard.writeText(text).then(function() {
+    button.textContent = 'Copied';
+    setTimeout(function() { button.textContent = 'Copy'; }, 1500);
+  });
+}
+"
+
 # The CodeMiner orange, for the switches and the change markers
 config_app_css <- "
 .cm-header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
@@ -429,14 +569,20 @@ config_app_css <- "
   flex-wrap: wrap; }
 .btn-primary, .btn-primary:hover, .btn-primary:focus {
   background-color: #f15a24; border-color: #d94e1c; }
-.cm-commands h5 { margin: 4px 0; font-weight: 600; }
-.cm-commands pre { max-height: 15em; overflow: auto; font-size: 12px; }
-.cm-commands details { margin-bottom: 8px; font-size: 12px; }
-.cm-commands summary { display: list-item; cursor: pointer; }
+.cm-commands details { margin-bottom: 8px; }
+.cm-commands summary { display: list-item; cursor: pointer; font-weight: 600;
+  margin: 4px 0; }
+.cm-commands details details summary { font-weight: normal; font-size: 12px; }
+.cm-commands pre { height: 12em; min-height: 3em; overflow: auto; resize: vertical;
+  font-size: 12px; margin-bottom: 4px; }
+.cm-copy { margin-left: 8px; padding: 0 6px; font-size: 11px; font-weight: normal; }
+.cm-note { font-size: 12px; color: #555; margin: 2px 0 6px; }
+.cm-dot { color: #888; }
 .cm-changed { color: #f15a24; font-weight: 600; }
 .nav-pills > li.active > a, .nav-pills > li.active > a:hover,
 .nav-pills > li.active > a:focus { background-color: #f15a24; }
-.nav-pills > li.active .cm-changed { color: #fff; }
+.nav-pills > li.active .cm-changed,
+.nav-pills > li.active .cm-dot { color: #fff; }
 a { color: #c2410c; }
 .cm-column { margin: 0 0 12px 1em; }
 .cm-switch .checkbox label { padding-left: 0; display: inline-flex;
@@ -454,7 +600,7 @@ a { color: #c2410c; }
 
 #' @keywords internal
 #' @noRd
-config_app_ui <- function(tables, logo = FALSE) {
+config_app_ui <- function(tables, source = NULL, logo = FALSE) {
   type_tabs <- names(config_type_labels) |>
     purrr::map(\(type) {
       of_type <- purrr::keep(tables, \(table) table$type == type)
@@ -465,6 +611,10 @@ config_app_ui <- function(tables, logo = FALSE) {
         shiny::tabPanel(
           title = shiny::span(
             table$key,
+            shiny::span(
+              class = "cm-dot",
+              shiny::textOutput(paste0(table$id, "_session_dot"), inline = TRUE)
+            ),
             shiny::textOutput(paste0(table$id, "_changed"), inline = TRUE)
           ),
           value = table$id,
@@ -485,16 +635,33 @@ config_app_ui <- function(tables, logo = FALSE) {
     }) |>
     purrr::compact()
 
-  db_path <- .codeminer_env$db_path
+  command_box <- function(title, id, ..., open = TRUE) {
+    shiny::tags$details(
+      open = if (open) NA,
+      shiny::tags$summary(
+        title,
+        shiny::tags$button(
+          "Copy",
+          class = "btn btn-default btn-xs cm-copy",
+          onclick = paste0("cmCopy(event, '", id, "')")
+        )
+      ),
+      ...,
+      shiny::verbatimTextOutput(id)
+    )
+  }
   shiny::fluidPage(
     title = "codeminer configuration",
-    shiny::tags$head(shiny::tags$style(shiny::HTML(config_app_css))),
+    shiny::tags$head(
+      shiny::tags$style(shiny::HTML(config_app_css)),
+      shiny::tags$script(shiny::HTML(config_app_js))
+    ),
     shiny::div(
       class = "cm-header",
       if (logo) shiny::tags$img(src = "codeminer-app/codeminer-icon.svg"),
       shiny::div(
         shiny::h3("codeminer configuration"),
-        if (!is.null(db_path)) shiny::div(class = "cm-db", db_path)
+        if (!is.null(source)) shiny::div(class = "cm-db", source)
       ),
       shiny::div(
         class = "cm-actions",
@@ -508,17 +675,23 @@ config_app_ui <- function(tables, logo = FALSE) {
       class = "cm-commands",
       shiny::column(
         6,
-        shiny::h5("Draft: what Apply sets, for a recipe"),
-        shiny::verbatimTextOutput("options_command"),
-        shiny::tags$details(
-          shiny::tags$summary("As a col_filters argument for one query"),
-          shiny::verbatimTextOutput("col_filters_command")
+        command_box("Draft: what Apply sets, for a recipe", "options_command"),
+        shiny::div(
+          style = "margin-left: 1em;",
+          command_box(
+            "As a col_filters argument for one query",
+            "col_filters_command",
+            open = FALSE
+          )
         )
       ),
       shiny::column(
         6,
-        shiny::h5("Current session: restores it exactly, versions pinned"),
-        shiny::verbatimTextOutput("session_command")
+        command_box(
+          "Current session: restores it exactly",
+          "session_command",
+          shiny::div(class = "cm-note", shiny::textOutput("session_note"))
+        )
       )
     ),
     do.call(shiny::tabsetPanel, c(type_tabs, list(id = "type")))
@@ -531,6 +704,10 @@ config_app_ui <- function(tables, logo = FALSE) {
 config_table_panel <- function(table) {
   shiny::tagList(
     shiny::h4(table$key),
+    shiny::div(
+      class = "cm-note",
+      shiny::textOutput(paste0(table$id, "_session_note"), inline = TRUE)
+    ),
     shiny::fluidRow(
       shiny::column(5, shiny::uiOutput(paste0(table$id, "_version_ui"))),
       shiny::column(
@@ -688,6 +865,11 @@ config_app_server <- function(
     update_record <- function(table, f) {
       draft[[table$id]] <- f(draft[[table$id]])
     }
+    session_differs <- shiny::reactive({
+      purrr::map_lgl(tables, \(table) {
+        config_differs_from_defaults(table, session_records()[[table$id]])
+      })
+    })
     table_changed <- purrr::map(tables, \(table) {
       shiny::reactive({
         !config_same_record(
@@ -721,6 +903,19 @@ config_app_server <- function(
       })
       output[[paste0(id, "_changed")]] <- shiny::renderText({
         if (table_changed[[id]]()) " (changed)" else ""
+      })
+      output[[paste0(id, "_session_dot")]] <- shiny::renderText({
+        if (session_differs()[[id]]) " \u2022" else ""
+      })
+      output[[paste0(id, "_session_note")]] <- shiny::renderText({
+        if (session_differs()[[id]]) {
+          paste(
+            "\u2022 In this session, this table differs from the database",
+            "defaults (version or filters)."
+          )
+        } else {
+          ""
+        }
       })
 
       shiny::observeEvent(
@@ -811,8 +1006,21 @@ config_app_server <- function(
       }
     })
     output$session_command <- shiny::renderText({
-      session_records()
-      config_session_command(tables)
+      config_session_command(tables, session_records())
+    })
+    output$session_note <- shiny::renderText({
+      differs <- purrr::keep(tables, \(table) session_differs()[[table$id]])
+      if (length(differs) == 0) {
+        return("The session uses the database defaults for every table.")
+      }
+      labels <- purrr::map_chr(differs, \(table) {
+        paste0(table$key, " (", table$type, ")")
+      })
+      paste0(
+        "\u2022 The session differs from the database defaults for: ",
+        paste(labels, collapse = ", "),
+        "."
+      )
     })
 
     apply_draft <- function() {
