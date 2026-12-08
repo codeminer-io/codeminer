@@ -101,7 +101,7 @@ Other Code relationships:
 create_dummy_database()
 #> ✔ Dummy database ready to use!
 #> ℹ To reconnect to your previous database:
-#>   `Sys.setenv(CODEMINER_DB_PATH = "/tmp/RtmpfoTCvZ/file1d8b6bb5aaad")`
+#>   `Sys.setenv(CODEMINER_DB_PATH = "/tmp/RtmpUpvK1d/file1d4d16afe9a0")`
 #>   `codeminer_connect()`
 # ATTRIBUTES_FOR returns attributes for codes
 # HAS_ATTRIBUTES returns codes that have the specified attributes

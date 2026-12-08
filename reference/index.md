@@ -56,6 +56,9 @@ connection).
 - [`codeminer_status()`](https://codeminer-io.github.io/codeminer/reference/codeminer_status.md)
   : Show workbench status
 
+- [`codeminer_config_app()`](https://codeminer-io.github.io/codeminer/reference/codeminer_config_app.md)
+  : Choose table versions and column filters in an app
+
 - [`codeminer_refresh_cache()`](https://codeminer-io.github.io/codeminer/reference/codeminer_refresh_cache.md)
   : Refresh the metadata cache
 

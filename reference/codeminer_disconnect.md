@@ -16,6 +16,7 @@ codeminer_disconnect()
 ## See also
 
 Other Workbench management:
+[`codeminer_config_app()`](https://codeminer-io.github.io/codeminer/reference/codeminer_config_app.md),
 [`codeminer_connect()`](https://codeminer-io.github.io/codeminer/reference/codeminer_connect.md),
 [`codeminer_refresh_cache()`](https://codeminer-io.github.io/codeminer/reference/codeminer_refresh_cache.md),
 [`codeminer_status()`](https://codeminer-io.github.io/codeminer/reference/codeminer_status.md),

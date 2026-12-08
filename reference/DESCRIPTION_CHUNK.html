@@ -3,7 +3,7 @@
 call's work small (e.g. to stay under a network-layer request timeout),
 rather than materialising every match in one unbounded scan."><meta property="og:description" content="Bounded variant of DESCRIPTION() for callers that need to keep any single
 call's work small (e.g. to stay under a network-layer request timeout),
-rather than materialising every match in one unbounded scan."></head><body>
+rather than materialising every match in one unbounded scan."><meta property="og:image" content="https://codeminer-io.github.io/codeminer/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -39,8 +39,7 @@ rather than materialising every match in one unbounded scan."></head><body>
 </nav><div class="container template-reference-topic">
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
-
-      <h1>Chunked, bounded DESCRIPTION search</h1>
+      <img src="../logo.png" class="logo" alt=""><h1>Chunked, bounded DESCRIPTION search</h1>
       <small class="dont-index">Source: <a href="https://github.com/codeminer-io/codeminer/blob/main/R/description.R" class="external-link"><code>R/description.R</code></a></small>
       <div class="d-none name"><code>DESCRIPTION_CHUNK.Rd</code></div>
     </div>
@@ -184,7 +183,7 @@ should keep calling with the returned <code>next_cursor</code> (and the same
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="fu"><a href="create_dummy_database.html">create_dummy_database</a></span><span class="op">(</span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Dummy database ready to use!</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> To reconnect to your previous database:</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   `Sys.setenv(CODEMINER_DB_PATH = "/tmp/RtmpfoTCvZ/file1d8b35a042f0.duckdb")`</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>   `Sys.setenv(CODEMINER_DB_PATH = "/tmp/RtmpUpvK1d/file1d4d8e346b.duckdb")`</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span>   `codeminer_connect()`</span>
 <span class="r-in"><span><span class="va">chunk</span> <span class="op">&lt;-</span> <span class="fu">DESCRIPTION_CHUNK</span><span class="op">(</span><span class="st">"cyst"</span>, type <span class="op">=</span> <span class="st">"ICD-10"</span>, batch_size <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Using <span style="color: #0000BB;">"UKB v4"</span> as the latest lookup version for <span style="color: #0000BB;">"ICD-10"</span>.</span>

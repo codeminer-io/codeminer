@@ -7,7 +7,7 @@ alongside a node table carrying term and category."><meta property="og:descripti
 hierarchy analysis or tree rendering (e.g. data.tree, ggraph,
 visNetwork). By default the seed is first expanded into its full
 descendant set, then the parent/child edges among that set are returned
-alongside a node table carrying term and category."></head><body>
+alongside a node table carrying term and category."><meta property="og:image" content="https://codeminer-io.github.io/codeminer/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -43,8 +43,7 @@ alongside a node table carrying term and category."></head><body>
 </nav><div class="container template-reference-topic">
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
-
-      <h1>Build a flat nodes/edges tree view for a set of codes</h1>
+      <img src="../logo.png" class="logo" alt=""><h1>Build a flat nodes/edges tree view for a set of codes</h1>
       <small class="dont-index">Source: <a href="https://github.com/codeminer-io/codeminer/blob/main/R/relationship-utils.R" class="external-link"><code>R/relationship-utils.R</code></a></small>
       <div class="d-none name"><code>get_relationship_tree.Rd</code></div>
     </div>
@@ -188,7 +187,7 @@ flat codelist traversal.</p>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="fu"><a href="create_dummy_database.html">create_dummy_database</a></span><span class="op">(</span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Dummy database ready to use!</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> To reconnect to your previous database:</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   `Sys.setenv(CODEMINER_DB_PATH = "/tmp/RtmpfoTCvZ/file1d8b6b04077f.duckdb")`</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>   `Sys.setenv(CODEMINER_DB_PATH = "/tmp/RtmpUpvK1d/file1d4d7fde85a1.duckdb")`</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span>   `codeminer_connect()`</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="va">tree</span> <span class="op">&lt;-</span> <span class="fu">get_relationship_tree</span><span class="op">(</span><span class="st">"E10"</span>, type <span class="op">=</span> <span class="st">"ICD-10"</span><span class="op">)</span></span></span>

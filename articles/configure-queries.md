@@ -71,6 +71,10 @@ resolved once per session and cached, with a message the first time, so
 a script is consistent; but a result you want to reproduce later should
 name its version.
 
+As the value of a version argument or option, `"latest"` means “no
+choice here”: the option’s entry applies if there is one, and the latest
+version otherwise.
+
 ``` r
 
 # What is in the database
@@ -92,7 +96,7 @@ option_version("lookup", "Read v3")
 #> [1] "latest"
 codeminer_status()
 #> ℹ Workbench active
-#>   Database: /tmp/RtmpaasoRc/file10f4f6f01d65e.duckdb
+#>   Database: /tmp/RtmpY2T5wb/file10f021a22b96a.duckdb
 #> ℹ Option `codeminer.lookup_version`:
 #>   "ICD-10" = "UKB v4"
 
@@ -461,6 +465,17 @@ options(
   codeminer.relationship_version = c("SNOMED CT" = "uk_sct2mo_43.1.0_20261021000001Z.zip")
 )
 ```
+
+To choose versions and filters by pointing and clicking, run
+[`codeminer_config_app()`](https://codeminer-io.github.io/codeminer/reference/codeminer_config_app.md)
+from the console of the session you want to configure (it needs the
+shiny package). It lists what the database registers for each table,
+marks what you change, and writes the
+[`options()`](https://rdrr.io/r/base/options.html) call for your choices
+as you go, ready to paste into the setup block. Only settings that
+differ from the defaults are written, and “Don’t filter” writes `NA`. It
+also shows a longer call that restores the session exactly, with every
+table pinned to the version it uses now.
 
 For a project that shares settings between scripts, keep them in a JSON
 file and read it in the setup block. Filter objects round-trip through

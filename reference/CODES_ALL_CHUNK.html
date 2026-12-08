@@ -9,7 +9,7 @@ single call's work small (e.g. to stay under a network-layer request
 timeout), rather than materialising the whole code type in one unbounded
 scan. See DESCRIPTION_CHUNK() for the equivalent for a description
 search - this is simpler, since there's no search predicate: each chunk is
-just the rowid-bounded slice of the lookup table, read directly."></head><body>
+just the rowid-bounded slice of the lookup table, read directly."><meta property="og:image" content="https://codeminer-io.github.io/codeminer/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -45,8 +45,7 @@ just the rowid-bounded slice of the lookup table, read directly."></head><body>
 </nav><div class="container template-reference-topic">
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
-
-      <h1>Chunked, bounded "all codes of a type" fetch</h1>
+      <img src="../logo.png" class="logo" alt=""><h1>Chunked, bounded "all codes of a type" fetch</h1>
       <small class="dont-index">Source: <a href="https://github.com/codeminer-io/codeminer/blob/main/R/codes.R" class="external-link"><code>R/codes.R</code></a></small>
       <div class="d-none name"><code>CODES_ALL_CHUNK.Rd</code></div>
     </div>
@@ -158,7 +157,7 @@ preferred description for each code.</p></dd>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="fu"><a href="create_dummy_database.html">create_dummy_database</a></span><span class="op">(</span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Dummy database ready to use!</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> To reconnect to your previous database:</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   `Sys.setenv(CODEMINER_DB_PATH = "/tmp/RtmpfoTCvZ/file1d8b176538c0.duckdb")`</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>   `Sys.setenv(CODEMINER_DB_PATH = "/tmp/RtmpUpvK1d/file1d4d105014c8.duckdb")`</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span>   `codeminer_connect()`</span>
 <span class="r-in"><span><span class="va">chunk</span> <span class="op">&lt;-</span> <span class="fu">CODES_ALL_CHUNK</span><span class="op">(</span>type <span class="op">=</span> <span class="st">"ICD-10"</span>, batch_size <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Using <span style="color: #0000BB;">"UKB v4"</span> as the latest lookup version for <span style="color: #0000BB;">"ICD-10"</span>.</span>

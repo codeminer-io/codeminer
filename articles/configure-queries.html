@@ -58,8 +58,7 @@
 
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
-
-      <h1>Configuring versions and filters</h1>
+      <img src="../logo.png" class="logo" alt=""><h1>Configuring versions and filters</h1>
             
       
       <small class="dont-index">Source: <a href="https://github.com/codeminer-io/codeminer/blob/main/vignettes/configure-queries.Rmd" class="external-link"><code>vignettes/configure-queries.Rmd</code></a></small>
@@ -233,6 +232,9 @@ contains the largest number (alphabetical order when a version has no
 digits). It is resolved once per session and cached, with a message the
 first time, so a script is consistent; but a result you want to
 reproduce later should name its version.</p>
+<p>As the value of a version argument or option, <code>"latest"</code>
+means “no choice here”: the option’s entry applies if there is one, and
+the latest version otherwise.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># What is in the database</span></span>
 <span><span class="fu"><a href="../reference/get_codeminer_metadata.html">get_codeminer_metadata</a></span><span class="op">(</span><span class="st">"lookup"</span><span class="op">)</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"code_type"</span>, <span class="st">"lookup_version"</span><span class="op">)</span><span class="op">]</span></span>
@@ -253,7 +255,7 @@ reproduce later should name its version.</p>
 <span><span class="co">#&gt; [1] "latest"</span></span>
 <span><span class="fu"><a href="../reference/codeminer_status.html">codeminer_status</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Workbench active</span></span>
-<span><span class="co">#&gt;   Database: <span style="color: #0000BB;">/tmp/RtmpaasoRc/file10f4f6f01d65e.duckdb</span></span></span>
+<span><span class="co">#&gt;   Database: <span style="color: #0000BB;">/tmp/RtmpY2T5wb/file10f021a22b96a.duckdb</span></span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Option `codeminer.lookup_version`:</span></span>
 <span><span class="co">#&gt;   <span style="color: #0000BB;">"ICD-10"</span> = <span style="color: #0000BB;">"UKB v4"</span></span></span>
 <span></span>
@@ -640,6 +642,15 @@ results:</p>
 <span>  codeminer.lookup_version <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"SNOMED CT"</span> <span class="op">=</span> <span class="st">"uk_sct2mo_43.1.0_20261021000001Z.zip"</span><span class="op">)</span>,</span>
 <span>  codeminer.relationship_version <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"SNOMED CT"</span> <span class="op">=</span> <span class="st">"uk_sct2mo_43.1.0_20261021000001Z.zip"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
+<p>To choose versions and filters by pointing and clicking, run
+<code><a href="../reference/codeminer_config_app.html">codeminer_config_app()</a></code> from the console of the session you
+want to configure (it needs the shiny package). It lists what the
+database registers for each table, marks what you change, and writes the
+<code><a href="https://rdrr.io/r/base/options.html" class="external-link">options()</a></code> call for your choices as you go, ready to paste
+into the setup block. Only settings that differ from the defaults are
+written, and “Don’t filter” writes <code>NA</code>. It also shows a
+longer call that restores the session exactly, with every table pinned
+to the version it uses now.</p>
 <p>For a project that shares settings between scripts, keep them in a
 JSON file and read it in the setup block. Filter objects round-trip
 through <code><a href="https://rdrr.io/pkg/jsonlite/man/fromJSON.html" class="external-link">jsonlite::toJSON()</a></code> and
