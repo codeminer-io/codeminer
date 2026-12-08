@@ -346,3 +346,62 @@ test_that("Done offers to apply unapplied changes, then reports the session", {
     )
   })
 })
+
+test_that("reopening the app returns to the table last shown", {
+  local_multi_version_lookup()
+  withr::defer(.codeminer_env$config_app_view <- NULL)
+  .codeminer_env$config_app_view <- NULL
+  tables <- config_app_tables()
+  id <- mv_table(tables)$id
+  expect_null(config_app_last_view(tables)$type)
+
+  shiny::testServer(config_app_server(tables), {
+    session$flushReact()
+    set_input(session, "type", "lookup")
+    set_input(session, "lookup_table", id)
+  })
+  view <- config_app_last_view(tables)
+  expect_identical(view$type, "lookup")
+  expect_identical(view$tables$lookup, id)
+  ui <- as.character(config_app_ui(tables))
+  expect_match(ui, paste0("class=\"active\"[^>]*>\\s*<a[^>]*data-value=\"", id))
+
+  # A key the tables do not have is ignored
+  .codeminer_env$config_app_view <- list(
+    type = "mapping",
+    tables = list(lookup = "gone")
+  )
+  view <- config_app_last_view(tables)
+  expect_null(view$type)
+  expect_length(view$tables, 0)
+})
+
+test_that("the header shows the mark and the page has a favicon", {
+  local_multi_version_lookup()
+  rendered <- htmltools::renderTags(
+    config_app_ui(config_app_tables(), logo = TRUE)
+  )
+  expect_match(
+    rendered$html,
+    "codeminer-app/codeminer-mark-orange.svg",
+    fixed = TRUE
+  )
+  expect_match(
+    rendered$head,
+    "codeminer-app/codeminer-mark-orange-square.svg",
+    fixed = TRUE
+  )
+  expect_match(
+    rendered$head,
+    "codeminer-app/codeminer-mark-orange-square-32.png",
+    fixed = TRUE
+  )
+  expect_true(all(file.exists(file.path(
+    system.file("app", package = "codeminer"),
+    c(
+      "codeminer-mark-orange.svg",
+      "codeminer-mark-orange-square.svg",
+      "codeminer-mark-orange-square-32.png"
+    )
+  ))))
+})

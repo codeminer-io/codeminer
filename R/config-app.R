@@ -562,8 +562,10 @@ function cmCopy(event, id) {
 config_app_css <- "
 .cm-header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
   padding: 10px 0; }
-.cm-header img { height: 44px; }
 .cm-header h3 { margin: 0; }
+.cm-brand { display: flex; align-items: center; gap: 8px; }
+.cm-brand img { height: 28px; }
+.cm-brand .cm-subtitle { color: #777; font-weight: normal; }
 .cm-header .cm-db { color: #777; font-size: 12px; }
 .cm-header .cm-actions { margin-left: auto; display: flex; gap: 6px;
   flex-wrap: wrap; }
@@ -598,9 +600,52 @@ a { color: #c2410c; }
 .cm-switch .checkbox input[type=checkbox]:checked::before { left: 18px; }
 "
 
+#' The type tab and tables the app last showed, as ids for these tables
+#'
+#' The app remembers them by table key for the rest of the R session, so
+#' reopening it returns to where you were. Keys that are not in `tables`
+#' (another database, say) are ignored.
+#' @return A list with `type` (a type, or `NULL`) and `tables` (the selected
+#'   table id per type).
+#' @keywords internal
+#' @noRd
+config_app_last_view <- function(tables) {
+  view <- .codeminer_env$config_app_view
+  ids <- purrr::map(rlang::set_names(names(config_type_labels)), \(type) {
+    key <- view$tables[[type]]
+    match <- purrr::detect(tables, \(table) {
+      table$type == type && identical(table$key, key)
+    })
+    match$id
+  }) |>
+    purrr::compact()
+  type <- view$type
+  if (!isTRUE(type %in% purrr::map_chr(tables, "type"))) {
+    type <- NULL
+  }
+  list(type = type, tables = ids)
+}
+
+#' Remember the type tab and the table selected in it
+#' @keywords internal
+#' @noRd
+config_app_remember_view <- function(tables, type, id = NULL) {
+  view <- .codeminer_env$config_app_view
+  if (is.null(view)) {
+    view <- list(type = NULL, tables = list())
+  }
+  view$type <- type
+  if (!is.null(id) && !is.null(tables[[id]])) {
+    view$tables[[type]] <- tables[[id]]$key
+  }
+  .codeminer_env$config_app_view <- view
+  invisible()
+}
+
 #' @keywords internal
 #' @noRd
 config_app_ui <- function(tables, source = NULL, logo = FALSE) {
+  view <- config_app_last_view(tables)
   type_tabs <- names(config_type_labels) |>
     purrr::map(\(type) {
       of_type <- purrr::keep(tables, \(table) table$type == type)
@@ -629,7 +674,15 @@ config_app_ui <- function(tables, source = NULL, logo = FALSE) {
         value = type,
         do.call(
           shiny::navlistPanel,
-          c(table_tabs, list(widths = c(3, 9), well = FALSE))
+          c(
+            table_tabs,
+            list(
+              id = paste0(type, "_table"),
+              selected = view$tables[[type]],
+              widths = c(3, 9),
+              well = FALSE
+            )
+          )
         )
       )
     }) |>
@@ -654,13 +707,37 @@ config_app_ui <- function(tables, source = NULL, logo = FALSE) {
     title = "codeminer configuration",
     shiny::tags$head(
       shiny::tags$style(shiny::HTML(config_app_css)),
-      shiny::tags$script(shiny::HTML(config_app_js))
+      shiny::tags$script(shiny::HTML(config_app_js)),
+      if (logo) {
+        shiny::tagList(
+          shiny::tags$link(
+            rel = "icon",
+            type = "image/svg+xml",
+            href = "codeminer-app/codeminer-mark-orange-square.svg"
+          ),
+          shiny::tags$link(
+            rel = "icon",
+            type = "image/png",
+            sizes = "32x32",
+            href = "codeminer-app/codeminer-mark-orange-square-32.png"
+          )
+        )
+      }
     ),
     shiny::div(
       class = "cm-header",
-      if (logo) shiny::tags$img(src = "codeminer-app/codeminer-icon.svg"),
       shiny::div(
-        shiny::h3("codeminer configuration"),
+        shiny::h3(
+          class = "cm-brand",
+          if (logo) {
+            shiny::tags$img(
+              src = "codeminer-app/codeminer-mark-orange.svg",
+              alt = ""
+            )
+          },
+          shiny::span("codeminer"),
+          shiny::span(class = "cm-subtitle", "configuration")
+        ),
         if (!is.null(source)) shiny::div(class = "cm-db", source)
       ),
       shiny::div(
@@ -694,7 +771,10 @@ config_app_ui <- function(tables, source = NULL, logo = FALSE) {
         )
       )
     ),
-    do.call(shiny::tabsetPanel, c(type_tabs, list(id = "type")))
+    do.call(
+      shiny::tabsetPanel,
+      c(type_tabs, list(id = "type", selected = view$type))
+    )
   )
 }
 
@@ -973,6 +1053,17 @@ config_app_server <- function(
       output[[paste0(type, "_changed")]] <- shiny::renderText({
         n <- sum(purrr::map_lgl(of_type, \(table) table_changed[[table$id]]()))
         if (n > 0) paste0(" (", n, " changed)") else ""
+      })
+    })
+
+    # Remember where the user is, so reopening the app returns there
+    shiny::observeEvent(input$type, {
+      config_app_remember_view(tables, input$type)
+    })
+    purrr::walk(names(config_type_labels), \(type) {
+      table_input <- paste0(type, "_table")
+      shiny::observeEvent(input[[table_input]], {
+        config_app_remember_view(tables, type, input[[table_input]])
       })
     })
 
