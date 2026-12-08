@@ -16,6 +16,20 @@ test_that("codeminer_config_app() returns the app without launching it", {
   expect_s3_class(codeminer_config_app(launch = FALSE), "shiny.appobj")
 })
 
+test_that("the server starts outside a reactive context", {
+  # testServer() runs the server inside isolate(); a browser session does not
+  local_multi_version_lookup()
+  session <- shiny::MockShinySession$new()
+  on.exit(session$close(), add = TRUE)
+  expect_no_error(
+    config_app_server(config_app_tables())(
+      input = session$input,
+      output = session$output,
+      session = session
+    )
+  )
+})
+
 test_that("config_app_tables() lists each table's versions and filters", {
   local_multi_version_lookup()
   table <- mv_table(config_app_tables())

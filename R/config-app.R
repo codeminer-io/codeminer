@@ -510,8 +510,9 @@ config_filters_ui <- function(table, record) {
 #' @noRd
 config_app_server <- function(tables) {
   function(input, output, session) {
-    session_records <- shiny::reactiveVal(config_session_records(tables))
-    draft <- do.call(shiny::reactiveValues, session_records())
+    initial <- config_session_records(tables)
+    session_records <- shiny::reactiveVal(initial)
+    draft <- do.call(shiny::reactiveValues, initial)
     applied <- shiny::reactiveVal(0)
 
     # Replace one table's record, reporting ticks a version change dropped
