@@ -44,6 +44,17 @@ r_literal <- function(x, indent = 0) {
   if (length(values) == 1 && is.null(names(x))) {
     return(values)
   }
+  # Named vectors (one version per key) get a line per key
+  if (!is.null(names(x)) && length(values) > 1) {
+    pad <- strrep(" ", indent + 2)
+    return(paste0(
+      "c(\n",
+      paste0(pad, values, collapse = ",\n"),
+      "\n",
+      strrep(" ", indent),
+      ")"
+    ))
+  }
   paste0("c(", paste(values, collapse = ", "), ")")
 }
 

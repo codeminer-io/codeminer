@@ -84,16 +84,18 @@ test_that("the app's controls change the draft and its commands", {
   shiny::testServer(config_app_server(tables), {
     # A browser session flushes once on start; testServer() does not
     session$flushReact()
-    changed <- function() output[[paste0(id, "_changed_filters")]]
+    changed <- function() output[[paste0(id, "_changed")]]
     expect_match(output$options_command, "^# Nothing to set")
     expect_identical(changed(), "")
+    expect_identical(output$lookup_changed, "")
 
     # Narrow the filter
     set_input(session, paste0(id, "_c1_values"), "m1")
     expect_identical(draft[[id]]$cols$module, "m1")
     expect_match(output$options_command, "codeminer.col_filters")
     expect_match(output$col_filters_command, "module = \"m1\"", fixed = TRUE)
-    expect_identical(changed(), "(changed)")
+    expect_identical(changed(), " (changed)")
+    expect_identical(output$lookup_changed, " (1 changed)")
 
     # "Don't filter" writes NA, for a column and for a table
     set_input(session, paste0(id, "_c1_off"), TRUE)
@@ -102,7 +104,7 @@ test_that("the app's controls change the draft and its commands", {
     expect_match(output$col_filters_command, "mv = NA", fixed = TRUE)
 
     # Reset this table to its defaults
-    set_input(session, paste0(id, "_reset"), 1)
+    set_input(session, paste0(id, "_reset_defaults"), 1)
     expect_identical(
       config_entry(table, draft[[id]]),
       list(module = c("m1", "m3"))
@@ -117,7 +119,6 @@ test_that("choosing a version swaps the filter choices", {
   id <- mv_table(tables)$id
 
   shiny::testServer(config_app_server(tables), {
-    # A browser session flushes once on start; testServer() does not
     session$flushReact()
     set_input(session, paste0(id, "_version"), "v1")
     expect_identical(draft[[id]]$version, "v1")
@@ -130,12 +131,37 @@ test_that("choosing a version swaps the filter choices", {
     # v1's defaults are not written as filters
     expect_no_match(output$options_command, "col_filters")
     ui <- as.character(output[[paste0(id, "_filters_ui")]]$html)
-    expect_match(ui, "Version v1.", fixed = TRUE)
+    expect_match(ui, "version v1.", fixed = TRUE)
     expect_no_match(ui, "m3", fixed = TRUE)
+    version_ui <- as.character(output[[paste0(id, "_version_ui")]]$html)
+    expect_match(version_ui, "(changed)", fixed = TRUE)
   })
 })
 
-test_that("the tab resets restore the session and the database defaults", {
+test_that("changed columns and values are marked", {
+  local_multi_version_lookup()
+  table <- mv_table(config_app_tables())
+  session_record <- config_record(table, "latest")
+
+  record <- config_record(table, "latest", list(module = c("m1", "m2")))
+  changes <- config_column_changes(table, record, session_record)
+  expect_true(changes$module$changed)
+  expect_identical(sort(changes$module$values), c("m2", "m3"))
+  ui <- as.character(config_filters_ui(table, record, session_record))
+  expect_match(ui, "<span class=\"cm-changed\">m2</span>", fixed = TRUE)
+  expect_no_match(ui, "<span class=\"cm-changed\">m1</span>", fixed = TRUE)
+
+  # An unfiltered column is changed, but its values are not compared
+  record$col_off[["module"]] <- TRUE
+  changes <- config_column_changes(table, record, session_record)
+  expect_true(changes$module$changed)
+  expect_length(changes$module$values, 0)
+
+  unchanged <- config_column_changes(table, session_record, session_record)
+  expect_false(unchanged$module$changed)
+})
+
+test_that("the resets restore the session and the database defaults", {
   local_multi_version_lookup()
   withr::local_options(
     codeminer.lookup_version = c(mv = "v1"),
@@ -146,25 +172,26 @@ test_that("the tab resets restore the session and the database defaults", {
   id <- table$id
 
   shiny::testServer(config_app_server(tables), {
-    # A browser session flushes once on start; testServer() does not
     session$flushReact()
     expect_identical(draft[[id]]$version, "v1")
     expect_identical(draft[[id]]$cols$module, "m1")
 
-    set_input(session, "versions_reset_defaults", 1)
+    set_input(session, "reset_defaults", 1)
     expect_identical(draft[[id]]$version, "latest")
-    # Edited filters carry over to the new version
-    expect_identical(draft[[id]]$cols$module, "m1")
-
-    set_input(session, "filters_reset_defaults", 1)
     expect_identical(draft[[id]]$cols$module, c("m1", "m3"))
     expect_match(output$options_command, "^# Nothing to set")
+    expect_identical(output[[paste0(id, "_changed")]], " (changed)")
 
-    set_input(session, "versions_reset_session", 1)
-    set_input(session, "filters_reset_session", 1)
+    set_input(session, "reset_session", 1)
     expect_identical(draft[[id]]$version, "v1")
     expect_identical(draft[[id]]$cols$module, "m1")
-    expect_identical(output[[paste0(id, "_changed_versions")]], "")
+    expect_identical(output[[paste0(id, "_changed")]], "")
+
+    # One table
+    set_input(session, paste0(id, "_reset_defaults"), 1)
+    expect_identical(draft[[id]]$version, "latest")
+    set_input(session, paste0(id, "_reset_session"), 1)
+    expect_identical(draft[[id]]$version, "v1")
   })
 })
 
@@ -174,11 +201,11 @@ test_that("Apply sets the options and the session follows", {
   id <- mv_table(tables)$id
 
   shiny::testServer(config_app_server(tables), {
-    # A browser session flushes once on start; testServer() does not
     session$flushReact()
+    expect_match(output$session_command, "c(mv = \"v2\")", fixed = TRUE)
     set_input(session, paste0(id, "_version"), "v1")
     set_input(session, paste0(id, "_off"), TRUE)
-    expect_identical(output[[paste0(id, "_changed_versions")]], "(changed)")
+    expect_identical(output[[paste0(id, "_changed")]], " (changed)")
 
     set_input(session, "apply", 1)
     expect_identical(getOption("codeminer.lookup_version"), c(mv = "v1"))
@@ -186,14 +213,64 @@ test_that("Apply sets the options and the session follows", {
       getOption("codeminer.col_filters"),
       list(lookup = list(mv = NA))
     )
-    expect_identical(output[[paste0(id, "_changed_versions")]], "")
-    expect_match(output$status, "codeminer.lookup_version", fixed = TRUE)
+    expect_identical(output[[paste0(id, "_changed")]], "")
+    expect_match(output$session_command, "c(mv = \"v1\")", fixed = TRUE)
+    expect_match(output$session_command, "mv = NA", fixed = TRUE)
 
     # Back to the defaults clears the options
-    set_input(session, "versions_reset_defaults", 1)
-    set_input(session, "filters_reset_defaults", 1)
+    set_input(session, "reset_defaults", 1)
     set_input(session, "apply", 2)
     expect_null(getOption("codeminer.lookup_version"))
     expect_null(getOption("codeminer.col_filters"))
+  })
+})
+
+test_that("the session command restores the session exactly", {
+  local_multi_version_lookup()
+  tables <- config_app_tables()
+  withr::local_options(
+    codeminer.col_filters = list(lookup = list(mv = list(module = "m2")))
+  )
+  command <- config_session_command(tables)
+  # "latest" is pinned to the version it resolves to now
+  expect_match(
+    command,
+    "codeminer.lookup_version = c(mv = \"v2\")",
+    fixed = TRUE
+  )
+  expect_match(command, "codeminer.map_version = NULL", fixed = TRUE)
+
+  withr::local_options(
+    codeminer.lookup_version = c(mv = "v1"),
+    codeminer.col_filters = NA
+  )
+  eval(parse(text = command))
+  expect_identical(getOption("codeminer.lookup_version"), c(mv = "v2"))
+  expect_identical(
+    getOption("codeminer.col_filters"),
+    list(lookup = list(mv = list(module = "m2")))
+  )
+})
+
+test_that("Done offers to apply unapplied changes, then reports the session", {
+  local_multi_version_lookup()
+  tables <- config_app_tables()
+  id <- mv_table(tables)$id
+  closed <- NULL
+  on_done <- function(command) closed <<- command
+
+  shiny::testServer(config_app_server(tables, on_done = on_done), {
+    session$flushReact()
+    set_input(session, paste0(id, "_version"), "v1")
+    set_input(session, "done", 1)
+    expect_null(closed)
+
+    set_input(session, "done_apply", 1)
+    expect_identical(getOption("codeminer.lookup_version"), c(mv = "v1"))
+    expect_match(
+      closed,
+      "codeminer.lookup_version = c(mv = \"v1\")",
+      fixed = TRUE
+    )
   })
 })

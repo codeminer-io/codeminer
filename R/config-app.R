@@ -1,37 +1,46 @@
 #' Choose table versions and column filters in an app
 #'
-#' Opens a small Shiny app for the connected database. It shows what the
-#' session's options are set to, lets you choose a version for each table and
-#' the column filters for each table, and writes the R code that sets them.
+#' Opens a small Shiny app for the connected database, to choose a version
+#' and the column filters for each lookup, relationship and mapping table and
+#' write the R code that sets them.
 #'
-#' The app has three tabs:
+#' The commands sit at the top and follow every change:
 #'
-#' * **Versions**: a version for each lookup, relationship and mapping table,
-#'   from those registered in the database. `"latest"` leaves the table on
-#'   its latest version, shown alongside.
-#' * **Filters**: the registered filter values for each table, at the version
-#'   chosen on the Versions tab. "Don't filter this table" and "Don't filter
-#'   this column" write `NA`, which also keeps rows whose value is missing or
-#'   not registered, so it is not the same as ticking every value.
-#' * **Commands**: the `options()` call that sets your choices, to paste into
-#'   a recipe, and the same filters as a `col_filters` argument for one query.
+#' * **Draft**: the `options()` call that sets your choices, to paste into a
+#'   recipe, and the same filters as a `col_filters` argument for one query.
 #'   Only settings that differ from the defaults are written.
+#' * **Current session**: an `options()` call that restores the session as
+#'   it is, with every table pinned to the version it uses now, so it gives
+#'   the same results after newer versions are added to the database.
+#'
+#' Below them is a tab for each table type and, within it, a tab for each
+#' table, with its version and its registered filter values. `"latest"`
+#' leaves a table on its latest version, shown alongside. The **Don't filter**
+#' switches write `NA`, which keeps every row, including rows whose value is
+#' missing or not registered, so it is not the same as ticking every value.
 #'
 #' Changes are a draft until you press **Apply to session**, which sets the
 #' `codeminer.lookup_version`, `codeminer.relationship_version`,
 #' `codeminer.map_version` and `codeminer.col_filters` options in this R
-#' session. Tables whose draft differs from the session are marked
-#' "(changed)". Each tab can be reset to the session's settings or to the
-#' database defaults, and each table to its defaults.
+#' session. Anything that differs from the session is marked: a table, its
+#' version, a column and each value. You can reset everything, or one table,
+#' to the session's settings or to the database defaults. Applying replaces
+#' the four options as a whole, so entries for tables that are not in the
+#' database are dropped.
 #'
-#' Applying replaces the four options as a whole. Entries for tables that are
-#' not in the database are dropped.
+#' **Done** closes the app (offering to apply unapplied changes first) and
+#' prints the `options()` call for the session's settings in the console.
+#' Closing the browser window also closes the app.
 #'
-#' Requires the shiny package.
+#' Run the app from the console of the R session you want to configure. Run
+#' as a background job, it sets the options of the background process
+#' instead, and your session is unchanged. Requires the shiny package.
 #'
 #' @param launch If `TRUE` (the default in an interactive session), run the
 #'   app. If `FALSE`, return it without running it.
-#' @return The app, a `shiny.appobj`, invisibly when `launch` is `TRUE`.
+#' @return When `launch` is `TRUE`, the `options()` call for the session's
+#'   settings as a string, invisibly (`NULL` if the app is closed another
+#'   way). Otherwise the app, a `shiny.appobj`.
 #' @seealso [get_col_filters()], [option_version()], [codeminer_status()].
 #' @examples
 #' \dontrun{
@@ -49,15 +58,23 @@ codeminer_config_app <- function(launch = interactive()) {
       class = "codeminer_config_app_empty"
     )
   }
+  assets <- system.file("app", package = "codeminer")
+  if (nzchar(assets)) {
+    shiny::addResourcePath("codeminer-app", assets)
+  }
   app <- shiny::shinyApp(
-    ui = config_app_ui(tables),
-    server = config_app_server(tables)
+    ui = config_app_ui(tables, logo = nzchar(assets)),
+    server = config_app_server(tables, standalone = TRUE)
   )
   if (!launch) {
     return(app)
   }
-  shiny::runApp(app)
-  invisible(app)
+  command <- shiny::runApp(app)
+  if (is.character(command)) {
+    cli::cli_inform(c("i" = "The options for this session's settings:"))
+    cat(command, "\n", sep = "")
+  }
+  invisible(command)
 }
 
 # --- Tables ---------------------------------------------------------------------
@@ -303,19 +320,65 @@ config_apply <- function(draft) {
   invisible()
 }
 
-#' `codeminer_status()` as plain text
+#' An `options()` call that restores the session's versions and filters
+#'
+#' Every table is pinned to the version it uses now, and every option is
+#' written, `NULL` when unset, so the call gives the same results in any
+#' session and after newer versions are added.
 #' @keywords internal
 #' @noRd
-config_status_text <- function() {
-  lines <- character()
-  withCallingHandlers(
-    codeminer_status(),
-    message = function(m) {
-      lines <<- c(lines, conditionMessage(m))
-      invokeRestart("muffleMessage")
-    }
+config_session_command <- function(tables) {
+  versions <- c("lookup", "relationship", "mapping") |>
+    rlang::set_names() |>
+    purrr::map(\(type) {
+      of_type <- purrr::keep(tables, \(table) table$type == type)
+      pinned <- purrr::map_chr(of_type, \(table) {
+        resolve_table_version(table$type, table$key)
+      })
+      pinned <- rlang::set_names(pinned, purrr::map_chr(of_type, "key"))
+      pinned[!is.na(pinned)]
+    })
+  col_filters <- option_col_filters()
+  args <- c(
+    purrr::imap_chr(versions, \(pinned, type) {
+      value <- if (length(pinned) > 0) r_literal(pinned, 2) else "NULL"
+      paste0("  ", version_option_name(type), " = ", value)
+    }),
+    paste0(
+      "  codeminer.col_filters = ",
+      if (is.null(col_filters)) "NULL" else r_literal(col_filters, 2)
+    )
   )
-  cli::ansi_strip(paste(lines, collapse = ""))
+  paste0("options(\n", paste(unname(args), collapse = ",\n"), "\n)")
+}
+
+#' What differs between a draft record and the session's, column by column
+#'
+#' @return A list named by the draft version's columns, each with `changed`
+#'   (the column's filter differs) and `values` (the values ticked in one and
+#'   not the other, when both filter the column).
+#' @keywords internal
+#' @noRd
+config_column_changes <- function(table, draft, session) {
+  column_value <- function(entry, col) {
+    if (is_col_filters_off(entry) || is.null(entry[[col]])) NA else entry[[col]]
+  }
+  draft_entry <- config_entry(table, draft)
+  session_entry <- config_entry(table, session)
+  columns <- as.character(names(config_table_spec(table, draft$version)))
+  purrr::map(rlang::set_names(columns), \(col) {
+    x <- column_value(draft_entry, col)
+    y <- column_value(session_entry, col)
+    values <- if (!is_col_filters_off(x) && !is_col_filters_off(y)) {
+      union(setdiff(x, y), setdiff(y, x))
+    } else {
+      character()
+    }
+    list(
+      changed = !same_filter_entry(list(x = x), list(x = y)),
+      values = values
+    )
+  })
 }
 
 #' Run code, showing its warnings and errors as notifications
@@ -355,97 +418,164 @@ config_type_labels <- c(
   mapping = "Mapping tables"
 )
 
+# The CodeMiner orange, for the switches and the change markers
+config_app_css <- "
+.cm-header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  padding: 10px 0; }
+.cm-header img { height: 44px; }
+.cm-header h3 { margin: 0; }
+.cm-header .cm-db { color: #777; font-size: 12px; }
+.cm-header .cm-actions { margin-left: auto; display: flex; gap: 6px;
+  flex-wrap: wrap; }
+.btn-primary, .btn-primary:hover, .btn-primary:focus {
+  background-color: #f15a24; border-color: #d94e1c; }
+.cm-commands h5 { margin: 4px 0; font-weight: 600; }
+.cm-commands pre { max-height: 15em; overflow: auto; font-size: 12px; }
+.cm-commands details { margin-bottom: 8px; font-size: 12px; }
+.cm-commands summary { display: list-item; cursor: pointer; }
+.cm-changed { color: #f15a24; font-weight: 600; }
+.nav-pills > li.active > a, .nav-pills > li.active > a:hover,
+.nav-pills > li.active > a:focus { background-color: #f15a24; }
+.nav-pills > li.active .cm-changed { color: #fff; }
+a { color: #c2410c; }
+.cm-column { margin: 0 0 12px 1em; }
+.cm-switch .checkbox label { padding-left: 0; display: inline-flex;
+  align-items: center; gap: 8px; font-weight: 600; }
+.cm-switch .checkbox input[type=checkbox] { position: relative; margin: 0;
+  -webkit-appearance: none; appearance: none; width: 34px; height: 18px;
+  border-radius: 9px; background: #ccc; cursor: pointer;
+  transition: background 0.15s; flex: none; }
+.cm-switch .checkbox input[type=checkbox]::before { content: ''; position: absolute;
+  top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%;
+  background: #fff; transition: left 0.15s; }
+.cm-switch .checkbox input[type=checkbox]:checked { background: #f15a24; }
+.cm-switch .checkbox input[type=checkbox]:checked::before { left: 18px; }
+"
+
 #' @keywords internal
 #' @noRd
-config_app_ui <- function(tables) {
-  by_type <- function(tables, f) {
-    names(config_type_labels) |>
-      purrr::map(\(type) {
-        of_type <- purrr::keep(tables, \(table) table$type == type)
-        if (length(of_type) == 0) {
-          return(NULL)
-        }
-        shiny::tagList(
-          shiny::h3(config_type_labels[[type]]),
-          purrr::map(of_type, f)
-        )
-      })
-  }
-  reset_buttons <- function(prefix) {
-    shiny::div(
-      shiny::actionButton(paste0(prefix, "_reset_session"), "Reset to session"),
-      shiny::actionButton(
-        paste0(prefix, "_reset_defaults"),
-        "Reset to database defaults"
-      ),
-      style = "margin-bottom: 1em;"
-    )
-  }
-  changed <- function(table, tab) {
-    shiny::span(
-      shiny::textOutput(paste0(table$id, "_changed_", tab), inline = TRUE),
-      style = "color: #b35900; font-weight: normal;"
-    )
-  }
-  filterable <- purrr::keep(tables, \(table) length(table$columns) > 0)
-
-  shiny::navbarPage(
-    title = "codeminer configuration",
-    header = shiny::fluidRow(
-      shiny::column(8, shiny::verbatimTextOutput("status")),
-      shiny::column(
-        4,
-        shiny::actionButton("apply", "Apply to session", class = "btn-primary"),
-        shiny::helpText(
-          "Sets the options in this R session. To keep them, copy the",
-          "Commands tab into your recipe."
-        )
-      ),
-      style = "margin: 0 1em;"
-    ),
-    shiny::tabPanel(
-      "Versions",
-      reset_buttons("versions"),
-      by_type(tables, \(table) {
-        shiny::fluidRow(
-          shiny::column(
-            4,
-            shiny::strong(table$key),
-            " ",
-            changed(table, "versions")
+config_app_ui <- function(tables, logo = FALSE) {
+  type_tabs <- names(config_type_labels) |>
+    purrr::map(\(type) {
+      of_type <- purrr::keep(tables, \(table) table$type == type)
+      if (length(of_type) == 0) {
+        return(NULL)
+      }
+      table_tabs <- purrr::map(unname(of_type), \(table) {
+        shiny::tabPanel(
+          title = shiny::span(
+            table$key,
+            shiny::textOutput(paste0(table$id, "_changed"), inline = TRUE)
           ),
-          shiny::column(4, shiny::uiOutput(paste0(table$id, "_version_ui"))),
-          shiny::column(
-            4,
-            shiny::helpText(paste0("\"latest\" is ", table$latest, "."))
-          )
+          value = table$id,
+          config_table_panel(table)
         )
       })
-    ),
-    shiny::tabPanel(
-      "Filters",
-      reset_buttons("filters"),
-      by_type(filterable, \(table) {
-        shiny::wellPanel(
-          shiny::h4(table$key, " ", changed(table, "filters")),
-          shiny::uiOutput(paste0(table$id, "_filters_ui"))
+      shiny::tabPanel(
+        title = shiny::span(
+          config_type_labels[[type]],
+          shiny::textOutput(paste0(type, "_changed"), inline = TRUE)
+        ),
+        value = type,
+        do.call(
+          shiny::navlistPanel,
+          c(table_tabs, list(widths = c(3, 9), well = FALSE))
         )
-      })
+      )
+    }) |>
+    purrr::compact()
+
+  db_path <- .codeminer_env$db_path
+  shiny::fluidPage(
+    title = "codeminer configuration",
+    shiny::tags$head(shiny::tags$style(shiny::HTML(config_app_css))),
+    shiny::div(
+      class = "cm-header",
+      if (logo) shiny::tags$img(src = "codeminer-app/codeminer-icon.svg"),
+      shiny::div(
+        shiny::h3("codeminer configuration"),
+        if (!is.null(db_path)) shiny::div(class = "cm-db", db_path)
+      ),
+      shiny::div(
+        class = "cm-actions",
+        shiny::actionButton("reset_session", "Reset all to session"),
+        shiny::actionButton("reset_defaults", "Reset all to defaults"),
+        shiny::actionButton("apply", "Apply to session", class = "btn-primary"),
+        shiny::actionButton("done", "Done")
+      )
     ),
-    shiny::tabPanel(
-      "Commands",
-      shiny::h4("For a recipe"),
-      shiny::verbatimTextOutput("options_command"),
-      shiny::h4("For one query"),
-      shiny::verbatimTextOutput("col_filters_command")
-    )
+    shiny::fluidRow(
+      class = "cm-commands",
+      shiny::column(
+        6,
+        shiny::h5("Draft: what Apply sets, for a recipe"),
+        shiny::verbatimTextOutput("options_command"),
+        shiny::tags$details(
+          shiny::tags$summary("As a col_filters argument for one query"),
+          shiny::verbatimTextOutput("col_filters_command")
+        )
+      ),
+      shiny::column(
+        6,
+        shiny::h5("Current session: restores it exactly, versions pinned"),
+        shiny::verbatimTextOutput("session_command")
+      )
+    ),
+    do.call(shiny::tabsetPanel, c(type_tabs, list(id = "type")))
   )
 }
 
-#' The filter controls for one table
+#' The static part of one table's tab
 #' @keywords internal
 #' @noRd
-config_filters_ui <- function(table, record) {
+config_table_panel <- function(table) {
+  shiny::tagList(
+    shiny::h4(table$key),
+    shiny::fluidRow(
+      shiny::column(5, shiny::uiOutput(paste0(table$id, "_version_ui"))),
+      shiny::column(
+        7,
+        shiny::helpText(
+          paste0("\"latest\" is ", table$latest, "."),
+          shiny::br(),
+          shiny::actionButton(
+            paste0(table$id, "_reset_session"),
+            "Reset to session",
+            class = "btn-xs"
+          ),
+          shiny::actionButton(
+            paste0(table$id, "_reset_defaults"),
+            "Reset to defaults",
+            class = "btn-xs"
+          )
+        )
+      )
+    ),
+    shiny::uiOutput(paste0(table$id, "_filters_ui"))
+  )
+}
+
+#' A "Don't filter" switch: a checkbox styled as a toggle
+#' @keywords internal
+#' @noRd
+config_switch <- function(id, label, value) {
+  shiny::div(class = "cm-switch", shiny::checkboxInput(id, label, value))
+}
+
+#' A " (changed)" marker, or nothing
+#' @keywords internal
+#' @noRd
+config_changed_marker <- function(changed) {
+  if (changed) shiny::span(class = "cm-changed", " (changed)")
+}
+
+#' The filter controls for one table
+#'
+#' @param session_record The table's record in the session, for marking what
+#'   the draft changes.
+#' @keywords internal
+#' @noRd
+config_filters_ui <- function(table, record, session_record = record) {
   version <- config_resolve_version(table, record$version)
   spec <- config_table_spec(table, record$version)
   if (length(spec) == 0) {
@@ -453,67 +583,89 @@ config_filters_ui <- function(table, record) {
       paste0("Version ", version, " registers no column filters.")
     ))
   }
+  changes <- config_column_changes(table, record, session_record)
   columns <- if (!record$off) {
     purrr::imap(spec, \(col_spec, col) {
       col_id <- table$col_ids[[col]]
-      values <- col_spec$values
-      if (!is.null(col_spec$value_labels)) {
-        labels <- unname(col_spec$value_labels[values])
-        names(values) <- ifelse(
-          is.na(labels),
-          values,
-          paste0(values, " (", labels, ")")
+      col_off <- isTRUE(record$col_off[[col]])
+      label <- shiny::span(
+        shiny::strong(col),
+        config_changed_marker(changes[[col]]$changed)
+      )
+      values <- if (!col_off) {
+        value_labels <- col_spec$value_labels
+        shiny::checkboxGroupInput(
+          paste0(col_id, "_values"),
+          label = NULL,
+          choiceNames = purrr::map(col_spec$values, \(value) {
+            text <- value
+            if (!is.null(value_labels) && !is.na(value_labels[value])) {
+              text <- paste0(value, " (", value_labels[[value]], ")")
+            }
+            if (value %in% changes[[col]]$values) {
+              shiny::span(class = "cm-changed", text)
+            } else {
+              text
+            }
+          }),
+          choiceValues = col_spec$values,
+          selected = record$cols[[col]]
         )
       }
       shiny::div(
-        if (!isTRUE(record$col_off[[col]])) {
-          shiny::checkboxGroupInput(
-            paste0(col_id, "_values"),
-            label = col,
-            choices = values,
-            selected = record$cols[[col]]
-          )
-        } else {
-          shiny::strong(col)
-        },
+        class = "cm-column",
+        label,
         if (!is.null(col_spec$description)) {
           shiny::helpText(col_spec$description)
         },
-        shiny::checkboxInput(
+        config_switch(
           paste0(col_id, "_off"),
           "Don't filter this column",
-          value = isTRUE(record$col_off[[col]])
+          value = col_off
         ),
-        style = "margin-left: 1em;"
+        values
       )
     })
   }
   shiny::tagList(
-    shiny::helpText(paste0("Version ", version, ".")),
-    shiny::checkboxInput(
+    shiny::helpText(paste0("Filters registered by version ", version, ".")),
+    config_switch(
       paste0(table$id, "_off"),
-      "Don't filter this table",
+      shiny::span(
+        "Don't filter this table",
+        config_changed_marker(!identical(record$off, session_record$off))
+      ),
       value = record$off
     ),
-    columns,
-    shiny::actionButton(
-      paste0(table$id, "_reset"),
-      "Reset this table to defaults",
-      class = "btn-sm"
-    )
+    shiny::helpText(
+      "Not filtering keeps every row, including rows whose value is",
+      "missing or not listed, so it is not the same as ticking every value."
+    ),
+    columns
   )
 }
 
 # --- Server ------------------------------------------------------------------------
 
+#' @param standalone Whether the server runs the app on its own: "Done" and
+#'   closing the browser window stop it. Off for tests.
+#' @param on_done Called with the session's `options()` call when "Done"
+#'   closes the app.
 #' @keywords internal
 #' @noRd
-config_app_server <- function(tables) {
+config_app_server <- function(
+  tables,
+  standalone = FALSE,
+  on_done = shiny::stopApp
+) {
   function(input, output, session) {
     initial <- config_session_records(tables)
     session_records <- shiny::reactiveVal(initial)
     draft <- do.call(shiny::reactiveValues, initial)
-    applied <- shiny::reactiveVal(0)
+
+    if (standalone) {
+      session$onSessionEnded(function() shiny::stopApp())
+    }
 
     # Replace one table's record, reporting ticks a version change dropped
     set_version <- function(table, version) {
@@ -534,30 +686,42 @@ config_app_server <- function(tables) {
       }
     }
     update_record <- function(table, f) {
-      record <- draft[[table$id]]
-      draft[[table$id]] <- f(record)
+      draft[[table$id]] <- f(draft[[table$id]])
     }
+    table_changed <- purrr::map(tables, \(table) {
+      shiny::reactive({
+        !config_same_record(
+          table,
+          draft[[table$id]],
+          session_records()[[table$id]]
+        )
+      })
+    })
 
     purrr::walk(tables, \(table) {
       id <- table$id
 
       output[[paste0(id, "_version_ui")]] <- shiny::renderUI({
+        record <- draft[[id]]
+        session_record <- session_records()[[id]]
         shiny::selectInput(
           paste0(id, "_version"),
-          label = NULL,
+          label = shiny::span(
+            "Version",
+            config_changed_marker(
+              !identical(record$version, session_record$version)
+            )
+          ),
           choices = c("latest", table$versions),
-          selected = draft[[id]]$version
+          selected = record$version
         )
       })
       output[[paste0(id, "_filters_ui")]] <- shiny::renderUI({
-        config_filters_ui(table, draft[[id]])
+        config_filters_ui(table, draft[[id]], session_records()[[id]])
       })
-      changed <- shiny::reactive({
-        same <- config_same_record(table, draft[[id]], session_records()[[id]])
-        if (same) "" else "(changed)"
+      output[[paste0(id, "_changed")]] <- shiny::renderText({
+        if (table_changed[[id]]()) " (changed)" else ""
       })
-      output[[paste0(id, "_changed_versions")]] <- shiny::renderText(changed())
-      output[[paste0(id, "_changed_filters")]] <- shiny::renderText(changed())
 
       shiny::observeEvent(
         input[[paste0(id, "_version")]],
@@ -573,8 +737,13 @@ config_app_server <- function(tables) {
         ignoreInit = TRUE
       )
       shiny::observeEvent(
-        input[[paste0(id, "_reset")]],
-        draft[[id]] <- config_record(table, draft[[id]]$version),
+        input[[paste0(id, "_reset_session")]],
+        draft[[id]] <- session_records()[[id]],
+        ignoreInit = TRUE
+      )
+      shiny::observeEvent(
+        input[[paste0(id, "_reset_defaults")]],
+        draft[[id]] <- config_record(table, "latest"),
         ignoreInit = TRUE
       )
       purrr::iwalk(table$col_ids, \(col_id, col) {
@@ -604,28 +773,23 @@ config_app_server <- function(tables) {
       })
     })
 
-    # Tab resets change the draft only
-    shiny::observeEvent(input$versions_reset_session, {
-      purrr::walk(tables, \(table) {
-        set_version(table, session_records()[[table$id]]$version)
+    purrr::walk(names(config_type_labels), \(type) {
+      of_type <- purrr::keep(tables, \(table) table$type == type)
+      output[[paste0(type, "_changed")]] <- shiny::renderText({
+        n <- sum(purrr::map_lgl(of_type, \(table) table_changed[[table$id]]()))
+        if (n > 0) paste0(" (", n, " changed)") else ""
       })
     })
-    shiny::observeEvent(input$versions_reset_defaults, {
-      purrr::walk(tables, \(table) set_version(table, "latest"))
-    })
-    shiny::observeEvent(input$filters_reset_session, {
+
+    # Resets change the draft only
+    shiny::observeEvent(input$reset_session, {
       purrr::walk(tables, \(table) {
-        session_record <- session_records()[[table$id]]
-        draft[[table$id]] <- config_switch_version(
-          table,
-          session_record,
-          draft[[table$id]]$version
-        )$record
+        draft[[table$id]] <- session_records()[[table$id]]
       })
     })
-    shiny::observeEvent(input$filters_reset_defaults, {
+    shiny::observeEvent(input$reset_defaults, {
       purrr::walk(tables, \(table) {
-        draft[[table$id]] <- config_record(table, draft[[table$id]]$version)
+        draft[[table$id]] <- config_record(table, "latest")
       })
     })
 
@@ -646,8 +810,12 @@ config_app_server <- function(tables) {
         command
       }
     })
+    output$session_command <- shiny::renderText({
+      session_records()
+      config_session_command(tables)
+    })
 
-    shiny::observeEvent(input$apply, {
+    apply_draft <- function() {
       done <- config_notify({
         config_apply(draft_config())
         TRUE
@@ -657,14 +825,43 @@ config_app_server <- function(tables) {
         if (!is.null(records)) {
           session_records(records)
         }
-        applied(applied() + 1)
         shiny::showNotification("Applied to this session.", type = "message")
       }
-    })
+      isTRUE(done)
+    }
+    session_options_command <- function() {
+      session_draft <- config_draft(tables, session_records())
+      config_options_command(session_draft$col_filters, session_draft$versions)
+    }
+    finish <- function() {
+      shiny::removeModal()
+      on_done(session_options_command())
+    }
 
-    output$status <- shiny::renderText({
-      applied()
-      config_status_text()
+    shiny::observeEvent(input$apply, apply_draft())
+    shiny::observeEvent(input$done, {
+      if (!any(purrr::map_lgl(table_changed, \(changed) changed()))) {
+        return(finish())
+      }
+      shiny::showModal(shiny::modalDialog(
+        title = "Unapplied changes",
+        "Some tables differ from the session. Apply them before closing?",
+        footer = shiny::tagList(
+          shiny::modalButton("Cancel"),
+          shiny::actionButton("done_discard", "Close without applying"),
+          shiny::actionButton(
+            "done_apply",
+            "Apply and close",
+            class = "btn-primary"
+          )
+        )
+      ))
+    })
+    shiny::observeEvent(input$done_discard, finish())
+    shiny::observeEvent(input$done_apply, {
+      if (apply_draft()) {
+        finish()
+      }
     })
   }
 }

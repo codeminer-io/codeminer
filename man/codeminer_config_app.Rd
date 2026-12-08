@@ -11,39 +11,48 @@ codeminer_config_app(launch = interactive())
 app. If \code{FALSE}, return it without running it.}
 }
 \value{
-The app, a \code{shiny.appobj}, invisibly when \code{launch} is \code{TRUE}.
+When \code{launch} is \code{TRUE}, the \code{options()} call for the session's
+settings as a string, invisibly (\code{NULL} if the app is closed another
+way). Otherwise the app, a \code{shiny.appobj}.
 }
 \description{
-Opens a small Shiny app for the connected database. It shows what the
-session's options are set to, lets you choose a version for each table and
-the column filters for each table, and writes the R code that sets them.
+Opens a small Shiny app for the connected database, to choose a version
+and the column filters for each lookup, relationship and mapping table and
+write the R code that sets them.
 }
 \details{
-The app has three tabs:
+The commands sit at the top and follow every change:
 \itemize{
-\item \strong{Versions}: a version for each lookup, relationship and mapping table,
-from those registered in the database. \code{"latest"} leaves the table on
-its latest version, shown alongside.
-\item \strong{Filters}: the registered filter values for each table, at the version
-chosen on the Versions tab. "Don't filter this table" and "Don't filter
-this column" write \code{NA}, which also keeps rows whose value is missing or
-not registered, so it is not the same as ticking every value.
-\item \strong{Commands}: the \code{options()} call that sets your choices, to paste into
-a recipe, and the same filters as a \code{col_filters} argument for one query.
+\item \strong{Draft}: the \code{options()} call that sets your choices, to paste into a
+recipe, and the same filters as a \code{col_filters} argument for one query.
 Only settings that differ from the defaults are written.
+\item \strong{Current session}: an \code{options()} call that restores the session as
+it is, with every table pinned to the version it uses now, so it gives
+the same results after newer versions are added to the database.
 }
+
+Below them is a tab for each table type and, within it, a tab for each
+table, with its version and its registered filter values. \code{"latest"}
+leaves a table on its latest version, shown alongside. The \strong{Don't filter}
+switches write \code{NA}, which keeps every row, including rows whose value is
+missing or not registered, so it is not the same as ticking every value.
 
 Changes are a draft until you press \strong{Apply to session}, which sets the
 \code{codeminer.lookup_version}, \code{codeminer.relationship_version},
 \code{codeminer.map_version} and \code{codeminer.col_filters} options in this R
-session. Tables whose draft differs from the session are marked
-"(changed)". Each tab can be reset to the session's settings or to the
-database defaults, and each table to its defaults.
+session. Anything that differs from the session is marked: a table, its
+version, a column and each value. You can reset everything, or one table,
+to the session's settings or to the database defaults. Applying replaces
+the four options as a whole, so entries for tables that are not in the
+database are dropped.
 
-Applying replaces the four options as a whole. Entries for tables that are
-not in the database are dropped.
+\strong{Done} closes the app (offering to apply unapplied changes first) and
+prints the \code{options()} call for the session's settings in the console.
+Closing the browser window also closes the app.
 
-Requires the shiny package.
+Run the app from the console of the R session you want to configure. Run
+as a background job, it sets the options of the background process
+instead, and your session is unchanged. Requires the shiny package.
 }
 \examples{
 \dontrun{

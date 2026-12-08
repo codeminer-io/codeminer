@@ -23,8 +23,10 @@ test_that("r_literal writes values that parse back to the same value", {
 test_that("r_literal quotes only names that are not syntactic", {
   expect_identical(
     r_literal(c(ICD10 = "v1", "SNOMED CT" = "v2", "if" = "v3")),
-    "c(ICD10 = \"v1\", \"SNOMED CT\" = \"v2\", \"if\" = \"v3\")"
+    "c(\n  ICD10 = \"v1\",\n  \"SNOMED CT\" = \"v2\",\n  \"if\" = \"v3\"\n)"
   )
+  expect_identical(r_literal(c(ICD10 = "v1")), "c(ICD10 = \"v1\")")
+  expect_identical(r_literal(c("a", "b")), "c(\"a\", \"b\")")
 })
 
 # --- diff_col_filters ---------------------------------------------------------------

@@ -360,11 +360,13 @@ options(
 ```
 
 To choose versions and filters by pointing and clicking, run
-`codeminer_config_app()` (it needs the shiny package). It lists what the
-database registers, shows what the session is set to, and writes the
-`options()` call for your choices, ready to paste into the setup block. Only
-settings that differ from the defaults are written, and "Don't filter" writes
-`NA`.
+`codeminer_config_app()` from the console of the session you want to
+configure (it needs the shiny package). It lists what the database registers
+for each table, marks what you change, and writes the `options()` call for
+your choices as you go, ready to paste into the setup block. Only settings
+that differ from the defaults are written, and "Don't filter" writes `NA`. It
+also shows a longer call that restores the session exactly, with every table
+pinned to the version it uses now.
 
 For a project that shares settings between scripts, keep them in a JSON file
 and read it in the setup block. Filter objects round-trip through
