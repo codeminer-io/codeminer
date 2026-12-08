@@ -13,7 +13,7 @@ knitr::opts_chunk$set(
 )
 ```
 
-# codeminer
+# codeminer <a href="https://codeminer-io.github.io/codeminer/"><img src="man/figures/logo.png" align="right" height="139" alt="codeminer website" /></a>
 
 <!-- badges: start -->
 
