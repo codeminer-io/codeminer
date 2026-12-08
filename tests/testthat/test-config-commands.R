@@ -75,10 +75,31 @@ test_that("config_options_command writes only what is set", {
   expect_identical(versions, list(lookup = c("SNOMED CT" = "v1")))
 
   col_filters <- list(lookup = list("ICD-10" = NA))
-  expect_snapshot({
-    cat(config_options_command(col_filters, versions))
-    cat(col_filters_command(col_filters))
-  })
+  expect_identical(
+    config_options_command(col_filters, versions),
+    paste(
+      "options(",
+      "  codeminer.lookup_version = c(\"SNOMED CT\" = \"v1\"),",
+      "  codeminer.col_filters = list(",
+      "    lookup = list(",
+      "      \"ICD-10\" = NA",
+      "    )",
+      "  )",
+      ")",
+      sep = "\n"
+    )
+  )
+  expect_identical(
+    col_filters_command(col_filters),
+    paste(
+      "col_filters = list(",
+      "  lookup = list(",
+      "    \"ICD-10\" = NA",
+      "  )",
+      ")",
+      sep = "\n"
+    )
+  )
 })
 
 test_that("generated commands set valid options", {
