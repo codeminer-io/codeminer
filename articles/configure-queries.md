@@ -132,7 +132,7 @@ option_version("lookup", "Read v3")
 #> [1] "latest"
 codeminer_status()
 #> ℹ Workbench active
-#>   Database: /tmp/RtmpHtgjxn/file12a45223e4708.duckdb
+#>   Database: /tmp/RtmpNjQ6vB/file129233f8e8264.duckdb
 #> ℹ Option `codeminer.lookup_version`:
 #>   "ICD-10" = "UKB v4"
 
