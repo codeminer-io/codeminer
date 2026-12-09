@@ -2,6 +2,33 @@
 
 ## codeminer 0.2.0
 
+- [`read_snomed_ct_uk_monolith()`](https://codeminer-io.github.io/codeminer/reference/read_snomed_ct_uk_monolith.md)
+  and the other zip readers
+  ([`read_icd10_trud()`](https://codeminer-io.github.io/codeminer/reference/read_icd10_trud.md),
+  [`read_opcs4_trud()`](https://codeminer-io.github.io/codeminer/reference/read_opcs4_trud.md),
+  [`read_read2_trud()`](https://codeminer-io.github.io/codeminer/reference/read_read2_trud.md),
+  [`read_read3_trud()`](https://codeminer-io.github.io/codeminer/reference/read_read3_trud.md),
+  [`read_nhs_data_migration()`](https://codeminer-io.github.io/codeminer/reference/read_nhs_data_migration.md)
+  and
+  [`read_nhsbsa_bnf_snomed()`](https://codeminer-io.github.io/codeminer/reference/read_nhsbsa_bnf_snomed.md))
+  now extract each zip into a fresh temporary folder and remove it when
+  done. Reading a second release in the same session no longer fails
+  with “Multiple directories found in extracted zip”, and the extracted
+  files no longer stay on disk until the session ends.
+
+- [`read_snomed_ct_uk_monolith()`](https://codeminer-io.github.io/codeminer/reference/read_snomed_ct_uk_monolith.md)
+  and
+  [`add_snomed_ct_uk_monolith()`](https://codeminer-io.github.io/codeminer/reference/add_snomed_ct_uk_monolith.md)
+  now default to `tables = NULL`. Early UK Monolith releases (for
+  example 32.11.0) ship map snapshot files with headers only; with the
+  default, the ICD-10 and OPCS-4 mapping tables are then skipped with a
+  warning naming the release, instead of failing. Asking for a mapping
+  table by name for such a release is an error that suggests
+  `tables = c("sct_lookup", "sct_relationship")`. Map files that have
+  rows, but none for the ICD-10 refset, still fail as before, and an
+  explicit `.opcs4_refset_id` with no rows now fails in the same way
+  rather than storing an empty mapping table.
+
 - New
   [`get_database_description()`](https://codeminer-io.github.io/codeminer/reference/get_database_description.md)
   returns the database’s build record (`built_at`, `schema_version`,

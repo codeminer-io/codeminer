@@ -8,7 +8,7 @@ the **SNOMED CT UK Monolith Edition** release files.
 ``` r
 read_snomed_ct_uk_monolith(
   path,
-  tables = c("sct_lookup", "sct_relationship", "sct_icd10", "sct_opcs4"),
+  tables = NULL,
   version = NULL,
   source = "https://isd.digital.nhs.uk/trud/",
   .icd10_refset_id = "999002271000000101",
@@ -40,7 +40,10 @@ read_snomed_ct_uk_monolith(
 
   - Mapping tables: `"sct_icd10"`, `"sct_opcs4"`
 
-  By default, all tables are read.
+  The default, `NULL`, reads all tables. Early releases (for example
+  32.11.0, March 2022) ship map snapshot files with headers but no rows;
+  with the default, the mapping tables are then skipped with a warning.
+  Naming a mapping table explicitly for such a release is an error.
 
 - version:
 
@@ -73,7 +76,8 @@ read_snomed_ct_uk_monolith(
 
 ## Value
 
-A named list with elements corresponding to requested tables, each
+A named list with elements corresponding to requested tables (less any
+mapping tables skipped because the release has no map rows), each
 containing tables and metadata:
 
 - `sct_lookup`: Lookup table with SNOMED CT concepts and descriptions.

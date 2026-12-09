@@ -19,7 +19,7 @@ their associated metadata.
 ``` r
 add_snomed_ct_uk_monolith(
   path = get_snomed_ct_uk_monolith(),
-  tables = c("sct_lookup", "sct_relationship", "sct_icd10", "sct_opcs4"),
+  tables = NULL,
   version = NULL,
   source = "https://isd.digital.nhs.uk/trud/",
   .icd10_refset_id = "999002271000000101",
@@ -53,7 +53,11 @@ add_snomed_ct_uk_monolith(
 
   - Mapping tables: `"sct_icd10"`, `"sct_opcs4"`
 
-  By default, adds all tables.
+  The default, `NULL`, adds all tables. For an early release whose map
+  snapshot files have no rows, the mapping tables are then skipped with
+  a warning (see
+  [`read_snomed_ct_uk_monolith()`](https://codeminer-io.github.io/codeminer/reference/read_snomed_ct_uk_monolith.md)),
+  and only the lookup and relationship tables are added.
 
 - version:
 
