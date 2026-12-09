@@ -1,0 +1,22 @@
+{
+  "format": "codeminer_settings",
+  "format_version": 1,
+  "settings": {
+    "lookup_version": {
+      "Not a code type": "v1",
+      "ICD-10": "not a version"
+    },
+    "col_filters": {
+      "lookup": {
+        "ICD-10": {
+          "not_a_column": [
+            "x"
+          ]
+        }
+      },
+      "relationship": {
+        "Not a code type": null
+      }
+    }
+  }
+}

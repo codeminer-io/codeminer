@@ -1,0 +1,15 @@
+{
+  "format": "codeminer_settings",
+  "format_version": 1,
+  "settings": {
+    "col_filters": {
+      "lookup": {
+        "SNOMED CT": {
+          "moduleId_concept": [
+            "999000011000001104"
+          ]
+        }
+      }
+    }
+  }
+}

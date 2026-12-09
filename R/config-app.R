@@ -15,6 +15,11 @@
 #'   filter written out, so it does not depend on the defaults a database
 #'   registers. Tables whose session settings differ from the database
 #'   defaults are listed above it and marked with a dot.
+#' * **Settings file**: the draft as a settings file (see
+#'   [write_codeminer_settings()]), which **Save draft** downloads. **Load**
+#'   reads a settings file into the draft, so nothing changes until you
+#'   apply it; with **Load pinned versions** on, it loads the versions and
+#'   filters every table used when the file was written.
 #'
 #' Below them is a tab for each table type and, within it, a tab for each
 #' table, with its version and its registered filter values. `"latest"`
@@ -73,14 +78,19 @@ codeminer_config_app <- function(
   if (is.null(metadata)) {
     get_db_con()
     tables <- config_app_tables(.codeminer_env$metadata, local = TRUE)
+    # Settings files name the database file, never its full path
+    file_source <- source %||% basename(.codeminer_env$db_path)
     if (is.null(source)) {
       source <- .codeminer_env$db_path
     }
+    database <- db_build_description(.codeminer_env$con)
   } else {
     tables <- config_app_tables(
       check_config_app_metadata(metadata),
       local = FALSE
     )
+    file_source <- source
+    database <- NULL
   }
   if (length(tables) == 0) {
     codeminer_abort(
@@ -94,7 +104,12 @@ codeminer_config_app <- function(
   }
   app <- shiny::shinyApp(
     ui = config_app_ui(tables, source = source, logo = nzchar(assets)),
-    server = config_app_server(tables, standalone = TRUE)
+    server = config_app_server(
+      tables,
+      standalone = TRUE,
+      source = file_source,
+      database = database
+    )
   )
   if (!launch) {
     return(app)
@@ -337,16 +352,30 @@ config_switch_version <- function(table, record, version) {
 #' @keywords internal
 #' @noRd
 config_session_records <- function(tables) {
-  option <- option_col_filters()
+  config_records_for(
+    tables,
+    \(table) option_version(table$type, table$key),
+    option_col_filters()
+  )
+}
+
+#' Each table's record from a version for each table and filters
+#'
+#' @param version_of A function giving a table's version, or `"latest"`.
+#' @param col_filters `NULL` (defaults), `NA` (nothing filtered), or a
+#'   validated type-layered filter list.
+#' @keywords internal
+#' @noRd
+config_records_for <- function(tables, version_of, col_filters) {
   purrr::map(tables, \(table) {
-    version <- option_version(table$type, table$key)
+    version <- version_of(table)
     if (!version %in% c("latest", table$versions)) {
       version <- "latest"
     }
-    entry <- if (is_col_filters_off(option)) {
+    entry <- if (is_col_filters_off(col_filters)) {
       NA
     } else {
-      config_option_entry(option, table)
+      config_option_entry(col_filters, table)
     }
     if (!is.null(entry) && !is_col_filters_off(entry)) {
       # A column the entry leaves out is unfiltered
@@ -580,6 +609,13 @@ config_app_css <- "
 .cm-copy { margin-left: 8px; padding: 0 6px; font-size: 11px; font-weight: normal; }
 .cm-note { font-size: 12px; color: #555; margin: 2px 0 6px; }
 .cm-dot { color: #888; }
+.cm-file { display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  margin: 4px 0 6px; }
+.cm-file .form-group { margin-bottom: 0; }
+.cm-file .shiny-input-container { width: auto !important; }
+.cm-file .progress { display: none; }
+.cm-file .btn, .cm-file .form-control { height: 24px; padding: 1px 8px;
+  font-size: 12px; line-height: 20px; }
 .cm-changed { color: #f15a24; font-weight: 600; }
 .nav-pills > li.active > a, .nav-pills > li.active > a:hover,
 .nav-pills > li.active > a:focus { background-color: #f15a24; }
@@ -751,7 +787,7 @@ config_app_ui <- function(tables, source = NULL, logo = FALSE) {
     shiny::fluidRow(
       class = "cm-commands",
       shiny::column(
-        6,
+        4,
         command_box("Draft: what Apply sets, for a recipe", "options_command"),
         shiny::div(
           style = "margin-left: 1em;",
@@ -763,11 +799,30 @@ config_app_ui <- function(tables, source = NULL, logo = FALSE) {
         )
       ),
       shiny::column(
-        6,
+        4,
         command_box(
           "Current session: restores it exactly",
           "session_command",
           shiny::div(class = "cm-note", shiny::textOutput("session_note"))
+        )
+      ),
+      shiny::column(
+        4,
+        command_box(
+          "Settings file: the draft as JSON",
+          "settings_json",
+          shiny::div(
+            class = "cm-file",
+            shiny::downloadButton("save", "Save draft"),
+            shiny::fileInput(
+              "load",
+              label = NULL,
+              accept = c(".json", "application/json"),
+              buttonLabel = "Load\u2026",
+              placeholder = "a settings file"
+            )
+          ),
+          config_switch("load_pinned", "Load pinned versions", value = FALSE)
         )
       )
     ),
@@ -908,12 +963,16 @@ config_filters_ui <- function(table, record, session_record = record) {
 #'   closing the browser window stop it. Off for tests.
 #' @param on_done Called with the session's `options()` call when "Done"
 #'   closes the app.
+#' @param source,database The provenance saved settings files record, as in
+#'   [write_codeminer_settings()].
 #' @keywords internal
 #' @noRd
 config_app_server <- function(
   tables,
   standalone = FALSE,
-  on_done = shiny::stopApp
+  on_done = shiny::stopApp,
+  source = NULL,
+  database = NULL
 ) {
   function(input, output, session) {
     initial <- config_session_records(tables)
@@ -1096,6 +1155,49 @@ config_app_server <- function(
         command
       }
     })
+    draft_settings_json <- shiny::reactive({
+      settings_json(
+        settings_from_draft(draft_config()),
+        settings_resolved(tables, shiny::reactiveValuesToList(draft)),
+        provenance = settings_provenance(source, database)
+      )
+    })
+    output$settings_json <- shiny::renderText(draft_settings_json())
+    output$save <- shiny::downloadHandler(
+      filename = function() "codeminer-settings.json",
+      content = function(file) write_settings_text(draft_settings_json(), file)
+    )
+    shiny::observeEvent(input$load, {
+      file <- input$load
+      loaded <- config_notify(read_codeminer_settings(file$datapath))
+      if (is.null(loaded)) {
+        return()
+      }
+      pinned <- isTRUE(input$load_pinned)
+      if (pinned && is.null(loaded$resolved)) {
+        shiny::showNotification(
+          paste(file$name, "records no resolved settings to load pinned."),
+          type = "error",
+          duration = NULL
+        )
+        return()
+      }
+      layer <- if (pinned) loaded$resolved else loaded$settings
+      config_notify(settings_check_tables(layer, tables))
+      records <- config_settings_records(tables, layer)
+      purrr::walk(tables, \(table) {
+        draft[[table$id]] <- records[[table$id]]
+      })
+      shiny::showNotification(
+        paste0(
+          "Loaded ",
+          file$name,
+          " into the draft. Apply it to use it in this session."
+        ),
+        type = "message"
+      )
+    })
+
     output$session_command <- shiny::renderText({
       config_session_command(tables, session_records())
     })

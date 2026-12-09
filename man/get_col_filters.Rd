@@ -80,6 +80,7 @@ Other Workbench management:
 \code{\link[=codeminer_connect]{codeminer_connect()}},
 \code{\link[=codeminer_disconnect]{codeminer_disconnect()}},
 \code{\link[=codeminer_refresh_cache]{codeminer_refresh_cache()}},
+\code{\link{codeminer_settings_file}},
 \code{\link[=codeminer_status]{codeminer_status()}},
 \code{\link[=option_version]{option_version()}},
 \code{\link[=with_col_filters]{with_col_filters()}}

@@ -38,6 +38,11 @@ it is, with every table pinned to the version it uses now and every
 filter written out, so it does not depend on the defaults a database
 registers. Tables whose session settings differ from the database
 defaults are listed above it and marked with a dot.
+\item \strong{Settings file}: the draft as a settings file (see
+\code{\link[=write_codeminer_settings]{write_codeminer_settings()}}), which \strong{Save draft} downloads. \strong{Load}
+reads a settings file into the draft, so nothing changes until you
+apply it; with \strong{Load pinned versions} on, it loads the versions and
+filters every table used when the file was written.
 }
 
 Below them is a tab for each table type and, within it, a tab for each
@@ -86,6 +91,7 @@ Other Workbench management:
 \code{\link[=codeminer_connect]{codeminer_connect()}},
 \code{\link[=codeminer_disconnect]{codeminer_disconnect()}},
 \code{\link[=codeminer_refresh_cache]{codeminer_refresh_cache()}},
+\code{\link{codeminer_settings_file}},
 \code{\link[=codeminer_status]{codeminer_status()}},
 \code{\link[=get_col_filters]{get_col_filters()}},
 \code{\link[=option_version]{option_version()}},

@@ -368,11 +368,19 @@ that differ from the defaults are written, and "Don't filter" writes `NA`. It
 also shows a longer call that restores the session exactly, with every table
 pinned to the version it uses now.
 
-For a project that shares settings between scripts, keep them in a JSON file
-and read it in the setup block. Filter objects round-trip through
-`jsonlite::toJSON()` and `jsonlite::fromJSON()` (see `vignette("col_filters")`,
-"The round-trip guarantee"), and `vignette("codeminer")` shows the same
-pattern for versions.
+For a project that shares settings between scripts, or with a colleague, save
+them to a settings file and use it in the setup block instead:
+
+```r
+library(codeminer)
+use_codeminer_settings("settings.json")
+```
+
+`write_codeminer_settings("settings.json")` writes the session's settings, and
+the app's *Save draft* and *Load* buttons save and load the same files. A file
+also records the version every table used when it was written, so
+`use_codeminer_settings("settings.json", pinned = TRUE)` reruns a recipe
+exactly. See `vignette("settings-files")`.
 
 ```{r cleanup, include = FALSE}
 options(

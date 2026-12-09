@@ -1,0 +1,58 @@
+{
+  "format": "codeminer_settings",
+  "format_version": 1,
+  "description": "SNOMED CT on one release, with inactive relationships kept",
+  "settings": {
+    "col_filters": {
+      "relationship": {
+        "SNOMED CT": null
+      }
+    },
+    "lookup_version": {
+      "SNOMED CT": "uk_sct2mo_43.1.0"
+    },
+    "relationship_version": {
+      "SNOMED CT": "uk_sct2mo_43.1.0"
+    }
+  },
+  "resolved": {
+    "col_filters": {
+      "lookup": {
+        "SNOMED CT": {
+          "active_concept": [
+            "1"
+          ],
+          "active_description": [
+            "1"
+          ],
+          "moduleId_concept": [
+            "999000011000001104",
+            "900000000000207008"
+          ]
+        }
+      },
+      "relationship": {
+        "SNOMED CT": null
+      }
+    },
+    "lookup_version": {
+      "ICD-10": "UKB v4",
+      "SNOMED CT": "uk_sct2mo_43.1.0"
+    },
+    "map_version": {
+      "Read v3 > ICD-10": "UKB v4"
+    },
+    "relationship_version": {
+      "SNOMED CT": "uk_sct2mo_43.1.0"
+    }
+  },
+  "provenance": {
+    "codeminer_version": "0.2.0",
+    "database": {
+      "built_at": "2026-12-01T09:00:00Z",
+      "schema_version": "5"
+    },
+    "source": "codeminer.duckdb",
+    "written_at": "2026-12-08T11:00:00Z"
+  }
+}

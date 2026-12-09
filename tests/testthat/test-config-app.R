@@ -405,3 +405,61 @@ test_that("the header shows the mark and the page has a favicon", {
     )
   ))))
 })
+
+test_that("the settings file box shows the draft, and Save writes it", {
+  local_multi_version_lookup()
+  tables <- config_app_tables()
+  id <- mv_table(tables)$id
+
+  shiny::testServer(config_app_server(tables, source = "test.duckdb"), {
+    session$flushReact()
+    set_input(session, paste0(id, "_version"), "v1")
+    set_input(session, paste0(id, "_c1_values"), character())
+    text <- output$settings_json
+    settings <- parse_settings_json(text)
+    expect_identical(settings$settings$lookup_version, c(mv = "v1"))
+    expect_identical(
+      settings$settings$col_filters,
+      list(lookup = list(mv = list(module = character())))
+    )
+    expect_identical(settings$resolved$lookup_version, c(mv = "v1"))
+    expect_identical(settings$provenance$source, "test.duckdb")
+
+    saved <- read_codeminer_settings(output$save)
+    expect_identical(saved$settings, settings$settings)
+    # Nothing is applied by showing or saving the draft
+    expect_null(getOption("codeminer.lookup_version"))
+  })
+})
+
+test_that("Load reads a file into the draft without applying it", {
+  local_multi_version_lookup()
+  tables <- config_app_tables()
+  table <- mv_table(tables)
+  id <- table$id
+  path <- withr::local_tempfile(fileext = ".json")
+  writeLines(
+    '{"format": "codeminer_settings", "format_version": 1,
+      "settings": {"col_filters": {"lookup": {"mv": null}}},
+      "resolved": {"lookup_version": {"mv": "v1"},
+                   "col_filters": {"lookup": {"mv": {"module": ["m1"]}}}}}',
+    path
+  )
+  upload <- data.frame(name = "settings.json", datapath = path)
+
+  shiny::testServer(config_app_server(tables), {
+    session$flushReact()
+    session$setInputs(load = upload)
+    expect_true(draft[[id]]$off)
+    expect_identical(output[[paste0(id, "_changed")]], " (changed)")
+    expect_null(getOption("codeminer.col_filters"))
+
+    session$setInputs(load_pinned = TRUE)
+    session$setInputs(load = upload)
+    expect_identical(draft[[id]]$version, "v1")
+    expect_identical(config_entry(table, draft[[id]]), list(module = "m1"))
+
+    session$setInputs(apply = 1)
+    expect_identical(getOption("codeminer.lookup_version"), c(mv = "v1"))
+  })
+})

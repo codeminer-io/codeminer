@@ -283,12 +283,18 @@ escape_cli <- function(x) {
 #'
 #' @param x A type-layered list or `codeminer_col_filters` object.
 #' @param call The calling environment for error messages.
+#' @param check Whether to warn about entries that do not match the registered
+#'   tables. Off where the caller checks them itself, as settings files do.
 #' @return The normalised type-layered list: mapping keys canonicalised,
 #'   `NA`/`NULL` table entries normalised to `NA`, values coerced to
 #'   character, `NA` column entries dropped.
 #' @keywords internal
 #' @noRd
-validate_col_filters_value <- function(x, call = rlang::caller_env()) {
+validate_col_filters_value <- function(
+  x,
+  call = rlang::caller_env(),
+  check = TRUE
+) {
   if (!is.list(x)) {
     codeminer_abort(
       paste0(
@@ -353,7 +359,9 @@ validate_col_filters_value <- function(x, call = rlang::caller_env()) {
     x[[type]] <- validate_col_filter_layer(layer, type, call = call)
   }
 
-  check_col_filters_registered(x)
+  if (check) {
+    check_col_filters_registered(x)
+  }
   x
 }
 

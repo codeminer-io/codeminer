@@ -1,0 +1,16 @@
+{
+  "format": "codeminer_settings",
+  "format_version": 1,
+  "settings": {
+    "col_filters": {
+      "lookup": {
+        "SNOMED CT": {
+          "active_concept": [
+            "1"
+          ],
+          "moduleId_concept": null
+        }
+      }
+    }
+  }
+}

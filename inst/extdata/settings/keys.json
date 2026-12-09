@@ -1,0 +1,23 @@
+{
+  "format": "codeminer_settings",
+  "format_version": 1,
+  "settings": {
+    "lookup_version": {
+      "Read v2 drugs": "UKB v4",
+      "DM+D": "UKB v4"
+    },
+    "map_version": {
+      "ICD-10>Read v3": "UKB v4",
+      "Read v2  >  ICD-10": "UKB v4"
+    },
+    "col_filters": {
+      "mapping": {
+        "ICD-10 >Read v3": {
+          "mapping_status": [
+            "E"
+          ]
+        }
+      }
+    }
+  }
+}

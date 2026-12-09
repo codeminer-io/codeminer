@@ -1,0 +1,452 @@
+fixture <- function(name) {
+  system.file("extdata", "settings", name, package = "codeminer")
+}
+
+settings_of <- function(name) {
+  read_codeminer_settings(fixture(name))$settings
+}
+
+clear_settings_options <- function(.envir = parent.frame()) {
+  withr::local_options(
+    codeminer.lookup_version = NULL,
+    codeminer.relationship_version = NULL,
+    codeminer.map_version = NULL,
+    codeminer.col_filters = NULL,
+    .local_envir = .envir
+  )
+}
+
+# --- Reading the fixtures -------------------------------------------------------------
+
+test_that("null becomes NA at the whole, table and column levels", {
+  expect_identical(settings_of("null-whole.json")$col_filters, NA)
+  expect_identical(
+    settings_of("null-table.json")$col_filters,
+    list(relationship = list("SNOMED CT" = NA))
+  )
+  # A column left unfiltered is left out of the table's replacement set
+  expect_identical(
+    settings_of("null-column.json")$col_filters,
+    list(lookup = list("SNOMED CT" = list(active_concept = "1")))
+  )
+})
+
+test_that("absent and null mean different things", {
+  expect_identical(settings_of("absent.json"), list())
+  expect_null(settings_of("absent.json")$col_filters)
+  expect_identical(settings_of("null-whole.json")$col_filters, NA)
+  # An absent table entry keeps its defaults; a null one is unfiltered
+  absent <- settings_of("absent-table.json")$col_filters
+  expect_identical(absent$relationship, rlang::set_names(list(), character()))
+  expect_null(absent$relationship[["SNOMED CT"]])
+})
+
+test_that("one value and an array of one are the same", {
+  entry <- settings_of("one-value.json")$col_filters$lookup[["SNOMED CT"]]
+  expect_identical(entry, list(active_concept = "1", active_description = "1"))
+})
+
+test_that("an empty array keeps no rows, and is not null", {
+  entry <- settings_of("empty-array.json")$col_filters$lookup[["SNOMED CT"]]
+  expect_identical(entry, list(active_concept = character()))
+})
+
+test_that("identifiers are strings, and large numbers are refused", {
+  entry <- settings_of("large-identifier.json")$col_filters$lookup[[
+    "SNOMED CT"
+  ]]
+  expect_identical(entry$moduleId_concept, "999000011000001104")
+  expect_error(
+    read_codeminer_settings(fixture("number-large.json")),
+    class = "codeminer_settings_invalid"
+  )
+  expect_warning(
+    small <- read_codeminer_settings(fixture("number-small.json")),
+    class = "codeminer_settings_number"
+  )
+  expect_identical(
+    small$settings$col_filters$lookup[["SNOMED CT"]]$active_concept,
+    "1"
+  )
+})
+
+test_that("keys with spaces and symbols are kept, and mapping keys normalised", {
+  settings <- settings_of("keys.json")
+  expect_identical(
+    settings$lookup_version,
+    c("Read v2 drugs" = "UKB v4", "DM+D" = "UKB v4")
+  )
+  expect_identical(
+    settings$map_version,
+    c("ICD-10 > Read v3" = "UKB v4", "Read v2 > ICD-10" = "UKB v4")
+  )
+  expect_named(settings$col_filters$mapping, "ICD-10 > Read v3")
+  expect_identical(settings_of("every-key.json")$lookup_version, "UKB v4")
+})
+
+test_that("unknown fields warn and a newer format is refused", {
+  expect_warning(
+    expect_warning(
+      read_codeminer_settings(fixture("unknown-field.json")),
+      "future_field",
+      class = "codeminer_settings_unknown_field"
+    ),
+    "future_setting",
+    class = "codeminer_settings_unknown_field"
+  )
+  expect_error(
+    read_codeminer_settings(fixture("format-version-2.json")),
+    "version 2",
+    class = "codeminer_settings_too_new"
+  )
+})
+
+test_that("a byte-order mark is tolerated", {
+  expect_identical(settings_of("bom.json")$col_filters, NA)
+})
+
+test_that("files that are not settings files are refused", {
+  expect_error(
+    read_codeminer_settings(fixture("not-settings.json")),
+    class = "codeminer_settings_invalid"
+  )
+  bad <- withr::local_tempfile(fileext = ".json")
+  writeLines("{ not json", bad)
+  expect_error(
+    read_codeminer_settings(bad),
+    class = "codeminer_settings_invalid"
+  )
+  expect_error(
+    read_codeminer_settings(withr::local_tempfile()),
+    class = "codeminer_settings_invalid"
+  )
+  writeLines(
+    '{"format": "codeminer_settings", "format_version": 1,
+      "settings": {"lookup_version": null}}',
+    bad
+  )
+  expect_error(
+    read_codeminer_settings(bad),
+    class = "codeminer_settings_invalid"
+  )
+  writeLines(
+    '{"format": "codeminer_settings", "format_version": 1,
+      "settings": {"col_filters": {"lookup": {"ICD-10": ["x"]}}}}',
+    bad
+  )
+  expect_error(
+    read_codeminer_settings(bad),
+    class = "codeminer_settings_invalid"
+  )
+})
+
+test_that("the example file reads both layers and prints", {
+  settings <- read_codeminer_settings(fixture("example.json"))
+  expect_s3_class(settings, "codeminer_settings")
+  expect_identical(
+    settings$resolved$col_filters$lookup[["SNOMED CT"]]$moduleId_concept,
+    c("999000011000001104", "900000000000207008")
+  )
+  expect_identical(settings$provenance$source, "codeminer.duckdb")
+  expect_output(print(settings), "SNOMED CT on one release")
+})
+
+test_that("the fixtures follow the JSON Schema", {
+  skip_if_not_installed("jsonvalidate")
+  schema <- fixture("codeminer-settings.schema.json")
+  validator <- jsonvalidate::json_validator(schema, engine = "ajv")
+  valid <- c(
+    "null-whole.json",
+    "null-table.json",
+    "null-column.json",
+    "absent.json",
+    "absent-table.json",
+    "one-value.json",
+    "empty-array.json",
+    "large-identifier.json",
+    "keys.json",
+    "every-key.json",
+    "unregistered.json",
+    "example.json"
+  )
+  purrr::walk(valid, \(name) {
+    expect_true(validator(read_settings_text(fixture(name))), label = name)
+  })
+  invalid <- c(
+    "number-large.json",
+    "format-version-2.json",
+    "not-settings.json"
+  )
+  purrr::walk(invalid, \(name) {
+    expect_false(validator(read_settings_text(fixture(name))), label = name)
+  })
+})
+
+# --- Writing --------------------------------------------------------------------------
+
+test_that("writing then using a file gives the same options", {
+  local_multi_version_lookup()
+  clear_settings_options()
+  withr::local_options(
+    codeminer.lookup_version = c(mv = "v1"),
+    codeminer.col_filters = list(
+      lookup = list(mv = list(module = character())),
+      mapping = list("A > B" = NA)
+    )
+  )
+  before <- settings_from_options()
+  path <- withr::local_tempfile(fileext = ".json")
+  suppressWarnings(write_codeminer_settings(path))
+
+  withr::local_options(
+    codeminer.lookup_version = NULL,
+    codeminer.col_filters = NULL
+  )
+  suppressWarnings(use_codeminer_settings(path))
+  expect_identical(settings_from_options(), before)
+  expect_identical(getOption("codeminer.lookup_version"), c(mv = "v1"))
+  expect_identical(
+    getOption("codeminer.col_filters")$lookup$mv$module,
+    character()
+  )
+})
+
+test_that("NA at every level round-trips", {
+  local_multi_version_lookup()
+  clear_settings_options()
+  path <- withr::local_tempfile(fileext = ".json")
+
+  withr::local_options(codeminer.col_filters = NA)
+  write_codeminer_settings(path)
+  expect_identical(read_codeminer_settings(path)$settings$col_filters, NA)
+
+  withr::local_options(codeminer.col_filters = list(lookup = list(mv = NA)))
+  write_codeminer_settings(path, overwrite = TRUE)
+  expect_identical(
+    read_codeminer_settings(path)$settings$col_filters,
+    list(lookup = list(mv = NA))
+  )
+})
+
+test_that("a session on the defaults writes empty settings", {
+  local_multi_version_lookup()
+  clear_settings_options()
+  path <- withr::local_tempfile(fileext = ".json")
+  write_codeminer_settings(path)
+  settings <- read_codeminer_settings(path)
+  expect_identical(settings$settings, list())
+  expect_identical(settings$resolved$lookup_version, c(mv = "v2"))
+  expect_identical(
+    settings$resolved$col_filters,
+    list(lookup = list(mv = list(module = c("m1", "m3"))))
+  )
+  expect_match(read_settings_text(path), '"settings": \\{\\}')
+})
+
+test_that("files are sorted, end in a newline and hold no paths", {
+  local_multi_version_lookup()
+  clear_settings_options()
+  withr::local_options(
+    codeminer.col_filters = list(lookup = list(mv = list(module = "m2")))
+  )
+  path <- withr::local_tempfile(fileext = ".json")
+  write_codeminer_settings(path, description = "Notes")
+  text <- read_settings_text(path)
+  expect_match(text, "\n$")
+  expect_false(grepl(dirname(.codeminer_env$db_path), text, fixed = TRUE))
+  expect_match(text, basename(.codeminer_env$db_path), fixed = TRUE)
+  expect_match(text, '"module": \\["m2"\\]')
+  doc <- jsonlite::parse_json(text)
+  expect_identical(
+    names(doc),
+    c(
+      "format",
+      "format_version",
+      "description",
+      "settings",
+      "resolved",
+      "provenance"
+    )
+  )
+  expect_identical(
+    names(doc$provenance),
+    sort(names(doc$provenance), method = "radix")
+  )
+  expect_identical(doc$provenance$database$schema_version, "5")
+})
+
+test_that("writing refuses to replace a file unless asked", {
+  local_multi_version_lookup()
+  clear_settings_options()
+  path <- withr::local_tempfile(fileext = ".json")
+  writeLines("{}", path)
+  expect_error(
+    write_codeminer_settings(path),
+    class = "codeminer_settings_exists"
+  )
+  expect_no_error(write_codeminer_settings(path, overwrite = TRUE))
+})
+
+test_that("metadata from another source can be used", {
+  local_multi_version_lookup()
+  clear_settings_options()
+  metadata <- get_codeminer_metadata()
+  path <- withr::local_tempfile(fileext = ".json")
+  write_codeminer_settings(
+    path,
+    metadata = metadata,
+    source = "https://example.org",
+    database = list(built_at = "then")
+  )
+  settings <- read_codeminer_settings(path)
+  expect_identical(settings$provenance$source, "https://example.org")
+  expect_identical(settings$resolved$lookup_version, c(mv = "v2"))
+  expect_message(
+    use_codeminer_settings(
+      settings,
+      metadata = metadata,
+      database = list(built_at = "now")
+    ),
+    "built at"
+  )
+})
+
+# --- Using ----------------------------------------------------------------------------
+
+test_that("using a file replaces all four options and returns the old ones", {
+  local_multi_version_lookup()
+  clear_settings_options()
+  withr::local_options(
+    codeminer.lookup_version = c(mv = "v1"),
+    codeminer.map_version = "UKB v4",
+    codeminer.col_filters = NA
+  )
+  old <- use_codeminer_settings(fixture("absent.json"))
+  expect_null(getOption("codeminer.lookup_version"))
+  expect_null(getOption("codeminer.map_version"))
+  expect_null(getOption("codeminer.col_filters"))
+  expect_identical(old$codeminer.lookup_version, c(mv = "v1"))
+  options(old)
+  expect_identical(getOption("codeminer.col_filters"), NA)
+})
+
+test_that("a file that fails to read leaves the session alone", {
+  local_multi_version_lookup()
+  clear_settings_options()
+  withr::local_options(codeminer.lookup_version = c(mv = "v1"))
+  expect_error(use_codeminer_settings(fixture("not-settings.json")))
+  expect_identical(getOption("codeminer.lookup_version"), c(mv = "v1"))
+})
+
+test_that("unregistered entries warn when the file is used, not at the query", {
+  local_multi_version_lookup()
+  clear_settings_options()
+  path <- withr::local_tempfile(fileext = ".json")
+  writeLines(
+    '{"format": "codeminer_settings", "format_version": 1, "settings": {
+      "lookup_version": {"mv": "v9", "nope": "v1"},
+      "col_filters": {"lookup": {"mv": {"module": ["m1", "m9"]}}}}}',
+    path
+  )
+  expect_warning(
+    use_codeminer_settings(path),
+    class = "codeminer_settings_unmatched"
+  )
+  warning <- tryCatch(
+    use_codeminer_settings(path),
+    codeminer_settings_unmatched = function(w) conditionMessage(w)
+  )
+  expect_match(warning, "has no version \"v9\"")
+  expect_match(warning, "no lookup table for \"nope\"")
+  expect_match(warning, "m9")
+  # The option readers do not warn again
+  expect_no_warning(option_versions("lookup"))
+  expect_no_warning(option_col_filters())
+})
+
+test_that("filter values are checked against the version the file selects", {
+  local_multi_version_lookup()
+  clear_settings_options()
+  path <- withr::local_tempfile(fileext = ".json")
+  # m3 is registered in v2 only
+  writeLines(
+    '{"format": "codeminer_settings", "format_version": 1, "settings": {
+      "lookup_version": {"mv": "v1"},
+      "col_filters": {"lookup": {"mv": {"module": ["m3"]}}}}}',
+    path
+  )
+  expect_warning(use_codeminer_settings(path), "m3")
+  writeLines(
+    '{"format": "codeminer_settings", "format_version": 1, "settings": {
+      "col_filters": {"lookup": {"mv": {"module": ["m3"]}}}}}',
+    path
+  )
+  expect_no_warning(use_codeminer_settings(path))
+})
+
+test_that("pinned applies what every table resolved to", {
+  local_multi_version_lookup()
+  clear_settings_options()
+  path <- withr::local_tempfile(fileext = ".json")
+  write_codeminer_settings(path)
+
+  use_codeminer_settings(path, pinned = TRUE)
+  expect_identical(getOption("codeminer.lookup_version"), c(mv = "v2"))
+  expect_identical(
+    getOption("codeminer.col_filters"),
+    list(lookup = list(mv = list(module = c("m1", "m3"))))
+  )
+  expect_identical(
+    unclass(get_col_filters("active")),
+    unclass(get_col_filters("defaults")),
+    ignore_attr = TRUE
+  )
+})
+
+test_that("a file without a resolved layer cannot be pinned", {
+  expect_error(
+    use_codeminer_settings(fixture("absent.json"), pinned = TRUE),
+    class = "codeminer_settings_invalid"
+  )
+})
+
+test_that("tables that now resolve differently are reported", {
+  local_multi_version_lookup()
+  clear_settings_options()
+  path <- withr::local_tempfile(fileext = ".json")
+  # Written while "latest" meant v1
+  withr::local_options(codeminer.lookup_version = c(mv = "v1"))
+  write_codeminer_settings(path)
+  doc <- jsonlite::parse_json(read_settings_text(path))
+  doc$settings <- rlang::set_names(list(), character())
+  write_settings_text(
+    jsonlite::toJSON(doc, auto_unbox = TRUE, null = "null", pretty = TRUE),
+    path
+  )
+
+  expect_message(
+    use_codeminer_settings(path),
+    "\"v1\" then, \"v2\" now"
+  )
+  expect_no_message(use_codeminer_settings(path, pinned = TRUE))
+  expect_identical(getOption("codeminer.lookup_version"), c(mv = "v1"))
+})
+
+test_that("without a database, only the format is checked", {
+  withr::local_envvar(CODEMINER_DB_PATH = "")
+  if (
+    exists("con", envir = .codeminer_env) && DBI::dbIsValid(.codeminer_env$con)
+  ) {
+    codeminer_disconnect()
+  }
+  clear_settings_options()
+  local_mocked_bindings(get_db_con = function(...) stop("no database"))
+  expect_message(
+    use_codeminer_settings(fixture("null-table.json")),
+    "not checked"
+  )
+  expect_identical(
+    getOption("codeminer.col_filters"),
+    list(relationship = list("SNOMED CT" = NA))
+  )
+})
