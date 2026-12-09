@@ -63,7 +63,12 @@ sets them.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">codeminer_config_app</span><span class="op">(</span>metadata <span class="op">=</span> <span class="cn">NULL</span>, source <span class="op">=</span> <span class="cn">NULL</span>, launch <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/interactive.html" class="external-link">interactive</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">codeminer_config_app</span><span class="op">(</span></span>
+<span>  metadata <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  source <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  database <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  launch <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/interactive.html" class="external-link">interactive</a></span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -78,6 +83,12 @@ table metadata from another source (see below).</p></dd>
 <dt id="arg-source">source<a class="anchor" aria-label="anchor" href="#arg-source"></a></dt>
 <dd><p>A short description of where <code>metadata</code> comes from, shown in
 the header. Defaults to the database path.</p></dd>
+
+
+<dt id="arg-database">database<a class="anchor" aria-label="anchor" href="#arg-database"></a></dt>
+<dd><p><code>NULL</code> (the default) to describe the connected database in
+the provenance of saved settings files, or a named list from another
+source (see below).</p></dd>
 
 
 <dt id="arg-launch">launch<a class="anchor" aria-label="anchor" href="#arg-launch"></a></dt>
@@ -136,8 +147,10 @@ that reads the same metadata from elsewhere, such as a server, can pass it
 as <code>metadata</code>: a list with any of <code>lookup</code>, <code>relationship</code> and <code>mapping</code>,
 each a data frame shaped like the corresponding element of
 <code><a href="get_codeminer_metadata.html">get_codeminer_metadata()</a></code>, including its <code>col_filters</code> column. <code>source</code>
-is shown in the header in place of the database path. The app then sets
-the same options, so it suits any front end that reads them.</p>
+is shown in the header in place of the database path, and <code>database</code>
+describes the database build in the provenance of settings files saved
+from the app (see <code><a href="get_database_description.html">get_database_description()</a></code>). The app then sets the
+same options, so it suits any front end that reads them.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

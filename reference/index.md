@@ -194,6 +194,8 @@ clinical coding systems.
   : Update relationship table metadata
 - [`get_codeminer_metadata()`](https://codeminer-io.github.io/codeminer/reference/get_codeminer_metadata.md)
   : Get codeminer metadata
+- [`get_database_description()`](https://codeminer-io.github.io/codeminer/reference/get_database_description.md)
+  : Describe the database build
 
 ## Dummy data
 

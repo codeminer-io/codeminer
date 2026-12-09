@@ -140,7 +140,9 @@ these functions take the table metadata from another source as
 [`get_codeminer_metadata()`](https://codeminer-io.github.io/codeminer/reference/get_codeminer_metadata.md)
 returns), with `source`, a short label for where it comes from, and
 `database`, a named list describing the database build (`built_at`,
-`schema_version`, `built_with_codeminer_version`, `built_with_sha`).
+`schema_version`, `built_with_codeminer_version`, `built_with_sha`), as
+[`get_database_description()`](https://codeminer-io.github.io/codeminer/reference/get_database_description.md)
+returns.
 
 ## See also
 

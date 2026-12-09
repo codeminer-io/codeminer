@@ -7,7 +7,12 @@ sets them.
 ## Usage
 
 ``` r
-codeminer_config_app(metadata = NULL, source = NULL, launch = interactive())
+codeminer_config_app(
+  metadata = NULL,
+  source = NULL,
+  database = NULL,
+  launch = interactive()
+)
 ```
 
 ## Arguments
@@ -21,6 +26,12 @@ codeminer_config_app(metadata = NULL, source = NULL, launch = interactive())
 
   A short description of where `metadata` comes from, shown in the
   header. Defaults to the database path.
+
+- database:
+
+  `NULL` (the default) to describe the connected database in the
+  provenance of saved settings files, or a named list from another
+  source (see below).
 
 - launch:
 
@@ -91,8 +102,11 @@ pass it as `metadata`: a list with any of `lookup`, `relationship` and
 `mapping`, each a data frame shaped like the corresponding element of
 [`get_codeminer_metadata()`](https://codeminer-io.github.io/codeminer/reference/get_codeminer_metadata.md),
 including its `col_filters` column. `source` is shown in the header in
-place of the database path. The app then sets the same options, so it
-suits any front end that reads them.
+place of the database path, and `database` describes the database build
+in the provenance of settings files saved from the app (see
+[`get_database_description()`](https://codeminer-io.github.io/codeminer/reference/get_database_description.md)).
+The app then sets the same options, so it suits any front end that reads
+them.
 
 ## See also
 
