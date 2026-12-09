@@ -1,5 +1,12 @@
 # codeminer 0.2.0
 
+* New `get_database_description()` returns the database's build record
+  (`built_at`, `schema_version`, `built_with_codeminer_version` and
+  `built_with_sha`), the fields settings files record in their provenance.
+  `codeminer_config_app()` gains a `database` argument, like
+  `write_codeminer_settings()`, so front ends that supply their own
+  `metadata` can record the build in files saved from the app too.
+
 * The folder layout with per-table `.duckdb` files is now called
   `duckdb_folder` (it was `codeminer_folder`), to match `duckdb_file`,
   `parquet_folder` and `build_database(format = "duckdb")`. A folder database

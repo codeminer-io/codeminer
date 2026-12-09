@@ -119,7 +119,8 @@ By default the tables are those of the connected database. Like
 another source as \code{metadata} (the shape \code{\link[=get_codeminer_metadata]{get_codeminer_metadata()}}
 returns), with \code{source}, a short label for where it comes from, and
 \code{database}, a named list describing the database build (\code{built_at},
-\code{schema_version}, \code{built_with_codeminer_version}, \code{built_with_sha}).
+\code{schema_version}, \code{built_with_codeminer_version}, \code{built_with_sha}), as
+\code{\link[=get_database_description]{get_database_description()}} returns.
 }
 
 \examples{
