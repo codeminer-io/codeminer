@@ -1,8 +1,8 @@
 ---
-title: "Reviewing a codelist"
+title: "Exploring hierarchies"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{Reviewing a codelist}
+  %\VignetteIndexEntry{Exploring hierarchies}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
@@ -20,11 +20,32 @@ library(codeminer)
 create_dummy_database()
 ```
 
+Most code systems are hierarchies: a code has broader codes above it and
+narrower ones below. codeminer reads them from the database's relationship
+tables.
+
+# Above and below a code
+
+`CHILDREN()` returns a code and every code below it, and `PARENTS()` a code
+and every code above it:
+
+```{r children}
+CHILDREN("E10", type = "ICD-10")
+PARENTS("E101", type = "ICD-10")
+```
+
+`N_CHILDREN()` and `N_PARENTS()` stop after `depth` steps, for example only
+the codes directly below:
+
+```{r n-children}
+N_CHILDREN("E10", depth = 1, type = "ICD-10")
+```
+
+# A draft codelist as a tree
+
 A common way to draft a codelist is to pick a few parent codes, for example
 for diabetes mellitus, and then check what lies beneath them: which codes they
 cover, and whether any should be listed, or left out, explicitly.
-
-# The codes beneath a draft
 
 `get_relationship_tree()` returns the draft codes and everything below them,
 as a list of `nodes` and `edges`:

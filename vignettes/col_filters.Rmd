@@ -22,7 +22,8 @@ create_dummy_database()
 
 > **Who this is for:** anyone who needs the exact rules for how filters
 > combine, or who adds tables with their own filters. For common tasks, start
-> with `vignette("configure-queries")`.
+> with `vignette("configure-queries")`, or choose filters in
+> `codeminer_config_app()`.
 
 Some tables contain rows that should usually be excluded — inactive SNOMED CT
 concepts, unassured code mappings, retired descriptions. Column filters

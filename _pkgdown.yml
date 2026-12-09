@@ -7,7 +7,7 @@ articles:
     navbar: Using codeminer
     contents:
       - MAP
-      - review-codelist
+      - hierarchies
   - title: Building a database
     navbar: Building a database
     contents:

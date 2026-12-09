@@ -46,7 +46,7 @@ add_ukb_resource_592()
 Resource 592 is a snapshot, not a current release. For current releases of
 SNOMED CT, ICD-10, Read codes and OPCS-4, add them from NHS
 [TRUD](https://isd.digital.nhs.uk/trud), which needs a free account and API
-key. See `vignette("build-database")`.
+key: see [Building a database](build-database.html).
 
 This vignette uses a small dummy database, a cut-down version of one built from
 resource 592:
@@ -116,16 +116,24 @@ DESCRIPTION("diabetes", type = "ICD-10") %NOT%
   CHILDREN("E10", type = "ICD-10")
 ```
 
-# The defaults
+# Next steps
 
 Each query uses the latest version of each table, and the filters the table's
 author chose: for example only active SNOMED CT concepts, or only exact maps.
-These suit most work, and you can ignore versions and filters until you need
-them.
+These suit most work. When you need more:
 
-When you do:
+* **Mapping between code systems** (`vignette("MAP")`): maps are rarely exact.
+  How to review them, and decide which to keep.
+* **Exploring hierarchies** (`vignette("hierarchies")`): the codes above and
+  below a code, and a draft codelist as a tree.
+* **Building a database** (`vignette("build-database")`): a full database from
+  NHS TRUD, with current SNOMED CT, ICD-10, Read and OPCS-4 releases, and your
+  own tables.
+* **Choosing versions and filters**: use an older release, or include inactive
+  codes or other maps, choosing them in `codeminer_config_app()` or in code
+  (`vignette("configure-queries")`). Save them as a settings file to keep
+  results the same as new releases arrive, or to share them
+  (`vignette("settings-files")`).
 
-* to choose versions or filters, see `vignette("configure-queries")`, or try
-  `codeminer_config_app()`;
-* to keep results the same as new releases arrive, or to share your settings,
-  see `vignette("settings-files")`.
+`vignette("col_filters")` is the reference for exactly how filters combine,
+and `vignette("developer-guide")` describes how codeminer works inside.

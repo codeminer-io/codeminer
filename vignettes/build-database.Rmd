@@ -19,6 +19,40 @@ codeminer reads clinical codes from a local [DuckDB](https://duckdb.org/)
 database. You build it once, with the code systems you need, and rebuild it
 when new releases come out.
 
+# In short
+
+With an [NHS TRUD](https://isd.digital.nhs.uk/trud) account subscribed to items
+1799, 258, 119, 8, 19 and 9, put the database's path and your TRUD API key in
+a project `.Renviron` file:
+
+```
+CODEMINER_DB_PATH=/path/to/codeminer.duckdb
+TRUD_API_KEY=your-trud-api-key
+```
+
+Then restart R, and run:
+
+```r
+library(codeminer)
+
+build_database()
+
+# NHS TRUD
+add_snomed_ct_uk_monolith()
+add_icd10_trud()
+add_opcs4_trud()
+add_read2_trud()
+add_read3_trud()
+add_nhs_data_migration()
+
+# No account needed
+add_pseudobnf()
+add_nhsbsa_bnf_snomed()
+```
+
+Without a TRUD account, `build_database()` then `add_ukb_resource_592()` gives
+a working database in one step. The rest of this article explains each step.
+
 # Where the database lives
 
 Set `CODEMINER_DB_PATH` to the database's path, for example in a project
@@ -69,7 +103,7 @@ terminologies. It needs a free account:
 | OPCS-4 | 119 | `add_opcs4_trud()` |
 | Read v2 | 8 | `add_read2_trud()` |
 | Read v3 (CTV3) | 19 | `add_read3_trud()` |
-| Read v2 and Read v3 maps | 9 | `add_nhs_data_migration()` |
+| Maps between Read v2, Read v3 and SNOMED CT | 9 | `add_nhs_data_migration()` |
 
 ```r
 add_snomed_ct_uk_monolith()
