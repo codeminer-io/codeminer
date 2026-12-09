@@ -60,7 +60,7 @@ settings
 #>   col_filters:
 #>     mapping Read v3 > ICD-10: mapping_status: E
 #> Resolved: versions for 21 tables (applied with `pinned = TRUE`)
-#> Written 2026-12-09T13:18:44Z from file152bdbb23ad2.duckdb with codeminer 0.2.0
+#> Written 2026-12-09T13:26:44Z from file152f31119bf7.duckdb with codeminer 0.2.0
 ```
 
 [`use_codeminer_settings()`](https://codeminer-io.github.io/codeminer/reference/codeminer_settings_file.md)
@@ -152,7 +152,7 @@ writeLines('{"format": "codeminer_settings", "format_version": 1,
   "settings": {"col_filters": {"lookup": {"ICD-10": ["E"]}}}}', bad)
 use_codeminer_settings(bad)
 #> Error:
-#> ! /tmp/Rtmpr3zzh7/file152bd778a37f.json is not a valid codeminer
+#> ! /tmp/Rtmp8IYGnB/file152f3663aab34.json is not a valid codeminer
 #>   settings file.
 #> ✖ settings$col_filters$lookup$ICD-10 must be an object or `null`.
 ```
@@ -251,8 +251,11 @@ Any program can read and write settings files. This is format version 1.
   one. Numbers are refused, because identifiers such as SNOMED CT’s
   `999000011000001104` are larger than JSON numbers hold exactly in many
   programs (a whole number below 2^53 is read with a warning).
-- Files are UTF-8. A byte-order mark is ignored. Writers sort keys and
-  end the file with a newline, so files diff cleanly.
+- Files are UTF-8. A byte-order mark is ignored. Writers put the
+  top-level fields in the order `format`, `format_version`,
+  `description`, `settings`, `resolved`, `provenance`, sort the keys of
+  every object below them, and end the file with a newline, so files
+  diff cleanly.
 - Files never hold credentials or full paths.
 
 Absent, `null` and `[]` mean different things:

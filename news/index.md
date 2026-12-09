@@ -113,7 +113,8 @@
   used, as do columns the database now filters by default that the
   file’s filters would leave unfiltered; `strict = TRUE` makes these
   errors instead. JSON `null` means “don’t filter” (`NA`) and is never
-  dropped, and identifiers are always written as strings.
+  dropped, identifiers are always written as strings, and keys are
+  sorted at every depth, so files diff cleanly.
   [`codeminer_config_app()`](https://codeminer-io.github.io/codeminer/reference/codeminer_config_app.md)
   can save its draft as a file and load one, and shows the draft as
   JSON. Example files for each edge case and a JSON Schema are in

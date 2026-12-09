@@ -128,7 +128,7 @@ without changing the session:</p>
 <span><span class="co">#&gt;   col_filters:</span></span>
 <span><span class="co">#&gt;     mapping Read v3 &gt; ICD-10: mapping_status: E</span></span>
 <span><span class="co">#&gt; Resolved: versions for 21 tables (applied with `pinned = TRUE`)</span></span>
-<span><span class="co">#&gt; Written 2026-12-09T13:18:44Z from file152bdbb23ad2.duckdb with codeminer 0.2.0</span></span></code></pre></div>
+<span><span class="co">#&gt; Written 2026-12-09T13:26:44Z from file152f31119bf7.duckdb with codeminer 0.2.0</span></span></code></pre></div>
 <p><code><a href="../reference/codeminer_settings_file.html">use_codeminer_settings()</a></code> sets the options from a file.
 Put it in a recipe’s setup block:</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
@@ -212,7 +212,7 @@ the session keeps its settings:</p>
 <span><span class="st">  "settings": {"col_filters": {"lookup": {"ICD-10": ["E"]}}}}'</span>, <span class="va">bad</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/codeminer_settings_file.html">use_codeminer_settings</a></span><span class="op">(</span><span class="va">bad</span><span class="op">)</span></span>
 <span><span class="co">#&gt; <span style="color: #BBBB00; font-weight: bold;">Error</span><span style="font-weight: bold;">:</span></span></span>
-<span><span class="co">#&gt; <span style="color: #BBBB00;">!</span> <span style="color: #0000BB;">/tmp/Rtmpr3zzh7/file152bd778a37f.json</span> is not a valid codeminer</span></span>
+<span><span class="co">#&gt; <span style="color: #BBBB00;">!</span> <span style="color: #0000BB;">/tmp/Rtmp8IYGnB/file152f3663aab34.json</span> is not a valid codeminer</span></span>
 <span><span class="co">#&gt;   settings file.</span></span>
 <span><span class="co">#&gt; <span style="color: #BB0000;">✖</span> <span style="color: #00BB00;">settings$col_filters$lookup$ICD-10</span> must be an object or `null`.</span></span></code></pre></div>
 <p>Entries the database does not register (a code type, a version or a
@@ -305,8 +305,12 @@ of one. Numbers are refused, because identifiers such as SNOMED CT’s
 <code>999000011000001104</code> are larger than JSON numbers hold
 exactly in many programs (a whole number below 2^53 is read with a
 warning).</li>
-<li>Files are UTF-8. A byte-order mark is ignored. Writers sort keys and
-end the file with a newline, so files diff cleanly.</li>
+<li>Files are UTF-8. A byte-order mark is ignored. Writers put the
+top-level fields in the order <code>format</code>,
+<code>format_version</code>, <code>description</code>,
+<code>settings</code>, <code>resolved</code>, <code>provenance</code>,
+sort the keys of every object below them, and end the file with a
+newline, so files diff cleanly.</li>
 <li>Files never hold credentials or full paths.</li>
 </ul>
 <p>Absent, <code>null</code> and <code>[]</code> mean different
