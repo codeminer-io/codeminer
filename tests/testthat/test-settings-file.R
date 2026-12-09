@@ -479,9 +479,9 @@ test_that("columns the database now filters by default are reported", {
 
   expect_warning(
     use_codeminer_settings(path),
+    "\"mv\" \\(lookup\\): status, filtered by default to \"on\"",
     class = "codeminer_settings_new_filters"
   )
-  expect_snapshot(use_codeminer_settings(path), cnd_class = TRUE)
 
   # Pinned to v2, which has no status column
   expect_no_warning(use_codeminer_settings(path, pinned = TRUE))
@@ -513,10 +513,10 @@ test_that("strict refuses mismatches and sets nothing", {
       "settings": {"lookup_version": {"mv": "v9"}}}',
     bad
   )
-  expect_snapshot(
+  expect_error(
     use_codeminer_settings(bad, strict = TRUE),
-    error = TRUE,
-    cnd_class = TRUE
+    "\"mv\" has no version \"v9\"",
+    class = "codeminer_settings_unmatched"
   )
   expect_null(getOption("codeminer.lookup_version"))
 })
