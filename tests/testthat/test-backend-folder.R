@@ -39,8 +39,8 @@ test_that("backend_kind() distinguishes folder vs file paths", {
 
   tmp_dir <- withr::local_tempfile()
   dir.create(tmp_dir)
-  # Empty folder defaults to codeminer_folder.
-  expect_equal(backend_kind(tmp_dir), "codeminer_folder")
+  # Empty folder defaults to duckdb_folder.
+  expect_equal(backend_kind(tmp_dir), "duckdb_folder")
 })
 
 test_that("backend_kind() reads storage_format stamp for empty folders", {
@@ -56,12 +56,12 @@ test_that("backend_kind() reads storage_format stamp for empty folders", {
 })
 
 test_that("backend_kind() distinguishes folders by data-file extension", {
-  # codeminer_folder: data tables are .duckdb files at root
+  # duckdb_folder: data tables are .duckdb files at root
   tmp1 <- withr::local_tempfile()
   dir.create(tmp1)
   file.create(file.path(tmp1, "_lookup_metadata.parquet"))
   file.create(file.path(tmp1, "ICD-10_v1.duckdb"))
-  expect_equal(backend_kind(tmp1), "codeminer_folder")
+  expect_equal(backend_kind(tmp1), "duckdb_folder")
 
   # parquet_folder: data tables are .parquet files at root
   tmp2 <- withr::local_tempfile()
@@ -84,7 +84,7 @@ test_that("build_database(format) stamps storage_format correctly", {
   withr::local_envvar(CODEMINER_DB_PATH = tmp2)
   codeminer_disconnect()
   build_database(format = "duckdb")
-  expect_equal(backend_read_storage_format_folder(tmp2), "codeminer_folder")
+  expect_equal(backend_read_storage_format_folder(tmp2), "duckdb_folder")
 })
 
 # parquet_folder round-trip ------------------------------------------------
