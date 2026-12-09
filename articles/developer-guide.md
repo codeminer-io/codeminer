@@ -24,8 +24,8 @@ decision.
 | backend (`backend_kind()` return) | path | data tables | metadata tables | choice of |
 |----|----|----|----|----|
 | `duckdb_file` | a single `.duckdb` file | inside the file | inside the file | default for file paths |
-| `codeminer_folder` | a directory | one `<name>.duckdb` per data table at the folder root | `_lookup_metadata.parquet`, `_mapping_metadata.parquet`, `_relationship_metadata.parquet`, `_db_metadata.parquet` | default for folder paths (`build_database(format = "duckdb")`) |
-| `parquet_folder` | a directory | one `<name>.parquet` per data table at the folder root | same parquet metadata files as `codeminer_folder` | opt-in via `build_database(format = "parquet")` |
+| `duckdb_folder` | a directory | one `<name>.duckdb` per data table at the folder root | `_lookup_metadata.parquet`, `_mapping_metadata.parquet`, `_relationship_metadata.parquet`, `_db_metadata.parquet` | default for folder paths (`build_database(format = "duckdb")`) |
+| `parquet_folder` | a directory | one `<name>.parquet` per data table at the folder root | same parquet metadata files as `duckdb_folder` | opt-in via `build_database(format = "parquet")` |
 
 All three look identical from the rest of the package’s perspective —
 [`codeminer_connect()`](https://codeminer-io.github.io/codeminer/reference/codeminer_connect.md)
@@ -78,7 +78,7 @@ itself:
 |----|----|
 | `codeminer_version` | `packageVersion("codeminer")` at the time the DB was last built or migrated. |
 | `schema_version` | Integer. The codeminer-defined schema version this DB is on. Compared against `current_schema_version()` at every connect. |
-| `storage_format` | One of `"duckdb_file"`, `"codeminer_folder"`, `"parquet_folder"`. Recorded once at [`build_database()`](https://codeminer-io.github.io/codeminer/reference/build_database.md) time. Used by `backend_kind()` to disambiguate folder layouts that have no data tables yet (otherwise the file extensions at the folder root drive the decision). |
+| `storage_format` | One of `"duckdb_file"`, `"duckdb_folder"`, `"parquet_folder"`. Recorded once at [`build_database()`](https://codeminer-io.github.io/codeminer/reference/build_database.md) time. Used by `backend_kind()` to disambiguate folder layouts that have no data tables yet (otherwise the file extensions at the folder root drive the decision). |
 | `built_at` | ISO timestamp of the original build. Immutable. |
 | `last_migrated_at` | ISO timestamp of the most recent in-place migration. Always `NA` while the project is pre-1.0 (no migration path; rebuild on schema change). Kept on the row for forward compatibility. |
 | `codeminer_source` | Where this codeminer was installed from (`"CRAN"`, `"GitHub"`, `"Local"`, …) — `packageDescription()$Source`. |

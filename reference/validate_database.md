@@ -17,7 +17,7 @@ vectors mean no issues of that kind were found.
 
 ## Details
 
-- `codeminer_folder`:
+- `duckdb_folder`:
 
   - **orphan data files**: `<name>.duckdb` files at the folder root with
     no matching metadata row (typically left by a previous

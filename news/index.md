@@ -2,6 +2,11 @@
 
 ## codeminer 0.2.0
 
+- The folder layout with per-table `.duckdb` files is now called
+  `duckdb_folder` (it was `codeminer_folder`), to match `duckdb_file`,
+  `parquet_folder` and `build_database(format = "duckdb")`. A folder
+  database stamped with the old name is not recognised; rebuild it.
+
 - New `codeminer.col_filters` option: a recipe-level column-filter
   setting that every query applies when its `col_filters` argument is
   `"default"`. It takes the same shapes as the argument, for example

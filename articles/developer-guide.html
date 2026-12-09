@@ -124,7 +124,7 @@ points at, and (for folder paths) what was stamped at
 <td>default for file paths</td>
 </tr>
 <tr class="even">
-<td><code>codeminer_folder</code></td>
+<td><code>duckdb_folder</code></td>
 <td>a directory</td>
 <td>one <code>&lt;name&gt;.duckdb</code> per data table at the folder
 root</td>
@@ -142,7 +142,7 @@ root</td>
 <td>a directory</td>
 <td>one <code>&lt;name&gt;.parquet</code> per data table at the folder
 root</td>
-<td>same parquet metadata files as <code>codeminer_folder</code>
+<td>same parquet metadata files as <code>duckdb_folder</code>
 </td>
 <td>opt-in via <code>build_database(format = "parquet")</code>
 </td>
@@ -252,7 +252,7 @@ connect.</td>
 </tr>
 <tr class="odd">
 <td><code>storage_format</code></td>
-<td>One of <code>"duckdb_file"</code>, <code>"codeminer_folder"</code>,
+<td>One of <code>"duckdb_file"</code>, <code>"duckdb_folder"</code>,
 <code>"parquet_folder"</code>. Recorded once at
 <code><a href="../reference/build_database.html">build_database()</a></code> time. Used by <code>backend_kind()</code>
 to disambiguate folder layouts that have no data tables yet (otherwise
