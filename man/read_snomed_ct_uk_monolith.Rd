@@ -6,7 +6,7 @@
 \usage{
 read_snomed_ct_uk_monolith(
   path,
-  tables = c("sct_lookup", "sct_relationship", "sct_icd10", "sct_opcs4"),
+  tables = NULL,
   version = NULL,
   source = "https://isd.digital.nhs.uk/trud/",
   .icd10_refset_id = "999002271000000101",
@@ -30,7 +30,10 @@ extracted to a temporary directory on-demand
 \item Mapping tables: \code{"sct_icd10"}, \code{"sct_opcs4"}
 }
 
-By default, all tables are read.}
+The default, \code{NULL}, reads all tables. Early releases (for example
+32.11.0, March 2022) ship map snapshot files with headers but no rows; with
+the default, the mapping tables are then skipped with a warning. Naming a
+mapping table explicitly for such a release is an error.}
 
 \item{version}{Character string specifying the version label for the SNOMED
 CT release. If not provided, it will be derived from the zip filename or
@@ -54,7 +57,8 @@ to override. This is an advanced parameter that typically does not need to
 be changed.}
 }
 \value{
-A named list with elements corresponding to requested tables, each
+A named list with elements corresponding to requested tables (less
+any mapping tables skipped because the release has no map rows), each
 containing tables and metadata:
 \itemize{
 \item \code{sct_lookup}: Lookup table with SNOMED CT concepts and descriptions.
