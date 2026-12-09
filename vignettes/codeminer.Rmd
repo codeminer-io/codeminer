@@ -135,5 +135,9 @@ These suit most work. When you need more:
   results the same as new releases arrive, or to share them
   (`vignette("settings-files")`).
 
-`vignette("col_filters")` is the reference for exactly how filters combine,
-and `vignette("developer-guide")` describes how codeminer works inside.
+For reference:
+
+* **Column filters** (`vignette("col_filters")`): the full rules for filters,
+  such as which setting wins when several are set, and what `NA` means.
+* **Developer guide** (`vignette("developer-guide")`): how codeminer stores and
+  checks its data, for contributors.

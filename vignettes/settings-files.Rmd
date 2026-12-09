@@ -79,8 +79,20 @@ old <- use_codeminer_settings(path)
 options(old)
 ```
 
-In the app, *Save draft* downloads the draft as a settings file, and *Load*
-reads one into the draft, which you can then review and apply.
+# In the app
+
+`codeminer_config_app()` reads and writes the same files
+(`vignette("configure-queries")` shows the app):
+
+* The *Settings file* box shows the draft as a settings file, as you change
+  it.
+* *Save draft* downloads it.
+* *Load* reads a file into the draft, so you can review it before *Apply to
+  session*. Turn on *Load pinned versions* first to load the versions and
+  filters every table used when the file was written (see below).
+
+A file that does not match the database is reported in the app, as it is by
+`use_codeminer_settings()`.
 
 # Pinned or not
 

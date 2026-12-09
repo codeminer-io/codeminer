@@ -62,7 +62,8 @@ The `in_input_set` column marks the codes in the draft. The others were found
 below them:
 
 ```{r added}
-subset(tree$nodes, !in_input_set)
+tree$nodes |>
+  dplyr::filter(!in_input_set)
 ```
 
 Only parent and child relationships are followed, and every code an edge

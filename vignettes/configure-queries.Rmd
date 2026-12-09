@@ -92,7 +92,6 @@ The options a script can set, all read when a query runs:
 | `codeminer.col_filters` | unset | `col_filters`, when a call leaves it at `"default"` |
 | `codeminer.max_traversal_nodes` | `20000` | `max_nodes` on hierarchy queries |
 | `codeminer.max_tree_codes` | `10000` | `max_codes` in `get_relationship_tree()` |
-| `codeminer.chunk_batch_size`, `codeminer.max_leaf_rows`, `codeminer.max_chunk_matches` | `200000`, `30000`, `20000` | the `*_CHUNK` paging functions |
 
 Put the options at the top of a script, in the same block that attaches the
 package, so anyone reading the script sees what every result depends on.
