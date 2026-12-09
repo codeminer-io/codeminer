@@ -25,6 +25,7 @@ Note that it is not possible to overwrite an existing lookup table."><meta prope
     <li><a class="dropdown-item" href="../articles/configure-queries.html">Configuring versions and filters</a></li>
     <li><a class="dropdown-item" href="../articles/developer-guide.html">Developer Guide</a></li>
     <li><a class="dropdown-item" href="../articles/MAP.html">Mapping between clinical coding systems</a></li>
+    <li><a class="dropdown-item" href="../articles/settings-files.html">Settings files</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -104,7 +105,7 @@ to add a new version of the lookup table for the given <code>code_type</code>.</
 <span class="r-in"><span><span class="co"># Using a temporary database</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Sys.setenv.html" class="external-link">Sys.setenv</a></span><span class="op">(</span>CODEMINER_DB_PATH <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="build_database.html">build_database</a></span><span class="op">(</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> Creating new database at <span style="color: #0000BB;">/tmp/RtmpUpvK1d/file1d4dcf184bd</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Creating new database at <span style="color: #0000BB;">/tmp/Rtmpat2xCt/file1d1a7d30f0ce</span></span>
 <span class="r-in"><span><span class="fu">add_lookup_table</span><span class="op">(</span></span></span>
 <span class="r-in"><span>  <span class="va">lookup_table</span>,</span></span>
 <span class="r-in"><span>  <span class="fu"><a href="lookup_metadata.html">lookup_metadata</a></span><span class="op">(</span><span class="st">"capital_letters"</span>, lookup_version <span class="op">=</span> <span class="st">"v3"</span><span class="op">)</span></span></span>

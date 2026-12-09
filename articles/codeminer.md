@@ -50,9 +50,9 @@ of data frames:
 # Create a temporary database with dummy data
 (db_path <- create_dummy_database())
 #> ✔ Dummy database ready to use!
-#> [1] "/tmp/RtmpE7Jfa8/filef2f042b69ce4.duckdb"
+#> [1] "/tmp/Rtmpt5K7ZV/filef2be2e8aab9f.duckdb"
 Sys.getenv("CODEMINER_DB_PATH")
-#> [1] "/tmp/RtmpE7Jfa8/filef2f042b69ce4.duckdb"
+#> [1] "/tmp/Rtmpt5K7ZV/filef2be2e8aab9f.duckdb"
 ```
 
 `codeminer` resolves the database location using the following
@@ -88,7 +88,7 @@ connection status with
 
 codeminer_status()
 #> ℹ Workbench active
-#>   Database: /tmp/RtmpE7Jfa8/filef2f042b69ce4.duckdb
+#>   Database: /tmp/Rtmpt5K7ZV/filef2be2e8aab9f.duckdb
 ```
 
 ### Single file vs folder
@@ -421,7 +421,7 @@ option_version("lookup", "Read v3")
 #> [1] "latest"
 codeminer_status()
 #> ℹ Workbench active
-#>   Database: /tmp/RtmpE7Jfa8/filef2f042b69ce4.duckdb
+#>   Database: /tmp/Rtmpt5K7ZV/filef2be2e8aab9f.duckdb
 #> ℹ Option `codeminer.lookup_version`:
 #>   "ICD-10" = "UKB v4"
 #> ℹ Option `codeminer.relationship_version`:
@@ -446,47 +446,21 @@ options(
 
 ### Storing version settings
 
-For reproducible analysis, keep the versions in a configuration file and
-load them at the start of a session.
-
-**CSV format** (one row per code type, columns for each table type):
-
-    code_type,lookup,relationship
-    ICD-10,UKB v4,UKB v4
-    Read v3,UKB v4,UKB v4
-    SNOMED CT,GPS v1,GPS v1
+For reproducible analysis, save the versions (and any column filters) in
+a settings file, and use it at the start of each script:
 
 ``` r
 
-cfg <- read.csv("codeminer_versions.csv")
-options(
-  codeminer.lookup_version = setNames(cfg$lookup, cfg$code_type),
-  codeminer.relationship_version = setNames(cfg$relationship, cfg$code_type)
-)
+write_codeminer_settings("settings.json")
+
+# In a recipe's setup block
+use_codeminer_settings("settings.json")
 ```
 
-Mapping versions use a `"from > to"` key and are best stored in JSON
-alongside the others:
-
-**JSON format:**
-
-``` json
-{
-  "lookup": {"ICD-10": "UKB v4", "Read v3": "UKB v4"},
-  "relationship": {"ICD-10": "UKB v4"},
-  "mapping": {"Read v3 > ICD-10": "UKB v4"}
-}
-```
-
-``` r
-
-cfg <- jsonlite::fromJSON("codeminer_versions.json")
-options(
-  codeminer.lookup_version = unlist(cfg$lookup),
-  codeminer.relationship_version = unlist(cfg$relationship),
-  codeminer.map_version = unlist(cfg$mapping)
-)
-```
+The file also records the version every table used when it was written,
+so `use_codeminer_settings("settings.json", pinned = TRUE)` reruns a
+recipe exactly after newer versions are added. See
+[`vignette("settings-files")`](https://codeminer-io.github.io/codeminer/articles/settings-files.md).
 
 ## Column filters
 

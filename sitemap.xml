@@ -10,6 +10,7 @@
 <url><loc>https://codeminer-io.github.io/codeminer/articles/configure-queries.html</loc></url>
 <url><loc>https://codeminer-io.github.io/codeminer/articles/developer-guide.html</loc></url>
 <url><loc>https://codeminer-io.github.io/codeminer/articles/index.html</loc></url>
+<url><loc>https://codeminer-io.github.io/codeminer/articles/settings-files.html</loc></url>
 <url><loc>https://codeminer-io.github.io/codeminer/authors.html</loc></url>
 <url><loc>https://codeminer-io.github.io/codeminer/index.html</loc></url>
 <url><loc>https://codeminer-io.github.io/codeminer/news/index.html</loc></url>
@@ -42,6 +43,7 @@
 <url><loc>https://codeminer-io.github.io/codeminer/reference/codeminer_connect.html</loc></url>
 <url><loc>https://codeminer-io.github.io/codeminer/reference/codeminer_disconnect.html</loc></url>
 <url><loc>https://codeminer-io.github.io/codeminer/reference/codeminer_refresh_cache.html</loc></url>
+<url><loc>https://codeminer-io.github.io/codeminer/reference/codeminer_settings_file.html</loc></url>
 <url><loc>https://codeminer-io.github.io/codeminer/reference/codeminer_status.html</loc></url>
 <url><loc>https://codeminer-io.github.io/codeminer/reference/collect_codes_input.html</loc></url>
 <url><loc>https://codeminer-io.github.io/codeminer/reference/conditions.html</loc></url>

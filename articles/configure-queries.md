@@ -96,7 +96,7 @@ option_version("lookup", "Read v3")
 #> [1] "latest"
 codeminer_status()
 #> ℹ Workbench active
-#>   Database: /tmp/RtmpY2T5wb/file10f021a22b96a.duckdb
+#>   Database: /tmp/RtmpNaG4ye/file10ed13f8c9bc5.duckdb
 #> ℹ Option `codeminer.lookup_version`:
 #>   "ICD-10" = "UKB v4"
 
@@ -477,13 +477,18 @@ differ from the defaults are written, and “Don’t filter” writes `NA`. It
 also shows a longer call that restores the session exactly, with every
 table pinned to the version it uses now.
 
-For a project that shares settings between scripts, keep them in a JSON
-file and read it in the setup block. Filter objects round-trip through
-[`jsonlite::toJSON()`](https://rdrr.io/pkg/jsonlite/man/fromJSON.html)
-and
-[`jsonlite::fromJSON()`](https://rdrr.io/pkg/jsonlite/man/fromJSON.html)
-(see
-[`vignette("col_filters")`](https://codeminer-io.github.io/codeminer/articles/col_filters.md),
-“The round-trip guarantee”), and
-[`vignette("codeminer")`](https://codeminer-io.github.io/codeminer/articles/codeminer.md)
-shows the same pattern for versions.
+For a project that shares settings between scripts, or with a colleague,
+save them to a settings file and use it in the setup block instead:
+
+``` r
+
+library(codeminer)
+use_codeminer_settings("settings.json")
+```
+
+`write_codeminer_settings("settings.json")` writes the session’s
+settings, and the app’s *Save draft* and *Load* buttons save and load
+the same files. A file also records the version every table used when it
+was written, so `use_codeminer_settings("settings.json", pinned = TRUE)`
+reruns a recipe exactly. See
+[`vignette("settings-files")`](https://codeminer-io.github.io/codeminer/articles/settings-files.md).

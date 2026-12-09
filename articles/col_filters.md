@@ -267,6 +267,15 @@ CODES("all", type = "Demo", col_filters = cf)$code
 #> [1] "A"
 ```
 
+To keep filters between sessions, or share them, save them in a settings
+file with
+[`write_codeminer_settings()`](https://codeminer-io.github.io/codeminer/reference/codeminer_settings_file.md)
+rather than writing this list to JSON yourself: a plain
+[`jsonlite::fromJSON()`](https://rdrr.io/pkg/jsonlite/man/fromJSON.html)
+turns a `null` (“don’t filter”) into a missing entry (“use the
+defaults”). See
+[`vignette("settings-files")`](https://codeminer-io.github.io/codeminer/articles/settings-files.md).
+
 Opt-in columns are still fully visible under `get_col_filters("spec")`
 for discovery — they are only absent from the applied-defaults shape.
 

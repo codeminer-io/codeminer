@@ -51,6 +51,13 @@ button, folds away, and can be resized from its corner:
   defaults a database registers. Tables whose session settings differ
   from the database defaults are listed above it and marked with a dot.
 
+- **Settings file**: the draft as a settings file (see
+  [`write_codeminer_settings()`](https://codeminer-io.github.io/codeminer/reference/codeminer_settings_file.md)),
+  which **Save draft** downloads. **Load** reads a settings file into
+  the draft, so nothing changes until you apply it; with **Load pinned
+  versions** on, it loads the versions and filters every table used when
+  the file was written.
+
 Below them is a tab for each table type and, within it, a tab for each
 table, with its version and its registered filter values. `"latest"`
 leaves a table on its latest version, shown alongside. The **Don't
@@ -97,6 +104,7 @@ Other Workbench management:
 [`codeminer_connect()`](https://codeminer-io.github.io/codeminer/reference/codeminer_connect.md),
 [`codeminer_disconnect()`](https://codeminer-io.github.io/codeminer/reference/codeminer_disconnect.md),
 [`codeminer_refresh_cache()`](https://codeminer-io.github.io/codeminer/reference/codeminer_refresh_cache.md),
+[`codeminer_settings_file`](https://codeminer-io.github.io/codeminer/reference/codeminer_settings_file.md),
 [`codeminer_status()`](https://codeminer-io.github.io/codeminer/reference/codeminer_status.md),
 [`get_col_filters()`](https://codeminer-io.github.io/codeminer/reference/get_col_filters.md),
 [`option_version()`](https://codeminer-io.github.io/codeminer/reference/option_version.md),

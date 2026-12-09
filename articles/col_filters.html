@@ -37,6 +37,7 @@
     <li><a class="dropdown-item" href="../articles/configure-queries.html">Configuring versions and filters</a></li>
     <li><a class="dropdown-item" href="../articles/developer-guide.html">Developer Guide</a></li>
     <li><a class="dropdown-item" href="../articles/MAP.html">Mapping between clinical coding systems</a></li>
+    <li><a class="dropdown-item" href="../articles/settings-files.html">Settings files</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -384,6 +385,12 @@ back reproduces the default query exactly:</p>
 <span><span class="va">cf</span><span class="op">$</span><span class="va">lookup</span><span class="op">$</span><span class="va">Demo</span><span class="op">$</span><span class="va">module</span> <span class="op">&lt;-</span> <span class="st">"core"</span></span>
 <span><span class="fu"><a href="../reference/CODES.html">CODES</a></span><span class="op">(</span><span class="st">"all"</span>, type <span class="op">=</span> <span class="st">"Demo"</span>, col_filters <span class="op">=</span> <span class="va">cf</span><span class="op">)</span><span class="op">$</span><span class="va">code</span></span>
 <span><span class="co">#&gt; [1] "A"</span></span></code></pre></div>
+<p>To keep filters between sessions, or share them, save them in a
+settings file with <code><a href="../reference/codeminer_settings_file.html">write_codeminer_settings()</a></code> rather than
+writing this list to JSON yourself: a plain
+<code><a href="https://rdrr.io/pkg/jsonlite/man/fromJSON.html" class="external-link">jsonlite::fromJSON()</a></code> turns a <code>null</code> (“don’t
+filter”) into a missing entry (“use the defaults”). See
+<code><a href="../articles/settings-files.html">vignette("settings-files")</a></code>.</p>
 <p>Opt-in columns are still fully visible under
 <code>get_col_filters("spec")</code> for discovery — they are only
 absent from the applied-defaults shape.</p>

@@ -27,6 +27,7 @@ sets them."><meta property="og:image" content="https://codeminer-io.github.io/co
     <li><a class="dropdown-item" href="../articles/configure-queries.html">Configuring versions and filters</a></li>
     <li><a class="dropdown-item" href="../articles/developer-guide.html">Developer Guide</a></li>
     <li><a class="dropdown-item" href="../articles/MAP.html">Mapping between clinical coding systems</a></li>
+    <li><a class="dropdown-item" href="../articles/settings-files.html">Settings files</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -91,6 +92,11 @@ it is, with every table pinned to the version it uses now and every
 filter written out, so it does not depend on the defaults a database
 registers. Tables whose session settings differ from the database
 defaults are listed above it and marked with a dot.</p></li>
+<li><p><strong>Settings file</strong>: the draft as a settings file (see
+<code><a href="codeminer_settings_file.html">write_codeminer_settings()</a></code>), which <strong>Save draft</strong> downloads. <strong>Load</strong>
+reads a settings file into the draft, so nothing changes until you
+apply it; with <strong>Load pinned versions</strong> on, it loads the versions and
+filters every table used when the file was written.</p></li>
 </ul><p>Below them is a tab for each table type and, within it, a tab for each
 table, with its version and its registered filter values. <code>"latest"</code>
 leaves a table on its latest version, shown alongside. The <strong>Don't filter</strong>
@@ -130,6 +136,7 @@ the same options, so it suits any front end that reads them.</p>
 <code><a href="codeminer_connect.html">codeminer_connect()</a></code>,
 <code><a href="codeminer_disconnect.html">codeminer_disconnect()</a></code>,
 <code><a href="codeminer_refresh_cache.html">codeminer_refresh_cache()</a></code>,
+<code><a href="codeminer_settings_file.html">codeminer_settings_file</a></code>,
 <code><a href="codeminer_status.html">codeminer_status()</a></code>,
 <code><a href="get_col_filters.html">get_col_filters()</a></code>,
 <code><a href="option_version.html">option_version()</a></code>,

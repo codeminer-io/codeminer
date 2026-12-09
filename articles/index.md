@@ -12,3 +12,5 @@
   Guide](https://codeminer-io.github.io/codeminer/articles/developer-guide.md):
 - [Mapping between clinical coding
   systems](https://codeminer-io.github.io/codeminer/articles/MAP.md):
+- [Settings
+  files](https://codeminer-io.github.io/codeminer/articles/settings-files.md):
