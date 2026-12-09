@@ -33,11 +33,21 @@
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><a class="dropdown-item" href="../articles/col_filters.html">Column filters</a></li>
-    <li><a class="dropdown-item" href="../articles/configure-queries.html">Configuring versions and filters</a></li>
-    <li><a class="dropdown-item" href="../articles/developer-guide.html">Developer Guide</a></li>
+<li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Using codeminer</h6></li>
     <li><a class="dropdown-item" href="../articles/MAP.html">Mapping between clinical coding systems</a></li>
+    <li><a class="dropdown-item" href="../articles/hierarchies.html">Exploring hierarchies</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Building a database</h6></li>
+    <li><a class="dropdown-item" href="../articles/build-database.html">Building a database</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Versions and filters</h6></li>
+    <li><a class="dropdown-item" href="../articles/configure-queries.html">Configuring versions and filters</a></li>
+    <li><a class="dropdown-item" href="../articles/col_filters.html">Column filters</a></li>
     <li><a class="dropdown-item" href="../articles/settings-files.html">Settings files</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>For developers</h6></li>
+    <li><a class="dropdown-item" href="../articles/developer-guide.html">Developer Guide</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -394,6 +404,54 @@ time</td>
 with a “rebuild” message. Users (currently just the team) rebuild via
 <code>build_database(overwrite = TRUE)</code>.</p>
 </div>
+</div>
+<div class="section level2">
+<h2 id="chunked-queries">Chunked queries<a class="anchor" aria-label="anchor" href="#chunked-queries"></a>
+</h2>
+<p><code><a href="../reference/DESCRIPTION_CHUNK.html">DESCRIPTION_CHUNK()</a></code>, <code><a href="../reference/CODES_ALL_CHUNK.html">CODES_ALL_CHUNK()</a></code> and
+<code><a href="../reference/CODES_LIKE_CHUNK.html">CODES_LIKE_CHUNK()</a></code> split a search over a large lookup table
+into short calls, for callers that must keep each call’s work bounded,
+such as a server with a request timeout. Each call scans one slice of
+the table’s rows, from <code>cursor</code> for <code>batch_size</code>
+rows, returns that slice’s matches and the cursor for the next slice,
+and says when the table is exhausted. The caller combines the slices.
+The ordinary query functions do not use them.</p>
+<p>Three options set the defaults:</p>
+<table class="table">
+<colgroup>
+<col width="33%">
+<col width="33%">
+<col width="33%">
+</colgroup>
+<thead><tr class="header">
+<th>Option</th>
+<th>Default</th>
+<th>Limits</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td><code>codeminer.chunk_batch_size</code></td>
+<td><code>200000</code></td>
+<td>rows scanned in one call</td>
+</tr>
+<tr class="even">
+<td><code>codeminer.max_leaf_rows</code></td>
+<td><code>30000</code></td>
+<td>matches across all of a search’s calls</td>
+</tr>
+<tr class="odd">
+<td><code>codeminer.max_chunk_matches</code></td>
+<td><code>20000</code></td>
+<td>matches within one call of <code><a href="../reference/DESCRIPTION_CHUNK.html">DESCRIPTION_CHUNK()</a></code> or
+<code><a href="../reference/CODES_LIKE_CHUNK.html">CODES_LIKE_CHUNK()</a></code>, before they are expanded</td>
+</tr>
+</tbody>
+</table>
+<p>A search over more than <code>codeminer.max_leaf_rows</code> matches
+is refused with class <code>codeminer_max_leaf_rows_exceeded</code>, and
+a slice with too many matches with
+<code>codeminer_chunk_match_limit_exceeded</code>, so a broad pattern
+fails quickly rather than running for minutes.</p>
 </div>
 <div class="section level2">
 <h2 id="dummy-data">Dummy Data<a class="anchor" aria-label="anchor" href="#dummy-data"></a>

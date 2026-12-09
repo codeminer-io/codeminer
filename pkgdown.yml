@@ -2,13 +2,15 @@ pandoc: 3.8.3
 pkgdown: 2.2.1
 pkgdown_sha: ~
 articles:
+  build-database: build-database.html
   codeminer: codeminer.html
   col_filters: col_filters.html
   configure-queries: configure-queries.html
   developer-guide: developer-guide.html
+  hierarchies: hierarchies.html
   MAP: MAP.html
   settings-files: settings-files.html
-last_built: 2026-12-09T10:53Z
+last_built: 2026-12-09T12:31Z
 urls:
   reference: https://codeminer-io.github.io/codeminer/reference
   article: https://codeminer-io.github.io/codeminer/articles

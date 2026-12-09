@@ -36,11 +36,21 @@
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><a class="dropdown-item" href="articles/col_filters.html">Column filters</a></li>
-    <li><a class="dropdown-item" href="articles/configure-queries.html">Configuring versions and filters</a></li>
-    <li><a class="dropdown-item" href="articles/developer-guide.html">Developer Guide</a></li>
+<li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Using codeminer</h6></li>
     <li><a class="dropdown-item" href="articles/MAP.html">Mapping between clinical coding systems</a></li>
+    <li><a class="dropdown-item" href="articles/hierarchies.html">Exploring hierarchies</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Building a database</h6></li>
+    <li><a class="dropdown-item" href="articles/build-database.html">Building a database</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Versions and filters</h6></li>
+    <li><a class="dropdown-item" href="articles/configure-queries.html">Configuring versions and filters</a></li>
+    <li><a class="dropdown-item" href="articles/col_filters.html">Column filters</a></li>
     <li><a class="dropdown-item" href="articles/settings-files.html">Settings files</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>For developers</h6></li>
+    <li><a class="dropdown-item" href="articles/developer-guide.html">Developer Guide</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="news/index.html">Changelog</a></li>
@@ -65,8 +75,8 @@
 </div>
 <!-- badges: start -->
 
-<p>The goal of codeminer is to facilitate working with clinical codes used in electronic health records.</p>
-<p>This package relies primarily on UK Biobank resource 592 (<a href="https://biobank.ndph.ox.ac.uk/ukb/refer.cgi?id=592" class="external-link">Clinical coding classification systems and maps</a>) and the UK Biobank <a href="https://biobank.ctsu.ox.ac.uk/crystal/exinfo.cgi?src=accessing_data_guide" class="external-link">data codings file</a>, both of which are publicly available.</p>
+<p>codeminer helps you build lists of clinical codes for research with electronic health records. It keeps the code systems you need (SNOMED CT, ICD-10, Read codes, OPCS-4, BNF and others) in a local DuckDB database, and gives you a few functions to search them, walk their hierarchies and map between them.</p>
+<p>You build the database from the sources you need: mainly <a href="https://isd.digital.nhs.uk/trud" class="external-link">NHS TRUD</a>, which needs a free account, plus public sources such as the NHS Business Services Authority. For a quick start with no account, <a href="https://biobank.ndph.ox.ac.uk/ukb/refer.cgi?id=592" class="external-link">UK Biobank resource 592</a> gives a working database in one step.</p>
 <div class="section level2">
 <h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
 </h2>
@@ -76,15 +86,14 @@
 <span><span class="fu">pak</span><span class="fu">::</span><span class="fu"><a href="https://pak.r-lib.org/reference/pak.html" class="external-link">pak</a></span><span class="op">(</span><span class="st">"codeminer-io/codeminer"</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
-<h2 id="basic-example">Basic example<a class="anchor" aria-label="anchor" href="#basic-example"></a>
+<h2 id="example">Example<a class="anchor" aria-label="anchor" href="#example"></a>
 </h2>
-<p>A data analyst using electronic health records for research into hypertension may wish to build a list of clinical codes that capture this condition.</p>
-<p>First, build a local resource containing lookup and mapping tables for various clinical codings systems. A dummy dataset is used here:</p>
+<p>To try codeminer, use the small dummy database that comes with it:</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/codeminer-io/codeminer" class="external-link">codeminer</a></span><span class="op">)</span></span>
 <span><span class="fu"><a href="reference/create_dummy_database.html">create_dummy_database</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="co">#&gt; ✔ Dummy database ready to use!</span></span></code></pre></div>
-<p>Look up Read 3 codes for hypertension:</p>
+<p>Find Read v3 codes for hypertension:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">htn_read3</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/DESCRIPTION.html">DESCRIPTION</a></span><span class="op">(</span><span class="st">"Hypertension"</span>, type <span class="op">=</span> <span class="st">"Read v3"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; ℹ Using "UKB v4" as the latest lookup version for "Read v3".</span></span>
@@ -95,12 +104,11 @@
 <span><span class="co">#&gt;   code  description            code_type</span></span>
 <span><span class="co">#&gt;   &lt;chr&gt; &lt;chr&gt;                  &lt;chr&gt;    </span></span>
 <span><span class="co">#&gt; 1 XE0Uc Essential hypertension Read v3</span></span></code></pre></div>
-<p>Map these to ICD10:</p>
+<p>Map them to ICD-10:</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">htn_icd10</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/MAP.html">MAP</a></span><span class="op">(</span><span class="va">htn_read3</span>, from <span class="op">=</span> <span class="st">"Read v3"</span>, to <span class="op">=</span> <span class="st">"ICD-10"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; ℹ Using "UKB v4" as the latest mapping version for "Read v3 &gt; ICD-10".</span></span>
 <span><span class="co">#&gt; ℹ Using "UKB v4" as the latest lookup version for "ICD-10".</span></span>
-<span></span>
 <span><span class="va">htn_icd10</span></span>
 <span><span class="co">#&gt; &lt;codeminer_codelist&gt;: 1 code</span></span>
 <span><span class="co">#&gt; Code type: "ICD-10"</span></span>
@@ -108,7 +116,18 @@
 <span><span class="co">#&gt;   code  description                      code_type</span></span>
 <span><span class="co">#&gt;   &lt;chr&gt; &lt;chr&gt;                            &lt;chr&gt;    </span></span>
 <span><span class="co">#&gt; 1 I10   Essential (primary) hypertension ICD-10</span></span></code></pre></div>
-<p>See the main <a href="https://codeminer-io.github.io/codeminer/articles/codeminer.html">codeminer vignette</a> for further details.</p>
+</div>
+<div class="section level2">
+<h2 id="learn-more">Learn more<a class="anchor" aria-label="anchor" href="#learn-more"></a>
+</h2>
+<ul>
+<li>
+<a href="https://codeminer-io.github.io/codeminer/articles/codeminer.html">Get started</a>: find, explore and map codes.</li>
+<li>
+<a href="https://codeminer-io.github.io/codeminer/articles/build-database.html">Building a database</a>: from NHS TRUD and other sources.</li>
+<li>
+<a href="https://codeminer-io.github.io/codeminer/articles/configure-queries.html">Configuring versions and filters</a>: only needed to change the defaults.</li>
+</ul>
 </div>
 <div class="section level2">
 <h2 id="building_construction-development">🏗️ Development<a class="anchor" aria-label="anchor" href="#building_construction-development"></a>

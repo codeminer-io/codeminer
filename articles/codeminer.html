@@ -4,12 +4,12 @@
 <meta charset="UTF-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>Introduction to codeminer • codeminer</title>
+<title>Get started • codeminer</title>
 <script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
-<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Introduction to codeminer">
+<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Get started">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -33,11 +33,21 @@
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><a class="dropdown-item" href="../articles/col_filters.html">Column filters</a></li>
-    <li><a class="dropdown-item" href="../articles/configure-queries.html">Configuring versions and filters</a></li>
-    <li><a class="dropdown-item" href="../articles/developer-guide.html">Developer Guide</a></li>
+<li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Using codeminer</h6></li>
     <li><a class="dropdown-item" href="../articles/MAP.html">Mapping between clinical coding systems</a></li>
+    <li><a class="dropdown-item" href="../articles/hierarchies.html">Exploring hierarchies</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Building a database</h6></li>
+    <li><a class="dropdown-item" href="../articles/build-database.html">Building a database</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Versions and filters</h6></li>
+    <li><a class="dropdown-item" href="../articles/configure-queries.html">Configuring versions and filters</a></li>
+    <li><a class="dropdown-item" href="../articles/col_filters.html">Column filters</a></li>
     <li><a class="dropdown-item" href="../articles/settings-files.html">Settings files</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>For developers</h6></li>
+    <li><a class="dropdown-item" href="../articles/developer-guide.html">Developer Guide</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -59,7 +69,7 @@
 
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
-      <img src="../logo.png" class="logo" alt=""><h1>Introduction to codeminer</h1>
+      <img src="../logo.png" class="logo" alt=""><h1>Get started</h1>
             
       
       <small class="dont-index">Source: <a href="https://github.com/codeminer-io/codeminer/blob/main/vignettes/codeminer.Rmd" class="external-link"><code>vignettes/codeminer.Rmd</code></a></small>
@@ -68,475 +78,208 @@
 
     
     
-<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/codeminer-io/codeminer" class="external-link">codeminer</a></span><span class="op">)</span></span></code></pre></div>
+<p>codeminer helps you build lists of clinical codes for research with
+electronic health records. It keeps the code systems you need (SNOMED
+CT, ICD-10, Read codes, OPCS-4, BNF and others) in a local database, and
+gives you a few functions to search them, walk their hierarchies and map
+between them.</p>
 <div class="section level2">
-<h2 id="introduction">Introduction<a class="anchor" aria-label="anchor" href="#introduction"></a>
+<h2 id="get-a-database">1. Get a database<a class="anchor" aria-label="anchor" href="#get-a-database"></a>
 </h2>
-<p>The goal of codeminer is to simplify working with clinical codes for
-research using electronic health records. The workflow is as
-follows:</p>
-<ol style="list-style-type: decimal">
-<li>Create a local resource containing lookup and mapping tables for
-various clinical codings systems (e.g. ICD10 and Read codes)</li>
-<li>Build clinical code lists for conditions of interest by querying
-this resource</li>
-</ol>
-<p>This vignette demonstrates the above using dummy data included with
-the package.</p>
-<p>Also included are functions for mapping between different clinical
-coding systems, and using Phecodes<span class="citation">(Denny et al.
-2016; Wu et al. 2019)</span> with UK Biobank data. See vignettes
-<code><a href="../articles/MAP.html">vignette('MAP')</a></code> <code>vignette('caliber')</code> and
-<code>vignette('phecodes')</code> for further information.</p>
-</div>
-<div class="section level2">
-<h2 id="build-a-local-clinical-codes-lookup-and-mappings-resource">Build a local clinical codes lookup and mappings resource<a class="anchor" aria-label="anchor" href="#build-a-local-clinical-codes-lookup-and-mappings-resource"></a>
-</h2>
-<p>The first step is to create a local database containing lookup and
-mapping tables for various clinical coding systems using
-<code><a href="../reference/build_database.html">build_database()</a></code>.</p>
-<p>By default this will download the following resources:</p>
-<ul>
-<li><p>UK Biobank resource 592 (<a href="https://biobank.ndph.ox.ac.uk/ukb/refer.cgi?id=592" class="external-link">Clinical
-coding classification systems and maps</a>)</p></li>
-<li><p>UK Biobank <a href="https://biobank.ctsu.ox.ac.uk/crystal/exinfo.cgi?src=accessing_data_guide" class="external-link">data
-codings file</a></p></li>
-<li><p><a href="https://phewascatalog.org/" class="external-link">Phecode lookup and mapping
-files</a> (for ICD9 and ICD10 to phecode)</p></li>
-</ul>
-<p>The tables are imported into R, reformatted, and stored as a named
-list of data frames:</p>
+<p>codeminer reads from a <a href="https://duckdb.org/" class="external-link">DuckDB</a>
+database that you build once. The quickest way is from <a href="https://biobank.ndph.ox.ac.uk/ukb/refer.cgi?id=592" class="external-link">UK Biobank
+resource 592</a>, which needs no account. It covers ICD-10, ICD-9,
+OPCS-4, Read v2, Read v3, BNF and dm+d, with maps between them.</p>
+<p>First choose where the database goes, by setting
+<code>CODEMINER_DB_PATH</code> in a project <code>.Renviron</code>
+file:</p>
+<pre><code>CODEMINER_DB_PATH=/path/to/codeminer.duckdb</code></pre>
+<p>Then build it:</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Create a temporary database with dummy data</span></span>
-<span><span class="op">(</span><span class="va">db_path</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/create_dummy_database.html">create_dummy_database</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> Dummy database ready to use!</span></span>
-<span><span class="co">#&gt; [1] "/tmp/Rtmpt5K7ZV/filef2be2e8aab9f.duckdb"</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/Sys.getenv.html" class="external-link">Sys.getenv</a></span><span class="op">(</span><span class="st">"CODEMINER_DB_PATH"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] "/tmp/Rtmpt5K7ZV/filef2be2e8aab9f.duckdb"</span></span></code></pre></div>
-<p><code>codeminer</code> resolves the database location using the
-following precedence:</p>
-<ol style="list-style-type: decimal">
-<li>The <code>CODEMINER_DB_PATH</code> environment variable, if set</li>
-<li>A default location determined by <a href="https://rappdirs.r-lib.org/reference/user_data_dir.html" class="external-link"><code>rappdirs::user_data_dir()</code></a>
-</li>
-</ol>
-<p>To persist the database location across sessions, set
-<code>CODEMINER_DB_PATH</code> in your <code>.Renviron</code>,
-e.g. using <a href="https://usethis.r-lib.org/reference/edit.html?q=edit_r_environ#ref-usage" class="external-link"><code>usethis::edit_r_environ(scope = "project")</code></a>:</p>
-<pre><code># ./.Renviron
-CODEMINER_DB_PATH=/path/to/codeminer-database.duckdb</code></pre>
-<p>Alternatively, you can point <code>codeminer</code> at a specific
-database file with <code><a href="../reference/codeminer_connect.html">codeminer_connect()</a></code>:</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/codeminer_connect.html">codeminer_connect</a></span><span class="op">(</span>main <span class="op">=</span> <span class="st">"/path/to/codeminer-database.duckdb"</span><span class="op">)</span></span></code></pre></div>
-<p>The database is a <a href="https://r.duckdb.org/index.html" class="external-link">duckdb</a> database.
-<code>codeminer</code> manages the database connection automatically —
-you don’t need to connect or disconnect manually. You can check the
-current connection status with <code><a href="../reference/codeminer_status.html">codeminer_status()</a></code>:</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/codeminer_status.html">codeminer_status</a></span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Workbench active</span></span>
-<span><span class="co">#&gt;   Database: <span style="color: #0000BB;">/tmp/Rtmpt5K7ZV/filef2be2e8aab9f.duckdb</span></span></span></code></pre></div>
-<div class="section level3">
-<h3 id="single-file-vs-folder">Single file vs folder<a class="anchor" aria-label="anchor" href="#single-file-vs-folder"></a>
-</h3>
-<p><code>CODEMINER_DB_PATH</code> can point at either a single
-<code>.duckdb</code> file (the default) <strong>or</strong> an existing
-directory. The directory form holds the per-table data files separately
-at the folder root, which makes the database easier to inspect,
-distribute, or sync to remote storage. Choose the layout when you call
-<code><a href="../reference/build_database.html">build_database()</a></code>:</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Single .duckdb file (default)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/Sys.setenv.html" class="external-link">Sys.setenv</a></span><span class="op">(</span>CODEMINER_DB_PATH <span class="op">=</span> <span class="st">"/path/to/codeminer.duckdb"</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/codeminer-io/codeminer" class="external-link">codeminer</a></span><span class="op">)</span></span>
+<span></span>
 <span><span class="fu"><a href="../reference/build_database.html">build_database</a></span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/add_ukb_resource_592.html">add_ukb_resource_592</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<p>Resource 592 is a snapshot, not a current release. For current
+releases of SNOMED CT, ICD-10, Read codes and OPCS-4, add them from NHS
+<a href="https://isd.digital.nhs.uk/trud" class="external-link">TRUD</a>, which needs a free
+account and API key: see <a href="build-database.html">Building a
+database</a>.</p>
+<p>This vignette uses a small dummy database, a cut-down version of one
+built from resource 592:</p>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/codeminer-io/codeminer" class="external-link">codeminer</a></span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># Folder, data tables as per-table .duckdb files (matches single-file</span></span>
-<span><span class="co"># query performance; recommended folder layout)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/files2.html" class="external-link">dir.create</a></span><span class="op">(</span><span class="st">"/path/to/codeminer-folder"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/Sys.setenv.html" class="external-link">Sys.setenv</a></span><span class="op">(</span>CODEMINER_DB_PATH <span class="op">=</span> <span class="st">"/path/to/codeminer-folder"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/build_database.html">build_database</a></span><span class="op">(</span>format <span class="op">=</span> <span class="st">"duckdb"</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># Folder, data tables as parquet (~35% smaller on disk; slower</span></span>
-<span><span class="co"># recursive queries like CHILDREN())</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/files2.html" class="external-link">dir.create</a></span><span class="op">(</span><span class="st">"/path/to/codeminer-parquet"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/Sys.setenv.html" class="external-link">Sys.setenv</a></span><span class="op">(</span>CODEMINER_DB_PATH <span class="op">=</span> <span class="st">"/path/to/codeminer-parquet"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/build_database.html">build_database</a></span><span class="op">(</span>format <span class="op">=</span> <span class="st">"parquet"</span><span class="op">)</span></span></code></pre></div>
-<p><code><a href="../reference/codeminer_connect.html">codeminer_connect()</a></code> figures out which layout you have
-automatically — no flags to remember at query time.</p>
-</div>
+<span><span class="fu"><a href="../reference/create_dummy_database.html">create_dummy_database</a></span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> Dummy database ready to use!</span></span></code></pre></div>
 </div>
 <div class="section level2">
-<h2 id="build-a-clinical-code-list">Build a clinical code list<a class="anchor" aria-label="anchor" href="#build-a-clinical-code-list"></a>
+<h2 id="see-what-is-in-it">2. See what is in it<a class="anchor" aria-label="anchor" href="#see-what-is-in-it"></a>
 </h2>
-<div class="section level3">
-<h3 id="explore-codes">Explore codes<a class="anchor" aria-label="anchor" href="#explore-codes"></a>
-</h3>
-<p>Codes may be explored with:</p>
-<ul>
-<li>
-<code><a href="../reference/CODES.html">CODES()</a></code>: look up descriptions for a set of code in the
-given code system type</li>
-</ul>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/CODES.html">CODES</a></span><span class="op">(</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"E10"</span>, <span class="st">"E11"</span><span class="op">)</span>,</span>
-<span>  type <span class="op">=</span> <span class="st">"ICD-10"</span></span>
-<span><span class="op">)</span></span>
+<p><code><a href="../reference/get_codeminer_metadata.html">get_codeminer_metadata()</a></code> lists the tables. Lookup tables
+hold each code type’s codes and descriptions:</p>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/get_codeminer_metadata.html">get_codeminer_metadata</a></span><span class="op">(</span><span class="st">"lookup"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">code_type</span>, <span class="va">lookup_version</span><span class="op">)</span></span>
+<span><span class="co">#&gt;       code_type lookup_version</span></span>
+<span><span class="co">#&gt; 1           BNF         UKB v4</span></span>
+<span><span class="co">#&gt; 2          DM+D         UKB v4</span></span>
+<span><span class="co">#&gt; 3         ICD-9         UKB v4</span></span>
+<span><span class="co">#&gt; 4        ICD-10         UKB v4</span></span>
+<span><span class="co">#&gt; 5       Read v2         UKB v4</span></span>
+<span><span class="co">#&gt; 6 Read v2 drugs         UKB v4</span></span>
+<span><span class="co">#&gt; 7       Read v3         UKB v4</span></span></code></pre></div>
+<p>Mapping tables map codes from one type to another:</p>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/get_codeminer_metadata.html">get_codeminer_metadata</a></span><span class="op">(</span><span class="st">"mapping"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">from_code_type</span>, <span class="va">to_code_type</span><span class="op">)</span></span>
+<span><span class="co">#&gt;    from_code_type to_code_type</span></span>
+<span><span class="co">#&gt; 1           ICD-9       ICD-10</span></span>
+<span><span class="co">#&gt; 2   Read v2 drugs          BNF</span></span>
+<span><span class="co">#&gt; 3         Read v2        ICD-9</span></span>
+<span><span class="co">#&gt; 4         Read v2       ICD-10</span></span>
+<span><span class="co">#&gt; 5         Read v2       OPCS-4</span></span>
+<span><span class="co">#&gt; 6         Read v2      Read v3</span></span>
+<span><span class="co">#&gt; 7         Read v3        ICD-9</span></span>
+<span><span class="co">#&gt; 8         Read v3       ICD-10</span></span>
+<span><span class="co">#&gt; 9         Read v3       OPCS-4</span></span>
+<span><span class="co">#&gt; 10        Read v3      Read v2</span></span></code></pre></div>
+<p>Relationship tables hold each code type’s hierarchy, which
+<code><a href="../reference/parent_child_retrieval.html">CHILDREN()</a></code> uses.</p>
+</div>
+<div class="section level2">
+<h2 id="find-codes">3. Find codes<a class="anchor" aria-label="anchor" href="#find-codes"></a>
+</h2>
+<p>Search descriptions with <code><a href="../reference/DESCRIPTION.html">DESCRIPTION()</a></code>:</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/DESCRIPTION.html">DESCRIPTION</a></span><span class="op">(</span><span class="st">"cyst"</span>, type <span class="op">=</span> <span class="st">"ICD-10"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Using <span style="color: #0000BB;">"UKB v4"</span> as the latest lookup version for <span style="color: #0000BB;">"ICD-10"</span>.</span></span>
 <span><span class="co">#&gt; <span style="color: #0000BB;">&lt;codeminer_codelist&gt;</span>: 2 codes</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Code type: <span style="color: #0000BB;">"ICD-10"</span></span></span>
 <span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 2 × 3</span></span></span>
-<span><span class="co">#&gt;   code  description              code_type</span></span>
-<span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> E10   Type 1 diabetes mellitus ICD-10   </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> E11   Type 2 diabetes mellitus ICD-10</span></span></code></pre></div>
-<ul>
-<li>
-<code>DESCRIPTION():</code> search for codes that match a
-description</li>
-</ul>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/DESCRIPTION.html">DESCRIPTION</a></span><span class="op">(</span>pattern <span class="op">=</span> <span class="st">"cyst"</span>, type <span class="op">=</span> <span class="st">"ICD-10"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; <span style="color: #0000BB;">&lt;codeminer_codelist&gt;</span>: 2 codes</span></span>
-<span><span class="co">#&gt; Code type: <span style="color: #0000BB;">"ICD-10"</span></span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 2 × 3</span></span></span>
 <span><span class="co">#&gt;   code  description          code_type</span></span>
 <span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    </span></span>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> L721  Trichilemmal cyst    ICD-10   </span></span>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> N330  Tuberculous cystitis ICD-10</span></span></code></pre></div>
-<!-- TODO: add in `CHILDREN()` again, once supported -->
-<!-- ```{r CHILDREN} -->
-<!-- CHILDREN( -->
-<!--   codes = "E10", -->
-<!--   type = "ICD-10" -->
-<!-- ) -->
-<!-- ``` -->
-</div>
-<div class="section level3">
-<h3 id="reviewing-a-draft-codelist-as-a-tree">Reviewing a draft codelist as a tree<a class="anchor" aria-label="anchor" href="#reviewing-a-draft-codelist-as-a-tree"></a>
-</h3>
-<p>A common QA workflow is to draft a broad codelist with parent codes
-only — e.g. for diabetes mellitus — and then verify the descendant
-coverage, spotting any leaf codes worth including explicitly.</p>
-<p><code><a href="../reference/get_relationship_tree.html">get_relationship_tree()</a></code> returns a flat
-<code>list(nodes, edges)</code> suitable for downstream hierarchy
-analysis or tree rendering (e.g. <code>data.tree</code>,
-<code>ggraph</code>, <code>visNetwork</code>).</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">draft</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"E10"</span>, <span class="st">"E11"</span>, <span class="st">"E13"</span>, <span class="st">"E14"</span><span class="op">)</span></span>
-<span><span class="va">tree</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/get_relationship_tree.html">get_relationship_tree</a></span><span class="op">(</span><span class="va">draft</span>, type <span class="op">=</span> <span class="st">"ICD-10"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Using <span style="color: #0000BB;">"UKB v4"</span> as the latest relationship version for</span></span>
-<span><span class="co">#&gt; <span style="color: #0000BB;">"ICD-10"</span>.</span></span>
-<span></span>
-<span><span class="va">tree</span><span class="op">$</span><span class="va">nodes</span></span>
-<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 44 × 4</span></span></span>
-<span><span class="co">#&gt;    code  term                                              category in_input_set</span></span>
-<span><span class="co">#&gt;    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                                             <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;lgl&gt;</span>       </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 1</span> E10   Type 1 diabetes mellitus                          <span style="color: #BB0000;">NA</span>       TRUE        </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 2</span> E100  Type 1 diabetes mellitus With coma                <span style="color: #BB0000;">NA</span>       FALSE       </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 3</span> E101  Type 1 diabetes mellitus With ketoacidosis        <span style="color: #BB0000;">NA</span>       FALSE       </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 4</span> E102  Type 1 diabetes mellitus With renal complications <span style="color: #BB0000;">NA</span>       FALSE       </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 5</span> E103  Type 1 diabetes mellitus With ophthalmic complic… <span style="color: #BB0000;">NA</span>       FALSE       </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 6</span> E104  Type 1 diabetes mellitus With neurological compl… <span style="color: #BB0000;">NA</span>       FALSE       </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 7</span> E105  Type 1 diabetes mellitus With peripheral circula… <span style="color: #BB0000;">NA</span>       FALSE       </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 8</span> E106  Type 1 diabetes mellitus With other specified co… <span style="color: #BB0000;">NA</span>       FALSE       </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 9</span> E107  Type 1 diabetes mellitus With multiple complicat… <span style="color: #BB0000;">NA</span>       FALSE       </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">10</span> E108  Type 1 diabetes mellitus With unspecified compli… <span style="color: #BB0000;">NA</span>       FALSE       </span></span>
-<span><span class="co">#&gt; <span style="color: #949494;"># ℹ 34 more rows</span></span></span>
-<span><span class="va">tree</span><span class="op">$</span><span class="va">edges</span></span>
-<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 40 × 2</span></span></span>
-<span><span class="co">#&gt;    parent child</span></span>
-<span><span class="co">#&gt;    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span></span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 1</span> E10    E100 </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 2</span> E10    E101 </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 3</span> E10    E102 </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 4</span> E10    E103 </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 5</span> E10    E104 </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 6</span> E10    E105 </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 7</span> E10    E106 </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 8</span> E10    E107 </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 9</span> E10    E108 </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">10</span> E10    E109 </span></span>
-<span><span class="co">#&gt; <span style="color: #949494;"># ℹ 30 more rows</span></span></span></code></pre></div>
-<p>The <code>in_input_set</code> column on <code>nodes</code> flags
-codes that were in the original draft (<code>TRUE</code>) versus codes
-that were picked up by descendant expansion (<code>FALSE</code>). To
-inspect the subcodes the expansion added:</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">tree</span><span class="op">$</span><span class="va">nodes</span>, <span class="op">!</span><span class="va">in_input_set</span><span class="op">)</span></span>
-<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 40 × 4</span></span></span>
-<span><span class="co">#&gt;    code  term                                              category in_input_set</span></span>
-<span><span class="co">#&gt;    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                                             <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;lgl&gt;</span>       </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 1</span> E100  Type 1 diabetes mellitus With coma                <span style="color: #BB0000;">NA</span>       FALSE       </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 2</span> E101  Type 1 diabetes mellitus With ketoacidosis        <span style="color: #BB0000;">NA</span>       FALSE       </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 3</span> E102  Type 1 diabetes mellitus With renal complications <span style="color: #BB0000;">NA</span>       FALSE       </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 4</span> E103  Type 1 diabetes mellitus With ophthalmic complic… <span style="color: #BB0000;">NA</span>       FALSE       </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 5</span> E104  Type 1 diabetes mellitus With neurological compl… <span style="color: #BB0000;">NA</span>       FALSE       </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 6</span> E105  Type 1 diabetes mellitus With peripheral circula… <span style="color: #BB0000;">NA</span>       FALSE       </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 7</span> E106  Type 1 diabetes mellitus With other specified co… <span style="color: #BB0000;">NA</span>       FALSE       </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 8</span> E107  Type 1 diabetes mellitus With multiple complicat… <span style="color: #BB0000;">NA</span>       FALSE       </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 9</span> E108  Type 1 diabetes mellitus With unspecified compli… <span style="color: #BB0000;">NA</span>       FALSE       </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">10</span> E109  Type 1 diabetes mellitus Without complications    <span style="color: #BB0000;">NA</span>       FALSE       </span></span>
-<span><span class="co">#&gt; <span style="color: #949494;"># ℹ 30 more rows</span></span></span></code></pre></div>
-<p>The helper restricts edges to the hierarchical parent/child
-relationship type only, and applies <code>endpoints = "both"</code>
-internally — so every edge endpoint is guaranteed to appear in
-<code>nodes</code> (no dangling edges).</p>
-<p>For a defined codelist, the new <code>codes</code> argument on
-<code><a href="../reference/get_lookup_table.html">get_lookup_table()</a></code> is the most direct way to pull the
-matching terms + categories:</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/get_lookup_table.html">get_lookup_table</a></span><span class="op">(</span><span class="st">"ICD-10"</span>, codes <span class="op">=</span> <span class="va">draft</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/compute.html" class="external-link">collect</a></span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 4 × 15</span></span></span>
-<span><span class="co">#&gt;   code  description   ICD10_CODE USAGE USAGE_UK MODIFIER_4 MODIFIER_5 QUALIFIERS</span></span>
-<span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>         <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>     </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> E10   Type 1 diabe… E10        DEFA… 3        <span style="color: #BB0000;">NA</span>         <span style="color: #BB0000;">NA</span>         <span style="color: #BB0000;">NA</span>        </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> E11   Type 2 diabe… E11        DEFA… 3        <span style="color: #BB0000;">NA</span>         <span style="color: #BB0000;">NA</span>         <span style="color: #BB0000;">NA</span>        </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span> E13   Other specif… E13        DEFA… 3        <span style="color: #BB0000;">NA</span>         <span style="color: #BB0000;">NA</span>         <span style="color: #BB0000;">NA</span>        </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">4</span> E14   Unspecified … E14        DEFA… 3        <span style="color: #BB0000;">NA</span>         <span style="color: #BB0000;">NA</span>         <span style="color: #BB0000;">NA</span>        </span></span>
-<span><span class="co">#&gt; <span style="color: #949494;"># ℹ 7 more variables: GENDER_MASK &lt;chr&gt;, MIN_AGE &lt;chr&gt;, MAX_AGE &lt;chr&gt;,</span></span></span>
-<span><span class="co">#&gt; <span style="color: #949494;">#   TREE_DESCRIPTION &lt;chr&gt;, code_type &lt;chr&gt;, preferred_description &lt;lgl&gt;,</span></span></span>
-<span><span class="co">#&gt; <span style="color: #949494;">#   category &lt;chr&gt;</span></span></span></code></pre></div>
-</div>
-</div>
-<div class="section level2">
-<h2 id="managing-tables">Managing tables<a class="anchor" aria-label="anchor" href="#managing-tables"></a>
-</h2>
-<div class="section level3">
-<h3 id="adding-tables">Adding tables<a class="anchor" aria-label="anchor" href="#adding-tables"></a>
-</h3>
-<p>You can add custom lookup, mapping, and relationship tables to the
-database with <code><a href="../reference/add_lookup_table.html">add_lookup_table()</a></code>,
-<code><a href="../reference/add_mapping_table.html">add_mapping_table()</a></code>, and
-<code><a href="../reference/add_relationship_table.html">add_relationship_table()</a></code>. Each requires a data frame and a
-metadata object created with the corresponding <code>*_metadata()</code>
-constructor:</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">custom_lookup</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
-<span>  code <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"CUSTOM1"</span>, <span class="st">"CUSTOM2"</span><span class="op">)</span>,</span>
-<span>  description <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Custom code 1"</span>, <span class="st">"Custom code 2"</span><span class="op">)</span></span>
-<span><span class="op">)</span></span>
-<span></span>
-<span><span class="fu"><a href="../reference/add_lookup_table.html">add_lookup_table</a></span><span class="op">(</span></span>
-<span>  <span class="va">custom_lookup</span>,</span>
-<span>  <span class="fu"><a href="../reference/lookup_metadata.html">lookup_metadata</a></span><span class="op">(</span><span class="st">"custom_codes"</span>, lookup_version <span class="op">=</span> <span class="st">"v1"</span><span class="op">)</span></span>
-<span><span class="op">)</span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> Lookup table <span style="color: #00BB00;">custom_codes_v1</span> added successfully.</span></span>
-<span></span>
-<span><span class="fu"><a href="../reference/CODES.html">CODES</a></span><span class="op">(</span><span class="st">"all"</span>, type <span class="op">=</span> <span class="st">"custom_codes"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Using <span style="color: #0000BB;">"v1"</span> as the latest lookup version for <span style="color: #0000BB;">"custom_codes"</span>.</span></span>
+<p>Look up particular codes with <code><a href="../reference/CODES.html">CODES()</a></code>:</p>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/CODES.html">CODES</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"E10"</span>, <span class="st">"E11"</span><span class="op">)</span>, type <span class="op">=</span> <span class="st">"ICD-10"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; <span style="color: #0000BB;">&lt;codeminer_codelist&gt;</span>: 2 codes</span></span>
+<span><span class="co">#&gt; Code type: <span style="color: #0000BB;">"ICD-10"</span></span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Code type: <span style="color: #0000BB;">"custom_codes"</span></span></span>
 <span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 2 × 3</span></span></span>
-<span><span class="co">#&gt;   code    description   code_type   </span></span>
-<span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>         <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>       </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> CUSTOM1 Custom code 1 custom_codes</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> CUSTOM2 Custom code 2 custom_codes</span></span></code></pre></div>
-</div>
-<div class="section level3">
-<h3 id="removing-tables">Removing tables<a class="anchor" aria-label="anchor" href="#removing-tables"></a>
-</h3>
-<p>To remove a table, use the corresponding
-<code>remove_*_table()</code> function with the same identifying
-keys:</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/remove_lookup_table.html">remove_lookup_table</a></span><span class="op">(</span><span class="st">"custom_codes"</span>, <span class="st">"v1"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> Lookup table <span style="color: #00BB00;">custom_codes_v1</span> removed.</span></span></code></pre></div>
-<p>Removing a table deletes both the data table and its metadata entry.
-After removal, the same code type and version can be re-added.</p>
-</div>
-<div class="section level3">
-<h3 id="viewing-metadata">Viewing metadata<a class="anchor" aria-label="anchor" href="#viewing-metadata"></a>
-</h3>
-<p>Use <code><a href="../reference/get_codeminer_metadata.html">get_codeminer_metadata()</a></code> to inspect the tables
-currently in the database:</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/get_codeminer_metadata.html">get_codeminer_metadata</a></span><span class="op">(</span><span class="st">"lookup"</span><span class="op">)</span></span>
-<span><span class="co">#&gt;      lookup_table_name     code_type lookup_version lookup_code_col</span></span>
-<span><span class="co">#&gt; 1           BNF_UKB v4           BNF         UKB v4        BNF_Code</span></span>
-<span><span class="co">#&gt; 2          DM+D_UKB v4          DM+D         UKB v4      concept_id</span></span>
-<span><span class="co">#&gt; 3         ICD-9_UKB v4         ICD-9         UKB v4            ICD9</span></span>
-<span><span class="co">#&gt; 4        ICD-10_UKB v4        ICD-10         UKB v4        ALT_CODE</span></span>
-<span><span class="co">#&gt; 5       Read v2_UKB v4       Read v2         UKB v4       read_code</span></span>
-<span><span class="co">#&gt; 6 Read v2 drugs_UKB v4 Read v2 drugs         UKB v4       read_code</span></span>
-<span><span class="co">#&gt; 7       Read v3_UKB v4       Read v3         UKB v4       read_code</span></span>
-<span><span class="co">#&gt;   lookup_description_col lookup_category_col</span></span>
-<span><span class="co">#&gt; 1            Description         BNF_Chapter</span></span>
-<span><span class="co">#&gt; 2                   term                &lt;NA&gt;</span></span>
-<span><span class="co">#&gt; 3       DESCRIPTION_ICD9                &lt;NA&gt;</span></span>
-<span><span class="co">#&gt; 4            DESCRIPTION                &lt;NA&gt;</span></span>
-<span><span class="co">#&gt; 5       term_description                &lt;NA&gt;</span></span>
-<span><span class="co">#&gt; 6       term_description                &lt;NA&gt;</span></span>
-<span><span class="co">#&gt; 7       term_description                &lt;NA&gt;</span></span>
-<span><span class="co">#&gt;                                        lookup_source preferred_description_col</span></span>
-<span><span class="co">#&gt; 1 https://biobank.ndph.ox.ac.uk/ukb/refer.cgi?id=592                      &lt;NA&gt;</span></span>
-<span><span class="co">#&gt; 2 https://biobank.ndph.ox.ac.uk/ukb/refer.cgi?id=592                      &lt;NA&gt;</span></span>
-<span><span class="co">#&gt; 3 https://biobank.ndph.ox.ac.uk/ukb/refer.cgi?id=592                      &lt;NA&gt;</span></span>
-<span><span class="co">#&gt; 4 https://biobank.ndph.ox.ac.uk/ukb/refer.cgi?id=592                      &lt;NA&gt;</span></span>
-<span><span class="co">#&gt; 5 https://biobank.ndph.ox.ac.uk/ukb/refer.cgi?id=592                 term_code</span></span>
-<span><span class="co">#&gt; 6 https://biobank.ndph.ox.ac.uk/ukb/refer.cgi?id=592                      &lt;NA&gt;</span></span>
-<span><span class="co">#&gt; 7 https://biobank.ndph.ox.ac.uk/ukb/refer.cgi?id=592          description_type</span></span>
-<span><span class="co">#&gt;   preferred_description_indicator col_filters</span></span>
-<span><span class="co">#&gt; 1                            &lt;NA&gt;        &lt;NA&gt;</span></span>
-<span><span class="co">#&gt; 2                            &lt;NA&gt;        &lt;NA&gt;</span></span>
-<span><span class="co">#&gt; 3                            &lt;NA&gt;        &lt;NA&gt;</span></span>
-<span><span class="co">#&gt; 4                            &lt;NA&gt;        &lt;NA&gt;</span></span>
-<span><span class="co">#&gt; 5                              00        &lt;NA&gt;</span></span>
-<span><span class="co">#&gt; 6                            &lt;NA&gt;        &lt;NA&gt;</span></span>
-<span><span class="co">#&gt; 7                               P        &lt;NA&gt;</span></span></code></pre></div>
-</div>
-</div>
-<div class="section level2">
-<h2 id="choosing-table-versions">Choosing table versions<a class="anchor" aria-label="anchor" href="#choosing-table-versions"></a>
-</h2>
-<p>When several versions of a lookup, mapping or relationship table are
-available, <code>"latest"</code> picks the one whose version string
-contains the largest number, falling back to alphabetical order when a
-version has no digits. The first time <code>"latest"</code> is resolved
-for a code type, a message says which version was chosen and the result
-is cached for the session, so a workflow stays consistent. Adding or
-removing a table for that code type drops the cache.</p>
-<p>To use a particular version, set the matching option. One string
-applies to every code type; a named vector sets versions per code type,
-with mappings keyed <code>"from &gt; to"</code>:</p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># One release for everything</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span>codeminer.lookup_version <span class="op">=</span> <span class="st">"UKB v4"</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># Per code type; code types not named still resolve to "latest"</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span></span>
-<span>  codeminer.lookup_version <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"ICD-10"</span> <span class="op">=</span> <span class="st">"UKB v4"</span><span class="op">)</span>,</span>
-<span>  codeminer.relationship_version <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"ICD-10"</span> <span class="op">=</span> <span class="st">"UKB v4"</span><span class="op">)</span>,</span>
-<span>  codeminer.map_version <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Read v3 &gt; ICD-10"</span> <span class="op">=</span> <span class="st">"UKB v4"</span><span class="op">)</span></span>
-<span><span class="op">)</span></span></code></pre></div>
-<p>The options only affect the default <code>"latest"</code>. Explicit
-version arguments always take precedence:</p>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Uses the option's version for ICD-10:</span></span>
-<span><span class="fu"><a href="../reference/CODES.html">CODES</a></span><span class="op">(</span><span class="st">"E10"</span>, type <span class="op">=</span> <span class="st">"ICD-10"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; <span style="color: #0000BB;">&lt;codeminer_codelist&gt;</span>: 1 code</span></span>
-<span><span class="co">#&gt; Code type: <span style="color: #0000BB;">"ICD-10"</span></span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 1 × 3</span></span></span>
 <span><span class="co">#&gt;   code  description              code_type</span></span>
 <span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> E10   Type 1 diabetes mellitus ICD-10</span></span>
-<span></span>
-<span><span class="co"># Ignores the option and uses "UKB v4" directly:</span></span>
-<span><span class="fu"><a href="../reference/CODES.html">CODES</a></span><span class="op">(</span><span class="st">"E10"</span>, type <span class="op">=</span> <span class="st">"ICD-10"</span>, lookup_version <span class="op">=</span> <span class="st">"UKB v4"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; <span style="color: #0000BB;">&lt;codeminer_codelist&gt;</span>: 1 code</span></span>
-<span><span class="co">#&gt; Code type: <span style="color: #0000BB;">"ICD-10"</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> E10   Type 1 diabetes mellitus ICD-10   </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> E11   Type 2 diabetes mellitus ICD-10</span></span></code></pre></div>
+<p>Find the codes below a code in its hierarchy with
+<code><a href="../reference/parent_child_retrieval.html">CHILDREN()</a></code>:</p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/parent_child_retrieval.html">CHILDREN</a></span><span class="op">(</span><span class="st">"E10"</span>, type <span class="op">=</span> <span class="st">"ICD-10"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Using <span style="color: #0000BB;">"UKB v4"</span> as the latest relationship version for <span style="color: #0000BB;">"ICD-10"</span>.</span></span>
+<span><span class="co">#&gt; <span style="color: #0000BB;">&lt;codeminer_codelist&gt;</span>: 11 codes</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 1 × 3</span></span></span>
-<span><span class="co">#&gt;   code  description              code_type</span></span>
-<span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> E10   Type 1 diabetes mellitus ICD-10</span></span></code></pre></div>
-<p><code><a href="../reference/option_version.html">option_version()</a></code> shows what a query would use for a key,
-and <code><a href="../reference/codeminer_status.html">codeminer_status()</a></code> lists the options in force and the
-versions <code>"latest"</code> resolved to this session:</p>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/option_version.html">option_version</a></span><span class="op">(</span><span class="st">"lookup"</span>, <span class="st">"ICD-10"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] "UKB v4"</span></span>
-<span><span class="fu"><a href="../reference/option_version.html">option_version</a></span><span class="op">(</span><span class="st">"lookup"</span>, <span class="st">"Read v3"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] "latest"</span></span>
-<span><span class="fu"><a href="../reference/codeminer_status.html">codeminer_status</a></span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Workbench active</span></span>
-<span><span class="co">#&gt;   Database: <span style="color: #0000BB;">/tmp/Rtmpt5K7ZV/filef2be2e8aab9f.duckdb</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Option `codeminer.lookup_version`:</span></span>
-<span><span class="co">#&gt;   <span style="color: #0000BB;">"ICD-10"</span> = <span style="color: #0000BB;">"UKB v4"</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Option `codeminer.relationship_version`:</span></span>
-<span><span class="co">#&gt;   <span style="color: #0000BB;">"ICD-10"</span> = <span style="color: #0000BB;">"UKB v4"</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Option `codeminer.map_version`:</span></span>
-<span><span class="co">#&gt;   <span style="color: #0000BB;">"Read v3 &gt; ICD-10"</span> = <span style="color: #0000BB;">"UKB v4"</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Latest versions resolved this session:</span></span>
-<span><span class="co">#&gt;   lookup: <span style="color: #0000BB;">"ICD-10"</span> = <span style="color: #0000BB;">"UKB v4"</span></span></span>
-<span><span class="co">#&gt;   relationship: <span style="color: #0000BB;">"ICD-10"</span> = <span style="color: #0000BB;">"UKB v4"</span></span></span></code></pre></div>
-<p>To return to automatic <code>"latest"</code> resolution, unset the
-options:</p>
-<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span></span>
-<span>  codeminer.lookup_version <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  codeminer.relationship_version <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  codeminer.map_version <span class="op">=</span> <span class="cn">NULL</span></span>
-<span><span class="op">)</span></span></code></pre></div>
-<div class="section level3">
-<h3 id="storing-version-settings">Storing version settings<a class="anchor" aria-label="anchor" href="#storing-version-settings"></a>
-</h3>
-<p>For reproducible analysis, save the versions (and any column filters)
-in a settings file, and use it at the start of each script:</p>
-<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/codeminer_settings_file.html">write_codeminer_settings</a></span><span class="op">(</span><span class="st">"settings.json"</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># In a recipe's setup block</span></span>
-<span><span class="fu"><a href="../reference/codeminer_settings_file.html">use_codeminer_settings</a></span><span class="op">(</span><span class="st">"settings.json"</span><span class="op">)</span></span></code></pre></div>
-<p>The file also records the version every table used when it was
-written, so
-<code>use_codeminer_settings("settings.json", pinned = TRUE)</code>
-reruns a recipe exactly after newer versions are added. See
-<code><a href="../articles/settings-files.html">vignette("settings-files")</a></code>.</p>
-</div>
+<span><span class="co">#&gt; Code type: <span style="color: #0000BB;">"ICD-10"</span></span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 11 × 3</span></span></span>
+<span><span class="co">#&gt;    code  description                                                   code_type</span></span>
+<span><span class="co">#&gt;    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                                                         <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 1</span> E10   Type 1 diabetes mellitus                                      ICD-10   </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 2</span> E100  Type 1 diabetes mellitus With coma                            ICD-10   </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 3</span> E101  Type 1 diabetes mellitus With ketoacidosis                    ICD-10   </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 4</span> E102  Type 1 diabetes mellitus With renal complications             ICD-10   </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 5</span> E103  Type 1 diabetes mellitus With ophthalmic complications        ICD-10   </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 6</span> E104  Type 1 diabetes mellitus With neurological complications      ICD-10   </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 7</span> E105  Type 1 diabetes mellitus With peripheral circulatory complic… ICD-10   </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 8</span> E106  Type 1 diabetes mellitus With other specified complications   ICD-10   </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 9</span> E107  Type 1 diabetes mellitus With multiple complications          ICD-10   </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">10</span> E108  Type 1 diabetes mellitus With unspecified complications       ICD-10   </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">11</span> E109  Type 1 diabetes mellitus Without complications                ICD-10</span></span></code></pre></div>
 </div>
 <div class="section level2">
-<h2 id="column-filters">Column filters<a class="anchor" aria-label="anchor" href="#column-filters"></a>
+<h2 id="map-between-code-systems">4. Map between code systems<a class="anchor" aria-label="anchor" href="#map-between-code-systems"></a>
 </h2>
-<p>Some tables contain rows that should be excluded by default — for
-example, inactive SNOMED CT concepts or approximate code mappings.
-Column filters (<code>col_filters</code>) let table authors declare
-which columns are filterable, what values are available, and which
-values should be selected by default. You can override them per call,
-per session, or per scope. For each table a query reads, codeminer uses
-the first of these that is set:</p>
-<ol style="list-style-type: decimal">
-<li>the <code>col_filters</code> argument on the call</li>
-<li>the <code>codeminer.col_filters</code> option, which
-<code><a href="../reference/with_col_filters.html">with_col_filters()</a></code> sets for the duration of an
-expression</li>
-<li>the default filters registered in the database</li>
-</ol>
-<p>See <code><a href="../articles/col_filters.html">vignette("col_filters")</a></code> for how entries replace each
-other and what <code>NA</code> means.</p>
-<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Defaults (from metadata, or the codeminer.col_filters option)</span></span>
-<span><span class="fu"><a href="../reference/CODES.html">CODES</a></span><span class="op">(</span><span class="st">"all"</span>, type <span class="op">=</span> <span class="st">"SNOMED CT"</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># No filtering for this call</span></span>
-<span><span class="fu"><a href="../reference/CODES.html">CODES</a></span><span class="op">(</span><span class="st">"all"</span>, type <span class="op">=</span> <span class="st">"SNOMED CT"</span>, col_filters <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># Table-keyed override — reaches every table the query touches,</span></span>
-<span><span class="co"># e.g. both the mapping table and the target lookup in MAP()</span></span>
-<span><span class="fu"><a href="../reference/MAP.html">MAP</a></span><span class="op">(</span></span>
-<span>  <span class="va">bnf_codes</span>,</span>
-<span>  from <span class="op">=</span> <span class="st">"BNF"</span>,</span>
-<span>  to <span class="op">=</span> <span class="st">"SNOMED CT"</span>,</span>
-<span>  col_filters <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
-<span>    mapping <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="st">"BNF &gt; SNOMED CT"</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>assured <span class="op">=</span> <span class="st">"Y"</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>    lookup  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="st">"SNOMED CT"</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>moduleId_concept <span class="op">=</span> <span class="st">"999000011000001104"</span><span class="op">)</span><span class="op">)</span></span>
-<span>  <span class="op">)</span></span>
-<span><span class="op">)</span></span></code></pre></div>
-<p>Session-wide settings go in the <code>codeminer.col_filters</code>
-option, scoped overrides use <code><a href="../reference/with_col_filters.html">with_col_filters()</a></code>, and
-<code><a href="../reference/get_col_filters.html">get_col_filters()</a></code> returns the registered filters in the
-same shape for amend-and-pass-back workflows. See
-<code><a href="../articles/col_filters.html">vignette("col_filters")</a></code> for the full guide and
-<code><a href="../articles/configure-queries.html">vignette("configure-queries")</a></code> for the common tasks.</p>
-<div id="refs" class="references csl-bib-body hanging-indent">
-<div id="ref-denny2016" class="csl-entry">
-Denny, Joshua C., Lisa Bastarache, and Dan M. Roden. 2016.
-<span>“Phenome-Wide Association Studies as a Tool to Advance Precision
-Medicine.”</span> <em>Annual Review of Genomics and Human Genetics</em>
-17 (August): 353–73. <a href="https://doi.org/10.1146/annurev-genom-090314-024956" class="external-link">https://doi.org/10.1146/annurev-genom-090314-024956</a>.
+<p><code><a href="../reference/MAP.html">MAP()</a></code> translates codes from one system to another:</p>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/MAP.html">MAP</a></span><span class="op">(</span><span class="st">"X40J4"</span>, from <span class="op">=</span> <span class="st">"Read v3"</span>, to <span class="op">=</span> <span class="st">"ICD-10"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Using <span style="color: #0000BB;">"UKB v4"</span> as the latest mapping version for <span style="color: #0000BB;">"Read v3 &gt; ICD-10"</span>.</span></span>
+<span><span class="co">#&gt; <span style="color: #0000BB;">&lt;codeminer_codelist&gt;</span>: 1 code</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Code type: <span style="color: #0000BB;">"ICD-10"</span></span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 1 × 3</span></span></span>
+<span><span class="co">#&gt;   code  description                                    code_type</span></span>
+<span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                                          <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> E109  Type 1 diabetes mellitus Without complications ICD-10</span></span></code></pre></div>
+<p>Maps are rarely exact, so review them. See
+<code><a href="../articles/MAP.html">vignette("MAP")</a></code>.</p>
 </div>
-<div id="ref-wu2019" class="csl-entry">
-Wu, Patrick, Aliya Gifford, Xiangrui Meng, et al. 2019. <span>“Mapping
-ICD-10 and ICD-10-CM Codes to Phecodes: Workflow Development and Initial
-Evaluation.”</span> <em>JMIR medical informatics</em> 7 (4): e14325. <a href="https://doi.org/10.2196/14325" class="external-link">https://doi.org/10.2196/14325</a>.
+<div class="section level2">
+<h2 id="combine-searches">5. Combine searches<a class="anchor" aria-label="anchor" href="#combine-searches"></a>
+</h2>
+<p>The query functions can be combined with <code>%OR%</code>,
+<code>%AND%</code> and <code>%NOT%</code>:</p>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># Diabetes codes, except type 1</span></span>
+<span><span class="fu"><a href="../reference/DESCRIPTION.html">DESCRIPTION</a></span><span class="op">(</span><span class="st">"diabetes"</span>, type <span class="op">=</span> <span class="st">"ICD-10"</span><span class="op">)</span> <span class="op"><a href="../reference/infix_setops.html">%NOT%</a></span></span>
+<span>  <span class="fu"><a href="../reference/parent_child_retrieval.html">CHILDREN</a></span><span class="op">(</span><span class="st">"E10"</span>, type <span class="op">=</span> <span class="st">"ICD-10"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; <span style="color: #0000BB;">&lt;codeminer_codelist&gt;</span>: 48 codes</span></span>
+<span><span class="co">#&gt; Code type: <span style="color: #0000BB;">"ICD-10"</span></span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 48 × 3</span></span></span>
+<span><span class="co">#&gt;    code  description                                                   code_type</span></span>
+<span><span class="co">#&gt;    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                                                         <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 1</span> E11   Type 2 diabetes mellitus                                      ICD-10   </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 2</span> E110  Type 2 diabetes mellitus With coma                            ICD-10   </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 3</span> E111  Type 2 diabetes mellitus With ketoacidosis                    ICD-10   </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 4</span> E112  Type 2 diabetes mellitus With renal complications             ICD-10   </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 5</span> E113  Type 2 diabetes mellitus With ophthalmic complications        ICD-10   </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 6</span> E114  Type 2 diabetes mellitus With neurological complications      ICD-10   </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 7</span> E115  Type 2 diabetes mellitus With peripheral circulatory complic… ICD-10   </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 8</span> E116  Type 2 diabetes mellitus With other specified complications   ICD-10   </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 9</span> E117  Type 2 diabetes mellitus With multiple complications          ICD-10   </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">10</span> E118  Type 2 diabetes mellitus With unspecified complications       ICD-10   </span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># ℹ 38 more rows</span></span></span></code></pre></div>
 </div>
-</div>
+<div class="section level2">
+<h2 id="next-steps">Next steps<a class="anchor" aria-label="anchor" href="#next-steps"></a>
+</h2>
+<p>Each query uses the latest version of each table, and the filters the
+table’s author chose: for example only active SNOMED CT concepts, or
+only exact maps. These suit most work. When you need more:</p>
+<ul>
+<li>
+<strong>Mapping between code systems</strong>
+(<code><a href="../articles/MAP.html">vignette("MAP")</a></code>): maps are rarely exact. How to review
+them, and decide which to keep.</li>
+<li>
+<strong>Exploring hierarchies</strong>
+(<code><a href="../articles/hierarchies.html">vignette("hierarchies")</a></code>): the codes above and below a
+code, and a draft codelist as a tree.</li>
+<li>
+<strong>Building a database</strong>
+(<code><a href="../articles/build-database.html">vignette("build-database")</a></code>): a full database from NHS
+TRUD, with current SNOMED CT, ICD-10, Read and OPCS-4 releases, and your
+own tables.</li>
+<li>
+<strong>Choosing versions and filters</strong>: use an older
+release, or include inactive codes or other maps, choosing them in
+<code><a href="../reference/codeminer_config_app.html">codeminer_config_app()</a></code> or in code
+(<code><a href="../articles/configure-queries.html">vignette("configure-queries")</a></code>). Save them as a settings
+file to keep results the same as new releases arrive, or to share them
+(<code><a href="../articles/settings-files.html">vignette("settings-files")</a></code>).</li>
+</ul>
+<p>For reference:</p>
+<ul>
+<li>
+<strong>Column filters</strong>
+(<code><a href="../articles/col_filters.html">vignette("col_filters")</a></code>): the full rules for filters, such
+as which setting wins when several are set, and what <code>NA</code>
+means.</li>
+<li>
+<strong>Developer guide</strong>
+(<code><a href="../articles/developer-guide.html">vignette("developer-guide")</a></code>): how codeminer stores and
+checks its data, for contributors.</li>
+</ul>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

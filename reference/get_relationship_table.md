@@ -117,7 +117,7 @@ Other Clinical code lookups and mappings:
 create_dummy_database()
 #> ✔ Dummy database ready to use!
 #> ℹ To reconnect to your previous database:
-#>   `Sys.setenv(CODEMINER_DB_PATH = "/tmp/Rtmpat2xCt/file1d1a6b2a55b6.duckdb")`
+#>   `Sys.setenv(CODEMINER_DB_PATH = "/tmp/RtmpNkrJRn/file1d2c4e5e0eba.duckdb")`
 #>   `codeminer_connect()`
 
 # Get the full ICD-10 relationship table

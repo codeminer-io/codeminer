@@ -38,9 +38,6 @@ coding systems.
   : Get the full relationship table for a code type
 - [`get_relationship_tree()`](https://codeminer-io.github.io/codeminer/reference/get_relationship_tree.md)
   : Build a flat nodes/edges tree view for a set of codes
-- [`get_col_filters()`](https://codeminer-io.github.io/codeminer/reference/get_col_filters.md)
-  : Column filters: registered defaults, active settings, or full
-  specification
 
 ## Workbench management
 
@@ -49,31 +46,37 @@ connection).
 
 - [`codeminer_connect()`](https://codeminer-io.github.io/codeminer/reference/codeminer_connect.md)
   : Connect to the codeminer workbench
-
 - [`codeminer_disconnect()`](https://codeminer-io.github.io/codeminer/reference/codeminer_disconnect.md)
   : Disconnect the codeminer workbench
-
 - [`codeminer_status()`](https://codeminer-io.github.io/codeminer/reference/codeminer_status.md)
   : Show workbench status
+- [`codeminer_refresh_cache()`](https://codeminer-io.github.io/codeminer/reference/codeminer_refresh_cache.md)
+  : Refresh the metadata cache
+
+## Versions and filters
+
+Choose table versions and column filters, and save them as settings
+files.
 
 - [`codeminer_config_app()`](https://codeminer-io.github.io/codeminer/reference/codeminer_config_app.md)
   : Choose table versions and column filters in an app
-
-- [`write_codeminer_settings()`](https://codeminer-io.github.io/codeminer/reference/codeminer_settings_file.md)
-  [`read_codeminer_settings()`](https://codeminer-io.github.io/codeminer/reference/codeminer_settings_file.md)
-  [`use_codeminer_settings()`](https://codeminer-io.github.io/codeminer/reference/codeminer_settings_file.md)
-  : Save and load query settings as a JSON file
-
-- [`codeminer_refresh_cache()`](https://codeminer-io.github.io/codeminer/reference/codeminer_refresh_cache.md)
-  : Refresh the metadata cache
 
 - [`option_version()`](https://codeminer-io.github.io/codeminer/reference/option_version.md)
   :
 
   Resolve a table version from the `codeminer.*_version` options
 
+- [`get_col_filters()`](https://codeminer-io.github.io/codeminer/reference/get_col_filters.md)
+  : Column filters: registered defaults, active settings, or full
+  specification
+
 - [`with_col_filters()`](https://codeminer-io.github.io/codeminer/reference/with_col_filters.md)
   : Temporarily override column filters
+
+- [`write_codeminer_settings()`](https://codeminer-io.github.io/codeminer/reference/codeminer_settings_file.md)
+  [`read_codeminer_settings()`](https://codeminer-io.github.io/codeminer/reference/codeminer_settings_file.md)
+  [`use_codeminer_settings()`](https://codeminer-io.github.io/codeminer/reference/codeminer_settings_file.md)
+  : Save and load query settings as a JSON file
 
 ## Database management
 

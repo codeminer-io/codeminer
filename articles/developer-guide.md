@@ -145,6 +145,32 @@ When you bump, the next connect against any pre-bump DB will refuse with
 a “rebuild” message. Users (currently just the team) rebuild via
 `build_database(overwrite = TRUE)`.
 
+## Chunked queries
+
+[`DESCRIPTION_CHUNK()`](https://codeminer-io.github.io/codeminer/reference/DESCRIPTION_CHUNK.md),
+[`CODES_ALL_CHUNK()`](https://codeminer-io.github.io/codeminer/reference/CODES_ALL_CHUNK.md)
+and
+[`CODES_LIKE_CHUNK()`](https://codeminer-io.github.io/codeminer/reference/CODES_LIKE_CHUNK.md)
+split a search over a large lookup table into short calls, for callers
+that must keep each call’s work bounded, such as a server with a request
+timeout. Each call scans one slice of the table’s rows, from `cursor`
+for `batch_size` rows, returns that slice’s matches and the cursor for
+the next slice, and says when the table is exhausted. The caller
+combines the slices. The ordinary query functions do not use them.
+
+Three options set the defaults:
+
+| Option | Default | Limits |
+|----|----|----|
+| `codeminer.chunk_batch_size` | `200000` | rows scanned in one call |
+| `codeminer.max_leaf_rows` | `30000` | matches across all of a search’s calls |
+| `codeminer.max_chunk_matches` | `20000` | matches within one call of [`DESCRIPTION_CHUNK()`](https://codeminer-io.github.io/codeminer/reference/DESCRIPTION_CHUNK.md) or [`CODES_LIKE_CHUNK()`](https://codeminer-io.github.io/codeminer/reference/CODES_LIKE_CHUNK.md), before they are expanded |
+
+A search over more than `codeminer.max_leaf_rows` matches is refused
+with class `codeminer_max_leaf_rows_exceeded`, and a slice with too many
+matches with `codeminer_chunk_match_limit_exceeded`, so a broad pattern
+fails quickly rather than running for minutes.
+
 ## Dummy Data
 
 ### SNOMED CT

@@ -33,11 +33,21 @@
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><a class="dropdown-item" href="../articles/col_filters.html">Column filters</a></li>
-    <li><a class="dropdown-item" href="../articles/configure-queries.html">Configuring versions and filters</a></li>
-    <li><a class="dropdown-item" href="../articles/developer-guide.html">Developer Guide</a></li>
+<li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Using codeminer</h6></li>
     <li><a class="dropdown-item" href="../articles/MAP.html">Mapping between clinical coding systems</a></li>
+    <li><a class="dropdown-item" href="../articles/hierarchies.html">Exploring hierarchies</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Building a database</h6></li>
+    <li><a class="dropdown-item" href="../articles/build-database.html">Building a database</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Versions and filters</h6></li>
+    <li><a class="dropdown-item" href="../articles/configure-queries.html">Configuring versions and filters</a></li>
+    <li><a class="dropdown-item" href="../articles/col_filters.html">Column filters</a></li>
     <li><a class="dropdown-item" href="../articles/settings-files.html">Settings files</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>For developers</h6></li>
+    <li><a class="dropdown-item" href="../articles/developer-guide.html">Developer Guide</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -73,6 +83,12 @@
 <span></span>
 <span><span class="fu"><a href="../reference/create_dummy_database.html">create_dummy_database</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> Dummy database ready to use!</span></span></code></pre></div>
+<blockquote>
+<p><strong>Who this is for:</strong> anyone who needs the exact rules
+for how filters combine, or who adds tables with their own filters. For
+common tasks, start with <code><a href="../articles/configure-queries.html">vignette("configure-queries")</a></code>, or
+choose filters in <code><a href="../reference/codeminer_config_app.html">codeminer_config_app()</a></code>.</p>
+</blockquote>
 <p>Some tables contain rows that should usually be excluded — inactive
 SNOMED CT concepts, unassured code mappings, retired descriptions.
 Column filters (<code>col_filters</code>) let table authors declare

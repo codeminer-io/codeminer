@@ -36,7 +36,7 @@ requested, a named list of data frames.
 create_dummy_database()
 #> ✔ Dummy database ready to use!
 #> ℹ To reconnect to your previous database:
-#>   `Sys.setenv(CODEMINER_DB_PATH = "/tmp/Rtmpat2xCt/file1d1a39bffd85.duckdb")`
+#>   `Sys.setenv(CODEMINER_DB_PATH = "/tmp/RtmpNkrJRn/file1d2c4fe2c51c.duckdb")`
 #>   `codeminer_connect()`
 get_codeminer_metadata()
 #> $lookup

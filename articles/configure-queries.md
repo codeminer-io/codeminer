@@ -8,14 +8,51 @@ create_dummy_database()
 #> ✔ Dummy database ready to use!
 ```
 
+> **Who this is for:** anyone who needs a version or filter other than
+> the default. If the defaults suit you,
+> [`vignette("codeminer")`](https://codeminer-io.github.io/codeminer/articles/codeminer.md)
+> is enough.
+
 Every query function has sensible defaults: the latest version of each
 table, and the column filters the table author registered (active SNOMED
 CT relationships, assured mappings, and so on). This guide is about
 changing those defaults when a piece of work needs something else, and
 about doing it once rather than on every call.
-[`vignette("col_filters")`](https://codeminer-io.github.io/codeminer/articles/col_filters.md)
-is the reference for how filters are modelled; this vignette works
-through the common tasks.
+
+## Choose them in the app
+
+The easiest way to see and change the settings is the app. Run it from
+the console of the session you want to configure (it needs the shiny
+package):
+
+``` r
+
+codeminer_config_app()
+```
+
+![The app, showing the filters for the Read v3 to ICD-10
+map](figures/config-app.png)
+
+The app, showing the filters for the Read v3 to ICD-10 map
+
+- Pick a table on the left, under the lookup, relationship or mapping
+  tab. The app shows the versions the database holds and, for each
+  filterable column, the values with their meanings. Tick the values to
+  keep, or turn a column’s filter off.
+- As you go, the app writes your choices as an
+  [`options()`](https://rdrr.io/r/base/options.html) call (*Draft*), the
+  same filters as a `col_filters` argument for one query, and a settings
+  file (*Settings file*). Only settings that differ from the defaults
+  are written, and “Don’t filter” writes `NA`.
+- *Apply to session* sets the options in your R session. *Done* closes
+  the app and prints the call, ready to paste into a script’s setup
+  block.
+- *Save draft* saves the settings as a file, to keep with a project or
+  share, and *Load* reads one back. See
+  [`vignette("settings-files")`](https://codeminer-io.github.io/codeminer/articles/settings-files.md).
+
+The rest of this guide shows the code the app writes, for scripts and
+for one-off queries.
 
 ## Three places to set things
 
@@ -54,7 +91,6 @@ The options a script can set, all read when a query runs:
 | `codeminer.col_filters` | unset | `col_filters`, when a call leaves it at `"default"` |
 | `codeminer.max_traversal_nodes` | `20000` | `max_nodes` on hierarchy queries |
 | `codeminer.max_tree_codes` | `10000` | `max_codes` in [`get_relationship_tree()`](https://codeminer-io.github.io/codeminer/reference/get_relationship_tree.md) |
-| `codeminer.chunk_batch_size`, `codeminer.max_leaf_rows`, `codeminer.max_chunk_matches` | `200000`, `30000`, `20000` | the `*_CHUNK` paging functions |
 
 Put the options at the top of a script, in the same block that attaches
 the package, so anyone reading the script sees what every result depends
@@ -96,7 +132,7 @@ option_version("lookup", "Read v3")
 #> [1] "latest"
 codeminer_status()
 #> ℹ Workbench active
-#>   Database: /tmp/RtmpNaG4ye/file10ed13f8c9bc5.duckdb
+#>   Database: /tmp/RtmpirXjvV/file11c3a7c66ec1.duckdb
 #> ℹ Option `codeminer.lookup_version`:
 #>   "ICD-10" = "UKB v4"
 
@@ -466,16 +502,10 @@ options(
 )
 ```
 
-To choose versions and filters by pointing and clicking, run
-[`codeminer_config_app()`](https://codeminer-io.github.io/codeminer/reference/codeminer_config_app.md)
-from the console of the session you want to configure (it needs the
-shiny package). It lists what the database registers for each table,
-marks what you change, and writes the
-[`options()`](https://rdrr.io/r/base/options.html) call for your choices
-as you go, ready to paste into the setup block. Only settings that
-differ from the defaults are written, and “Don’t filter” writes `NA`. It
-also shows a longer call that restores the session exactly, with every
-table pinned to the version it uses now.
+The app writes this block for you: choose the settings, then copy its
+*Draft*, or click *Done*. Its *Current session* box shows a longer call
+that restores the session exactly, with every table pinned to the
+version it uses now.
 
 For a project that shares settings between scripts, or with a colleague,
 save them to a settings file and use it in the setup block instead:

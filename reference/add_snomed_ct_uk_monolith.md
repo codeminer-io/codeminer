@@ -122,7 +122,8 @@ or similar.
 ``` r
 if (FALSE) { # \dontrun{
 # Set up database connection
-build_database(db_path = "my_codes.db")
+Sys.setenv(CODEMINER_DB_PATH = "my_codes.duckdb")
+build_database()
 
 # Download latest release and add all tables
 add_snomed_ct_uk_monolith()
@@ -144,7 +145,8 @@ add_snomed_ct_uk_monolith(
 
 # Example with dummy data (for testing/demonstration)
 if (FALSE) { # \dontrun{
-build_database(db_path = tempfile(fileext = ".db"))
+Sys.setenv(CODEMINER_DB_PATH = tempfile(fileext = ".duckdb"))
+build_database()
 add_snomed_ct_uk_monolith(
   path = dummy_snomed_ct_uk_monolith_path()
 )

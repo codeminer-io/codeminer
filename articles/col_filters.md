@@ -8,6 +8,13 @@ create_dummy_database()
 #> ✔ Dummy database ready to use!
 ```
 
+> **Who this is for:** anyone who needs the exact rules for how filters
+> combine, or who adds tables with their own filters. For common tasks,
+> start with
+> [`vignette("configure-queries")`](https://codeminer-io.github.io/codeminer/articles/configure-queries.md),
+> or choose filters in
+> [`codeminer_config_app()`](https://codeminer-io.github.io/codeminer/reference/codeminer_config_app.md).
+
 Some tables contain rows that should usually be excluded — inactive
 SNOMED CT concepts, unassured code mappings, retired descriptions.
 Column filters (`col_filters`) let table authors declare which columns

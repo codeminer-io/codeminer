@@ -8,6 +8,11 @@ create_dummy_database()
 #> ✔ Dummy database ready to use!
 ```
 
+> **Who this is for:** anyone who wants results to stay the same as new
+> releases are added, or to share settings with a colleague. A settings
+> file is also the easiest way to keep a project’s settings in one
+> place.
+
 The settings that change query results are the table versions and the
 column filters: the `codeminer.lookup_version`,
 `codeminer.relationship_version`, `codeminer.map_version` and
@@ -55,7 +60,7 @@ settings
 #>   col_filters:
 #>     mapping Read v3 > ICD-10: mapping_status: E
 #> Resolved: versions for 21 tables (applied with `pinned = TRUE`)
-#> Written 2026-12-09T10:54:42Z from file12a5a6879de5d.duckdb with codeminer 0.2.0
+#> Written 2026-12-09T12:32:51Z from file144d26da27015.duckdb with codeminer 0.2.0
 ```
 
 [`use_codeminer_settings()`](https://codeminer-io.github.io/codeminer/reference/codeminer_settings_file.md)
@@ -83,8 +88,23 @@ old <- use_codeminer_settings(path)
 options(old)
 ```
 
-In the app, *Save draft* downloads the draft as a settings file, and
-*Load* reads one into the draft, which you can then review and apply.
+## In the app
+
+[`codeminer_config_app()`](https://codeminer-io.github.io/codeminer/reference/codeminer_config_app.md)
+reads and writes the same files
+([`vignette("configure-queries")`](https://codeminer-io.github.io/codeminer/articles/configure-queries.md)
+shows the app):
+
+- The *Settings file* box shows the draft as a settings file, as you
+  change it.
+- *Save draft* downloads it.
+- *Load* reads a file into the draft, so you can review it before *Apply
+  to session*. Turn on *Load pinned versions* first to load the versions
+  and filters every table used when the file was written (see below).
+
+A file that does not match the database is reported in the app, as it is
+by
+[`use_codeminer_settings()`](https://codeminer-io.github.io/codeminer/reference/codeminer_settings_file.md).
 
 ## Pinned or not
 
@@ -132,8 +152,8 @@ writeLines('{"format": "codeminer_settings", "format_version": 1,
   "settings": {"col_filters": {"lookup": {"ICD-10": ["E"]}}}}', bad)
 use_codeminer_settings(bad)
 #> Error:
-#> ! /tmp/RtmpXqZoNb/file12a5ade20a3f.json is not a valid codeminer
-#>   settings file.
+#> ! /tmp/RtmpDwtBwe/file144d2c580.json is not a valid codeminer settings
+#>   file.
 #> ✖ settings$col_filters$lookup$ICD-10 must be an object or `null`.
 ```
 

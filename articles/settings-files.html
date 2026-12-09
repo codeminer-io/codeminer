@@ -33,11 +33,21 @@
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><a class="dropdown-item" href="../articles/col_filters.html">Column filters</a></li>
-    <li><a class="dropdown-item" href="../articles/configure-queries.html">Configuring versions and filters</a></li>
-    <li><a class="dropdown-item" href="../articles/developer-guide.html">Developer Guide</a></li>
+<li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Using codeminer</h6></li>
     <li><a class="dropdown-item" href="../articles/MAP.html">Mapping between clinical coding systems</a></li>
+    <li><a class="dropdown-item" href="../articles/hierarchies.html">Exploring hierarchies</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Building a database</h6></li>
+    <li><a class="dropdown-item" href="../articles/build-database.html">Building a database</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Versions and filters</h6></li>
+    <li><a class="dropdown-item" href="../articles/configure-queries.html">Configuring versions and filters</a></li>
+    <li><a class="dropdown-item" href="../articles/col_filters.html">Column filters</a></li>
     <li><a class="dropdown-item" href="../articles/settings-files.html">Settings files</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>For developers</h6></li>
+    <li><a class="dropdown-item" href="../articles/developer-guide.html">Developer Guide</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -73,6 +83,12 @@
 <span></span>
 <span><span class="fu"><a href="../reference/create_dummy_database.html">create_dummy_database</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> Dummy database ready to use!</span></span></code></pre></div>
+<blockquote>
+<p><strong>Who this is for:</strong> anyone who wants results to stay
+the same as new releases are added, or to share settings with a
+colleague. A settings file is also the easiest way to keep a project’s
+settings in one place.</p>
+</blockquote>
 <p>The settings that change query results are the table versions and the
 column filters: the <code>codeminer.lookup_version</code>,
 <code>codeminer.relationship_version</code>,
@@ -112,7 +128,7 @@ without changing the session:</p>
 <span><span class="co">#&gt;   col_filters:</span></span>
 <span><span class="co">#&gt;     mapping Read v3 &gt; ICD-10: mapping_status: E</span></span>
 <span><span class="co">#&gt; Resolved: versions for 21 tables (applied with `pinned = TRUE`)</span></span>
-<span><span class="co">#&gt; Written 2026-12-09T10:54:42Z from file12a5a6879de5d.duckdb with codeminer 0.2.0</span></span></code></pre></div>
+<span><span class="co">#&gt; Written 2026-12-09T12:32:51Z from file144d26da27015.duckdb with codeminer 0.2.0</span></span></code></pre></div>
 <p><code><a href="../reference/codeminer_settings_file.html">use_codeminer_settings()</a></code> sets the options from a file.
 Put it in a recipe’s setup block:</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
@@ -130,9 +146,25 @@ previous options, so <code>options(old)</code> restores them:</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">old</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/codeminer_settings_file.html">use_codeminer_settings</a></span><span class="op">(</span><span class="va">path</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span><span class="va">old</span><span class="op">)</span></span></code></pre></div>
-<p>In the app, <em>Save draft</em> downloads the draft as a settings
-file, and <em>Load</em> reads one into the draft, which you can then
-review and apply.</p>
+</div>
+<div class="section level2">
+<h2 id="in-the-app">In the app<a class="anchor" aria-label="anchor" href="#in-the-app"></a>
+</h2>
+<p><code><a href="../reference/codeminer_config_app.html">codeminer_config_app()</a></code> reads and writes the same files
+(<code><a href="../articles/configure-queries.html">vignette("configure-queries")</a></code> shows the app):</p>
+<ul>
+<li>The <em>Settings file</em> box shows the draft as a settings file,
+as you change it.</li>
+<li>
+<em>Save draft</em> downloads it.</li>
+<li>
+<em>Load</em> reads a file into the draft, so you can review it
+before <em>Apply to session</em>. Turn on <em>Load pinned versions</em>
+first to load the versions and filters every table used when the file
+was written (see below).</li>
+</ul>
+<p>A file that does not match the database is reported in the app, as it
+is by <code><a href="../reference/codeminer_settings_file.html">use_codeminer_settings()</a></code>.</p>
 </div>
 <div class="section level2">
 <h2 id="pinned-or-not">Pinned or not<a class="anchor" aria-label="anchor" href="#pinned-or-not"></a>
@@ -180,8 +212,8 @@ the session keeps its settings:</p>
 <span><span class="st">  "settings": {"col_filters": {"lookup": {"ICD-10": ["E"]}}}}'</span>, <span class="va">bad</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/codeminer_settings_file.html">use_codeminer_settings</a></span><span class="op">(</span><span class="va">bad</span><span class="op">)</span></span>
 <span><span class="co">#&gt; <span style="color: #BBBB00; font-weight: bold;">Error</span><span style="font-weight: bold;">:</span></span></span>
-<span><span class="co">#&gt; <span style="color: #BBBB00;">!</span> <span style="color: #0000BB;">/tmp/RtmpXqZoNb/file12a5ade20a3f.json</span> is not a valid codeminer</span></span>
-<span><span class="co">#&gt;   settings file.</span></span>
+<span><span class="co">#&gt; <span style="color: #BBBB00;">!</span> <span style="color: #0000BB;">/tmp/RtmpDwtBwe/file144d2c580.json</span> is not a valid codeminer settings</span></span>
+<span><span class="co">#&gt;   file.</span></span>
 <span><span class="co">#&gt; <span style="color: #BB0000;">✖</span> <span style="color: #00BB00;">settings$col_filters$lookup$ICD-10</span> must be an object or `null`.</span></span></code></pre></div>
 <p>Entries the database does not register (a code type, a version or a
 filter value) give a warning when the file is used, not later at a
