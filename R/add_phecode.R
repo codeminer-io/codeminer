@@ -20,7 +20,8 @@
 #' @export
 #' @examples
 #' \dontrun{
-#' build_database(db_path = "my_codes.db")
+#' Sys.setenv(CODEMINER_DB_PATH = "my_codes.duckdb")
+#' build_database()
 #'
 #' # Download and add all phecode tables
 #' paths <- get_phecode()
@@ -33,7 +34,8 @@
 #'
 #' # Example with dummy data
 #' \dontrun{
-#' build_database(db_path = tempfile(fileext = ".db"))
+#' Sys.setenv(CODEMINER_DB_PATH = tempfile(fileext = ".duckdb"))
+#' build_database()
 #' add_phecode(
 #'   lkp_path = dummy_phecode_lkp_path(),
 #'   icd10_map_path = dummy_icd10_phecode_map_path()

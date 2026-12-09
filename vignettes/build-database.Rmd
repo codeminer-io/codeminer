@@ -1,0 +1,198 @@
+---
+title: "Building a database"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Building a database}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+bibliography: references.bib
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>"
+)
+```
+
+codeminer reads clinical codes from a local [DuckDB](https://duckdb.org/)
+database. You build it once, with the code systems you need, and rebuild it
+when new releases come out.
+
+# Where the database lives
+
+Set `CODEMINER_DB_PATH` to the database's path, for example in a project
+`.Renviron` file (`usethis::edit_r_environ(scope = "project")`):
+
+```
+CODEMINER_DB_PATH=/path/to/codeminer.duckdb
+```
+
+If it is not set, codeminer uses a default location from
+`rappdirs::user_data_dir()`. To use another database in a session, call
+`codeminer_connect(main = "/path/to/other.duckdb")`.
+
+codeminer connects when you first run a query and manages the connection for
+you. `codeminer_status()` shows the connection and the tables available.
+
+# Create an empty database
+
+`build_database()` creates an empty database, with the metadata tables
+codeminer needs, at `CODEMINER_DB_PATH`:
+
+```r
+build_database()
+```
+
+Then add the code systems you need, from the sources below.
+
+# Sources
+
+Each source has three functions: `get_*()` downloads a release, `read_*()`
+reads it into R, and `add_*()` adds it to the database. `add_*()` downloads the
+latest release if you do not give it a path, so it is usually all you need.
+
+## NHS TRUD
+
+[NHS TRUD](https://isd.digital.nhs.uk/trud) publishes the UK's clinical
+terminologies. It needs a free account:
+
+1. Register on the TRUD website and subscribe to each item you need.
+2. Copy your API key from your TRUD account page, and set it as `TRUD_API_KEY`
+   in your `.Renviron`.
+
+| Code system | TRUD item | Function |
+|---|---|---|
+| SNOMED CT (UK Monolith) | 1799 | `add_snomed_ct_uk_monolith()` |
+| ICD-10 | 258 | `add_icd10_trud()` |
+| OPCS-4 | 119 | `add_opcs4_trud()` |
+| Read v2 | 8 | `add_read2_trud()` |
+| Read v3 (CTV3) | 19 | `add_read3_trud()` |
+| Read v2 and Read v3 maps | 9 | `add_nhs_data_migration()` |
+
+```r
+add_snomed_ct_uk_monolith()
+add_icd10_trud()
+add_opcs4_trud()
+```
+
+SNOMED CT is large, so downloading and adding it takes a while.
+
+## Sources that need no account
+
+| Code system | Source | Function |
+|---|---|---|
+| BNF | NHS Business Services Authority | `add_pseudobnf()` |
+| BNF to SNOMED CT (dm+d) maps | NHS Business Services Authority | `add_nhsbsa_bnf_snomed()` |
+| Phecodes [@denny2016; @wu2019] | [PheWAS Catalog](https://phewascatalog.org/) | `add_phecode()` |
+| ICD-10-CM | US National Center for Health Statistics | `add_icd10cm()` |
+| Several systems, with maps | [UK Biobank resource 592](https://biobank.ndph.ox.ac.uk/ukb/refer.cgi?id=592) | `add_ukb_resource_592()` |
+| UK Biobank data codings | [UK Biobank](https://biobank.ndph.ox.ac.uk/ukb/) | `add_ukb_codings()` |
+
+`add_phecode()` is the exception: give it the files `get_phecode()` downloads:
+
+```r
+phecode <- get_phecode()
+add_phecode(
+  lkp_path = phecode$lkp,
+  icd10_map_path = phecode$icd10_map,
+  icd9_map_path = phecode$icd9_map
+)
+```
+
+UK Biobank resource 592 covers ICD-10, ICD-9, OPCS-4, Read v2, Read v3, BNF and
+dm+d, with maps between them. It needs no key, so it is the quickest way to a working
+database:
+
+```r
+build_database()
+add_ukb_resource_592()
+```
+
+It is a snapshot, not a current release. For current versions use TRUD, and
+take from resource 592 only the tables TRUD does not provide.
+
+# Single file or folder
+
+`CODEMINER_DB_PATH` can point at a single `.duckdb` file, the default, or at
+an existing folder. A folder holds each table as its own file, so it is easier
+to inspect, share or sync. Choose the layout when you build:
+
+```r
+# Single .duckdb file (default)
+Sys.setenv(CODEMINER_DB_PATH = "/path/to/codeminer.duckdb")
+build_database()
+
+# Folder of per-table .duckdb files: as fast as a single file
+dir.create("/path/to/codeminer-folder")
+Sys.setenv(CODEMINER_DB_PATH = "/path/to/codeminer-folder")
+build_database(format = "duckdb")
+
+# Folder of parquet files: about a third smaller, but slower for
+# hierarchy queries such as CHILDREN()
+dir.create("/path/to/codeminer-parquet")
+Sys.setenv(CODEMINER_DB_PATH = "/path/to/codeminer-parquet")
+build_database(format = "parquet")
+```
+
+codeminer recognises the layout when it connects.
+
+# Your own tables
+
+The examples below use the dummy database:
+
+```{r setup}
+library(codeminer)
+
+create_dummy_database()
+```
+
+Add your own lookup, mapping and relationship tables with
+`add_lookup_table()`, `add_mapping_table()` and `add_relationship_table()`.
+Each takes a data frame and a description of the table from
+`lookup_metadata()`, `mapping_metadata()` or `relationship_metadata()`:
+
+```{r add_table}
+custom_lookup <- data.frame(
+  code = c("CUSTOM1", "CUSTOM2"),
+  description = c("Custom code 1", "Custom code 2")
+)
+
+add_lookup_table(
+  custom_lookup,
+  lookup_metadata("custom_codes", lookup_version = "v1")
+)
+
+CODES("all", type = "custom_codes")
+```
+
+The metadata can also declare column filters, the rows a query keeps by
+default. See `vignette("col_filters")`.
+
+`get_codeminer_metadata()` lists the tables in the database:
+
+```{r metadata}
+get_codeminer_metadata("lookup")
+```
+
+`remove_lookup_table()`, `remove_mapping_table()` and
+`remove_relationship_table()` remove a table and its metadata:
+
+```{r remove_table}
+remove_lookup_table("custom_codes", "v1")
+```
+
+# Versions
+
+A database can hold several versions of a table, for example two SNOMED CT
+releases. Queries use the latest unless you choose another. See
+`vignette("configure-queries")`.
+
+# Rebuilding
+
+The database records the version of its format. If a new version of codeminer
+changes the format, it refuses to open an older database, and you rebuild it
+with `build_database(overwrite = TRUE)` and the same `add_*()` calls. Keep
+those calls in a script, so a rebuild is one command.
+
+# References

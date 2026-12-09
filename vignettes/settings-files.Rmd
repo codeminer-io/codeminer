@@ -20,6 +20,10 @@ library(codeminer)
 create_dummy_database()
 ```
 
+> **Who this is for:** anyone who wants results to stay the same as new
+> releases are added, or to share settings with a colleague. A settings file is
+> also the easiest way to keep a project's settings in one place.
+
 The settings that change query results are the table versions and the column
 filters: the `codeminer.lookup_version`, `codeminer.relationship_version`,
 `codeminer.map_version` and `codeminer.col_filters` options

@@ -2,6 +2,30 @@ url: https://codeminer-io.github.io/codeminer/
 template:
   bootstrap: 5
 
+articles:
+  - title: Using codeminer
+    navbar: Using codeminer
+    contents:
+      - MAP
+      - review-codelist
+  - title: Building a database
+    navbar: Building a database
+    contents:
+      - build-database
+  - title: Versions and filters
+    navbar: Versions and filters
+    desc: >
+      Only needed to change the defaults, keep results fixed across releases,
+      or share settings.
+    contents:
+      - configure-queries
+      - col_filters
+      - settings-files
+  - title: For developers
+    navbar: For developers
+    contents:
+      - developer-guide
+
 reference:
   - title: Clinical codes
     desc: Functions for looking up clinical codes and mapping between different coding systems.
@@ -20,7 +44,6 @@ reference:
       - get_mapping_table
       - get_relationship_table
       - get_relationship_tree
-      - get_col_filters
 
   - title: Workbench management
     desc: Connect to and manage the codeminer workbench (persistent DuckDB connection).
@@ -28,11 +51,16 @@ reference:
       - codeminer_connect
       - codeminer_disconnect
       - codeminer_status
-      - codeminer_config_app
-      - codeminer_settings_file
       - codeminer_refresh_cache
+
+  - title: Versions and filters
+    desc: Choose table versions and column filters, and save them as settings files.
+  - contents:
+      - codeminer_config_app
       - option_version
+      - get_col_filters
       - with_col_filters
+      - codeminer_settings_file
 
   - title: Database management
     desc: Build a local database with lookup and mapping tables for various clinical coding systems.

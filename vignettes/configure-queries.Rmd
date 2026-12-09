@@ -20,6 +20,9 @@ library(codeminer)
 create_dummy_database()
 ```
 
+> **Who this is for:** anyone who needs a version or filter other than the
+> default. If the defaults suit you, `vignette("codeminer")` is enough.
+
 Every query function has sensible defaults: the latest version of each table,
 and the column filters the table author registered (active SNOMED CT
 relationships, assured mappings, and so on). This guide is about changing those

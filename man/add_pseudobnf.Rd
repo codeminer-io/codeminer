@@ -31,7 +31,8 @@ automatically calls \code{\link[=add_lookup_table]{add_lookup_table()}} and \cod
 }
 \examples{
 \dontrun{
-build_database(db_path = "my_codes.db")
+Sys.setenv(CODEMINER_DB_PATH = "my_codes.duckdb")
+build_database()
 add_pseudobnf()
 }
 }

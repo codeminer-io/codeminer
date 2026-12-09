@@ -13,15 +13,18 @@ has not yet been a stable, usable release suitable for the
 public.](https://www.repostatus.org/badges/latest/wip.svg)](https://www.repostatus.org/#wip)
 <!-- badges: end -->
 
-The goal of codeminer is to facilitate working with clinical codes used
-in electronic health records.
+codeminer helps you build lists of clinical codes for research with
+electronic health records. It keeps the code systems you need (SNOMED
+CT, ICD-10, Read codes, OPCS-4, BNF and others) in a local DuckDB
+database, and gives you a few functions to search them, walk their
+hierarchies and map between them.
 
-This package relies primarily on UK Biobank resource 592 ([Clinical
-coding classification systems and
-maps](https://biobank.ndph.ox.ac.uk/ukb/refer.cgi?id=592)) and the UK
-Biobank [data codings
-file](https://biobank.ctsu.ox.ac.uk/crystal/exinfo.cgi?src=accessing_data_guide),
-both of which are publicly available.
+You build the database from the sources you need: mainly [NHS
+TRUD](https://isd.digital.nhs.uk/trud), which needs a free account, plus
+public sources such as the NHS Business Services Authority. For a quick
+start with no account, [UK Biobank resource
+592](https://biobank.ndph.ox.ac.uk/ukb/refer.cgi?id=592) gives a working
+database in one step.
 
 ## Installation
 
@@ -33,14 +36,9 @@ You can install the development version from
 pak::pak("codeminer-io/codeminer")
 ```
 
-## Basic example
+## Example
 
-A data analyst using electronic health records for research into
-hypertension may wish to build a list of clinical codes that capture
-this condition.
-
-First, build a local resource containing lookup and mapping tables for
-various clinical codings systems. A dummy dataset is used here:
+To try codeminer, use the small dummy database that comes with it:
 
 ``` r
 library(codeminer)
@@ -48,7 +46,7 @@ create_dummy_database()
 #> ✔ Dummy database ready to use!
 ```
 
-Look up Read 3 codes for hypertension:
+Find Read v3 codes for hypertension:
 
 ``` r
 htn_read3 <- DESCRIPTION("Hypertension", type = "Read v3")
@@ -62,13 +60,12 @@ htn_read3
 #> 1 XE0Uc Essential hypertension Read v3
 ```
 
-Map these to ICD10:
+Map them to ICD-10:
 
 ``` r
 htn_icd10 <- MAP(htn_read3, from = "Read v3", to = "ICD-10")
 #> ℹ Using "UKB v4" as the latest mapping version for "Read v3 > ICD-10".
 #> ℹ Using "UKB v4" as the latest lookup version for "ICD-10".
-
 htn_icd10
 #> <codeminer_codelist>: 1 code
 #> Code type: "ICD-10"
@@ -78,9 +75,17 @@ htn_icd10
 #> 1 I10   Essential (primary) hypertension ICD-10
 ```
 
-See the main [codeminer
-vignette](https://codeminer-io.github.io/codeminer/articles/codeminer.html)
-for further details.
+## Learn more
+
+- [Get
+  started](https://codeminer-io.github.io/codeminer/articles/codeminer.html):
+  find, explore and map codes.
+- [Building a
+  database](https://codeminer-io.github.io/codeminer/articles/build-database.html):
+  from NHS TRUD and other sources.
+- [Configuring versions and
+  filters](https://codeminer-io.github.io/codeminer/articles/configure-queries.html):
+  only needed to change the defaults.
 
 ## 🏗️ Development
 
