@@ -220,8 +220,10 @@ Any program can read and write settings files. This is format version 1.
   Numbers are refused, because identifiers such as SNOMED CT's
   `999000011000001104` are larger than JSON numbers hold exactly in many
   programs (a whole number below 2^53 is read with a warning).
-* Files are UTF-8. A byte-order mark is ignored. Writers sort keys and end the
-  file with a newline, so files diff cleanly.
+* Files are UTF-8. A byte-order mark is ignored. Writers put the top-level
+  fields in the order `format`, `format_version`, `description`, `settings`,
+  `resolved`, `provenance`, sort the keys of every object below them, and end
+  the file with a newline, so files diff cleanly.
 * Files never hold credentials or full paths.
 
 Absent, `null` and `[]` mean different things:
