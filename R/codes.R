@@ -715,7 +715,7 @@ get_lookup_table <- function(
 }
 
 # Chunked reads bound the scan via the `rowid` pseudo-column, which is only
-# addressable against a real base table. `codeminer_folder`/`parquet_folder`
+# addressable against a real base table. `duckdb_folder`/`parquet_folder`
 # expose data tables as views (see `backend.R`), where `rowid` fails with a
 # clean Binder Error rather than silently returning wrong data - so this
 # checks the shape upfront and aborts with a clear message instead of letting
@@ -732,7 +732,7 @@ assert_chunking_supported <- function(call = rlang::caller_env()) {
         "Chunked queries require a {.val duckdb_file}-backed database, not {.val {kind}}.",
         "i" = paste0(
           "The {.arg rowid}-based chunking mechanism only works against a real base table, ",
-          "not the views {.val codeminer_folder}/{.val parquet_folder} expose."
+          "not the views {.val duckdb_folder}/{.val parquet_folder} expose."
         )
       ),
       call = call

@@ -21,7 +21,7 @@ required_db_metadata_columns <- function() {
     # Initial stamp + most-recent provenance
     "codeminer_version",
     "schema_version",
-    # On-disk layout. One of "duckdb_file", "codeminer_folder",
+    # On-disk layout. One of "duckdb_file", "duckdb_folder",
     # "parquet_folder". Recorded once at `build_database()` time and used
     # by `backend_kind()` to distinguish folder layouts that look
     # identical at the metadata level.

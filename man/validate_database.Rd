@@ -17,7 +17,7 @@ specific checks depend on the backend:
 }
 \details{
 \itemize{
-\item \code{codeminer_folder}:
+\item \code{duckdb_folder}:
 \itemize{
 \item \strong{orphan data files}: \verb{<name>.duckdb} files at the folder root
 with no matching metadata row (typically left by a previous

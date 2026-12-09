@@ -6,7 +6,7 @@
 #   `ATTACH ... (READ_ONLY)` into the workbench; writes open a short-lived
 #   direct DuckDB connection to the file.
 #
-# * `codeminer_folder` — a directory holding parquet metadata files at the
+# * `duckdb_folder` — a directory holding parquet metadata files at the
 #   root (`_lookup_metadata.parquet`, `_mapping_metadata.parquet`,
 #   `_relationship_metadata.parquet`, `_db_metadata.parquet`) plus one
 #   `.duckdb` file per registered data table. Metadata stays as parquet
@@ -16,7 +16,7 @@
 #   the default folder layout (`build_database(format = "duckdb")`).
 #
 # * `parquet_folder` — a directory holding parquet files for both metadata
-#   and data tables. Smaller on disk than `codeminer_folder` (parquet's
+#   and data tables. Smaller on disk than `duckdb_folder` (parquet's
 #   column compression beats DuckDB's row storage on typical lookup
 #   tables) but slower for recursive queries since each iteration
 #   re-scans the data parquet. Opt in via `build_database(format = "parquet")`.
@@ -29,10 +29,10 @@
 # Rules:
 # * If the path is not an existing directory, treat as `duckdb_file`.
 # * Otherwise it's a folder. Peek at the file extensions of data files at
-#   the root: only `.duckdb` → `codeminer_folder`; only `.parquet` →
+#   the root: only `.duckdb` → `duckdb_folder`; only `.parquet` →
 #   `parquet_folder`. For empty / ambiguous folders, fall back to the
 #   `storage_format` stamp in `_db_metadata.parquet`. As a last resort
-#   (no stamp file either), default to `codeminer_folder`.
+#   (no stamp file either), default to `duckdb_folder`.
 backend_kind <- function(path) {
   if (!dir.exists(path)) {
     return("duckdb_file")
@@ -51,7 +51,7 @@ backend_kind <- function(path) {
   any_parquet <- any(grepl("\\.parquet$", data_files))
 
   if (any_duckdb && !any_parquet) {
-    return("codeminer_folder")
+    return("duckdb_folder")
   }
   if (any_parquet && !any_duckdb) {
     return("parquet_folder")
@@ -61,7 +61,7 @@ backend_kind <- function(path) {
   # (manually-edited / cross-format leftovers). Consult the stamp.
   meta_path <- file.path(path, "_db_metadata.parquet")
   if (!file.exists(meta_path)) {
-    return("codeminer_folder")
+    return("duckdb_folder")
   }
   format <- tryCatch(
     backend_read_storage_format_folder(path),
@@ -70,7 +70,7 @@ backend_kind <- function(path) {
   if (identical(format, "parquet_folder")) {
     return("parquet_folder")
   }
-  "codeminer_folder"
+  "duckdb_folder"
 }
 
 # Read the `storage_format` column from `_db_metadata.parquet`. Returns
@@ -104,14 +104,14 @@ backend_init <- function(path, overwrite = FALSE, storage_format = NULL) {
   # `storage_format` is the *intended* layout for the (possibly
   # not-yet-built) DB; it lets `build_database()` say "I want to make
   # this folder a parquet_folder" even when the directory is currently
-  # empty (where `backend_kind()` would default to `codeminer_folder`).
+  # empty (where `backend_kind()` would default to `duckdb_folder`).
   if (is.null(storage_format)) {
     storage_format <- backend_kind(path)
   }
   switch(
     storage_format,
     duckdb_file = backend_init_duckdb_file(path, overwrite = overwrite),
-    codeminer_folder = backend_init_codeminer_folder(
+    duckdb_folder = backend_init_duckdb_folder(
       path,
       overwrite = overwrite
     ),
@@ -128,7 +128,7 @@ backend_attach <- function(con, alias, path) {
   switch(
     kind,
     duckdb_file = backend_attach_duckdb_file(con, alias, path),
-    codeminer_folder = backend_attach_codeminer_folder(con, alias, path),
+    duckdb_folder = backend_attach_duckdb_folder(con, alias, path),
     parquet_folder = backend_attach_parquet_folder(con, alias, path),
     codeminer_abort("Unknown backend kind {.val {kind}}.")
   )
@@ -142,8 +142,8 @@ backend_read_schema_version <- function(path) {
   switch(
     kind,
     duckdb_file = backend_read_schema_version_duckdb_file(path),
-    codeminer_folder = backend_read_schema_version_codeminer_folder(path),
-    parquet_folder = backend_read_schema_version_codeminer_folder(path),
+    duckdb_folder = backend_read_schema_version_folder(path),
+    parquet_folder = backend_read_schema_version_folder(path),
     codeminer_abort("Unknown backend kind {.val {kind}}.")
   )
 }
@@ -167,7 +167,7 @@ backend_add_table <- function(path, type, metadata_row, data_df) {
       metadata_row,
       data_df
     ),
-    codeminer_folder = backend_add_table_codeminer_folder(
+    duckdb_folder = backend_add_table_duckdb_folder(
       path,
       type,
       metadata_row,
@@ -191,7 +191,7 @@ backend_remove_table <- function(path, type, table_name) {
   switch(
     kind,
     duckdb_file = backend_remove_table_duckdb_file(path, type, table_name),
-    codeminer_folder = backend_remove_table_codeminer_folder(
+    duckdb_folder = backend_remove_table_duckdb_folder(
       path,
       type,
       table_name
@@ -218,14 +218,14 @@ backend_update_metadata <- function(path, type, table_name, col, value) {
       col,
       value
     ),
-    codeminer_folder = backend_update_metadata_codeminer_folder(
+    duckdb_folder = backend_update_metadata_folder(
       path,
       type,
       table_name,
       col,
       value
     ),
-    parquet_folder = backend_update_metadata_codeminer_folder(
+    parquet_folder = backend_update_metadata_folder(
       path,
       type,
       table_name,
@@ -245,8 +245,8 @@ backend_read_metadata <- function(path, type) {
   switch(
     kind,
     duckdb_file = backend_read_metadata_duckdb_file(path, type),
-    codeminer_folder = backend_read_metadata_codeminer_folder(path, type),
-    parquet_folder = backend_read_metadata_codeminer_folder(path, type),
+    duckdb_folder = backend_read_metadata_folder(path, type),
+    parquet_folder = backend_read_metadata_folder(path, type),
     codeminer_abort("Unknown backend kind {.val {kind}}.")
   )
 }
@@ -258,7 +258,7 @@ backend_table_exists <- function(path, name) {
   switch(
     kind,
     duckdb_file = backend_table_exists_duckdb_file(path, name),
-    codeminer_folder = backend_table_exists_codeminer_folder(path, name),
+    duckdb_folder = backend_table_exists_duckdb_folder(path, name),
     parquet_folder = backend_table_exists_parquet_folder(path, name),
     codeminer_abort("Unknown backend kind {.val {kind}}.")
   )
@@ -273,7 +273,7 @@ backend_table_exists <- function(path, name) {
 # write side can open the file in write-mode without a lock conflict.
 # A `withr::defer()` re-ATTACHes and refreshes the metadata cache.
 #
-# For `codeminer_folder`: no DETACH needed — parquet writes don't take a
+# For `duckdb_folder`: no DETACH needed — parquet writes don't take a
 # lock that conflicts with the workbench's read-only views. A
 # `withr::defer()` recreates the views (so newly-added data tables are
 # visible) and refreshes the metadata cache.
@@ -311,7 +311,7 @@ acquire_writable_workbench <- function(path, .envir = parent.frame()) {
       envir = .envir
     )
   } else if (
-    kind %in% c("codeminer_folder", "parquet_folder") && workbench_holds_file
+    kind %in% c("duckdb_folder", "parquet_folder") && workbench_holds_file
   ) {
     withr::defer(
       {
@@ -609,7 +609,7 @@ backend_required_cols <- function(type) {
 }
 
 # Build a zero-row data frame with the schema of a metadata type so that
-# `backend_init_codeminer_folder()` can produce empty parquet files with
+# `backend_init_duckdb_folder()` can produce empty parquet files with
 # the correct columns.
 backend_empty_metadata <- function(type) {
   cols <- backend_required_cols(type)
@@ -627,7 +627,7 @@ backend_empty_metadata <- function(type) {
   df
 }
 
-backend_init_codeminer_folder <- function(path, overwrite = FALSE) {
+backend_init_duckdb_folder <- function(path, overwrite = FALSE) {
   if (!dir.exists(path)) {
     dir.create(path, recursive = TRUE, showWarnings = FALSE)
   }
@@ -670,7 +670,7 @@ backend_init_codeminer_folder <- function(path, overwrite = FALSE) {
   if (overwrite || !file.exists(db_target)) {
     backend_write_parquet_atomic(
       con,
-      codeminer_initial_stamp_row(storage_format = "codeminer_folder"),
+      codeminer_initial_stamp_row(storage_format = "duckdb_folder"),
       db_target
     )
   }
@@ -678,7 +678,7 @@ backend_init_codeminer_folder <- function(path, overwrite = FALSE) {
   invisible(TRUE)
 }
 
-backend_attach_codeminer_folder <- function(con, alias, path) {
+backend_attach_duckdb_folder <- function(con, alias, path) {
   # ATTACH an in-memory catalog under the same alias the duckdb_file
   # backend uses. This keeps object addressing symmetric across the two
   # backends — both end up as `<alias>.main.<table>` — so the rest of
@@ -734,7 +734,7 @@ backend_attach_codeminer_folder <- function(con, alias, path) {
     if (!file.exists(meta_path)) {
       next
     }
-    meta_df <- backend_read_metadata_codeminer_folder(path, type)
+    meta_df <- backend_read_metadata_folder(path, type)
     id_col <- backend_id_col(type)
     table_names <- meta_df[[id_col]]
     for (tbl in table_names) {
@@ -766,7 +766,7 @@ backend_attach_codeminer_folder <- function(con, alias, path) {
   invisible(TRUE)
 }
 
-backend_read_schema_version_codeminer_folder <- function(path) {
+backend_read_schema_version_folder <- function(path) {
   db_path_file <- backend_meta_path(path, "db")
   if (!file.exists(db_path_file)) {
     return(NA_integer_)
@@ -786,7 +786,7 @@ backend_read_schema_version_codeminer_folder <- function(path) {
   as.integer(row$schema_version[[1L]])
 }
 
-backend_read_metadata_codeminer_folder <- function(path, type) {
+backend_read_metadata_folder <- function(path, type) {
   meta_path <- backend_meta_path(path, type)
   if (!file.exists(meta_path)) {
     return(backend_empty_metadata(type))
@@ -808,7 +808,7 @@ backend_read_metadata_codeminer_folder <- function(path, type) {
 # An R-process death between step 3 and step 4 leaves an orphan data
 # file; that's invisible to readers (no metadata row references it) and
 # gets overwritten cleanly on the next add of the same name.
-backend_table_exists_codeminer_folder <- function(path, name) {
+backend_table_exists_duckdb_folder <- function(path, name) {
   # Metadata "tables" map to `_*_metadata.parquet`; data tables map to
   # `<name>.duckdb` at the folder root (the `.duckdb` extension is
   # encoded in `backend_data_path()`).
@@ -825,7 +825,7 @@ backend_table_exists_codeminer_folder <- function(path, name) {
   file.exists(backend_data_path(path, name))
 }
 
-backend_add_table_codeminer_folder <- function(
+backend_add_table_duckdb_folder <- function(
   path,
   type,
   metadata_row,
@@ -838,7 +838,7 @@ backend_add_table_codeminer_folder <- function(
 
   # Uniqueness check is metadata-only — never `file.exists()` on the data
   # path — so an orphan from a previous crashed add doesn't block a re-add.
-  current_meta <- backend_read_metadata_codeminer_folder(path, type)
+  current_meta <- backend_read_metadata_folder(path, type)
   if (table_name %in% current_meta[[id_col]]) {
     return(invisible(FALSE))
   }
@@ -927,8 +927,8 @@ backend_pq_write_to_tmp <- function(con, df, tmp_path) {
   invisible(tmp_path)
 }
 
-backend_remove_table_codeminer_folder <- function(path, type, table_name) {
-  current_meta <- backend_read_metadata_codeminer_folder(path, type)
+backend_remove_table_duckdb_folder <- function(path, type, table_name) {
+  current_meta <- backend_read_metadata_folder(path, type)
   id_col <- backend_id_col(type)
   if (!table_name %in% current_meta[[id_col]]) {
     codeminer_abort(
@@ -962,7 +962,7 @@ backend_validate <- function(path) {
   switch(
     kind,
     duckdb_file = backend_validate_duckdb_file(path),
-    codeminer_folder = backend_validate_codeminer_folder(path),
+    duckdb_folder = backend_validate_duckdb_folder(path),
     parquet_folder = backend_validate_parquet_folder(path),
     codeminer_abort("Unknown backend kind {.val {kind}}.")
   )
@@ -974,7 +974,7 @@ backend_validate <- function(path) {
 #' inconsistencies it finds — without modifying the database. The
 #' specific checks depend on the backend:
 #'
-#' * `codeminer_folder`:
+#' * `duckdb_folder`:
 #'   * **orphan data files**: `<name>.duckdb` files at the folder root
 #'     with no matching metadata row (typically left by a previous
 #'     `add_*_table()` that died after the data file was committed but
@@ -1082,7 +1082,7 @@ backend_validate_duckdb_file <- function(path) {
   issues
 }
 
-# codeminer_folder validation:
+# duckdb_folder validation:
 #  * orphan_data_files — `<name>.duckdb` files at root with no matching
 #    metadata row (typically left by a crashed add between step 3 and
 #    step 4).
@@ -1090,7 +1090,7 @@ backend_validate_duckdb_file <- function(path) {
 #    is missing.
 #  * stale_temp_files — `*.parquet.tmp` (metadata) or `*.duckdb.tmp`
 #    (data) files left over from an interrupted write.
-backend_validate_codeminer_folder <- function(path) {
+backend_validate_duckdb_folder <- function(path) {
   issues <- list(
     orphan_data_files = character(0),
     dangling_metadata = character(0),
@@ -1105,7 +1105,7 @@ backend_validate_codeminer_folder <- function(path) {
 
   registered <- character(0)
   for (type in c("lookup", "mapping", "relationship")) {
-    meta <- backend_read_metadata_codeminer_folder(path, type)
+    meta <- backend_read_metadata_folder(path, type)
     id_col <- backend_id_col(type)
     registered <- c(registered, meta[[id_col]])
   }
@@ -1121,14 +1121,14 @@ backend_validate_codeminer_folder <- function(path) {
   issues
 }
 
-backend_update_metadata_codeminer_folder <- function(
+backend_update_metadata_folder <- function(
   path,
   type,
   table_name,
   col,
   value
 ) {
-  current_meta <- backend_read_metadata_codeminer_folder(path, type)
+  current_meta <- backend_read_metadata_folder(path, type)
   id_col <- backend_id_col(type)
   if (!table_name %in% current_meta[[id_col]]) {
     codeminer_abort(
@@ -1206,7 +1206,7 @@ backend_init_parquet_folder <- function(path, overwrite = FALSE) {
 }
 
 backend_attach_parquet_folder <- function(con, alias, path) {
-  # Same in-memory catalog setup as codeminer_folder so that the rest
+  # Same in-memory catalog setup as duckdb_folder so that the rest
   # of the package addresses tables as `<alias>.main.<table>`.
   catalogs <- DBI::dbGetQuery(
     con,
@@ -1222,7 +1222,7 @@ backend_attach_parquet_folder <- function(con, alias, path) {
     )
   }
 
-  # Metadata views (parquet — same as codeminer_folder).
+  # Metadata views (parquet — same as duckdb_folder).
   for (type in c("lookup", "mapping", "relationship", "db")) {
     meta_path <- backend_meta_path(path, type)
     if (!file.exists(meta_path)) {
@@ -1247,7 +1247,7 @@ backend_attach_parquet_folder <- function(con, alias, path) {
     if (!file.exists(meta_path)) {
       next
     }
-    meta_df <- backend_read_metadata_codeminer_folder(path, type)
+    meta_df <- backend_read_metadata_folder(path, type)
     id_col <- backend_id_col(type)
     table_names <- meta_df[[id_col]]
     for (tbl in table_names) {
@@ -1293,7 +1293,7 @@ backend_add_table_parquet_folder <- function(
   id_col <- backend_id_col(type)
   table_name <- metadata_row[[id_col]][[1]]
 
-  current_meta <- backend_read_metadata_codeminer_folder(path, type)
+  current_meta <- backend_read_metadata_folder(path, type)
   if (table_name %in% current_meta[[id_col]]) {
     return(invisible(FALSE))
   }
@@ -1341,7 +1341,7 @@ backend_add_table_parquet_folder <- function(
 }
 
 backend_remove_table_parquet_folder <- function(path, type, table_name) {
-  current_meta <- backend_read_metadata_codeminer_folder(path, type)
+  current_meta <- backend_read_metadata_folder(path, type)
   id_col <- backend_id_col(type)
   if (!table_name %in% current_meta[[id_col]]) {
     codeminer_abort(
@@ -1365,7 +1365,7 @@ backend_remove_table_parquet_folder <- function(path, type, table_name) {
   invisible(TRUE)
 }
 
-# parquet_folder validation. Same three issue types as codeminer_folder
+# parquet_folder validation. Same three issue types as duckdb_folder
 # but data files are `.parquet` and the stale-temp pattern only needs to
 # catch `.parquet.tmp` (both metadata and data writes use it).
 backend_validate_parquet_folder <- function(path) {
@@ -1390,7 +1390,7 @@ backend_validate_parquet_folder <- function(path) {
 
   registered <- character(0)
   for (type in c("lookup", "mapping", "relationship")) {
-    meta <- backend_read_metadata_codeminer_folder(path, type)
+    meta <- backend_read_metadata_folder(path, type)
     id_col <- backend_id_col(type)
     registered <- c(registered, meta[[id_col]])
   }

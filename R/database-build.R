@@ -54,12 +54,12 @@ build_database <- function(overwrite = FALSE, format = c("duckdb", "parquet")) {
 
   # Resolve the storage format to stamp into `_db_metadata`. For file
   # paths there's only one shape; `format` is silently ignored. For
-  # folder paths, `"duckdb"` maps to `codeminer_folder` (parquet meta +
+  # folder paths, `"duckdb"` maps to `duckdb_folder` (parquet meta +
   # per-table .duckdb), `"parquet"` maps to `parquet_folder`.
   storage_format <- if (dir.exists(target_path)) {
     switch(
       format,
-      duckdb = "codeminer_folder",
+      duckdb = "duckdb_folder",
       parquet = "parquet_folder"
     )
   } else {
@@ -83,7 +83,7 @@ build_database <- function(overwrite = FALSE, format = c("duckdb", "parquet")) {
 
 # Does a database already exist at `path`? Backend-aware: for
 # `duckdb_file`, the path is a regular file; for the folder backends
-# (`codeminer_folder`, `parquet_folder`), it's a directory containing
+# (`duckdb_folder`, `parquet_folder`), it's a directory containing
 # the metadata parquet files.
 backend_database_exists <- function(path) {
   kind <- backend_kind(path)
