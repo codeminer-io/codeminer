@@ -22,7 +22,34 @@ functions to search them, walk their hierarchies and map between them.
 # 1. Get a database
 
 codeminer reads from a [DuckDB](https://duckdb.org/) database that you build
-once. To try the package, use the small dummy database that comes with it:
+once. The quickest way is from
+[UK Biobank resource 592](https://biobank.ndph.ox.ac.uk/ukb/refer.cgi?id=592),
+which needs no account. It covers ICD-10, ICD-9, OPCS-4, Read v2, Read v3, BNF
+and dm+d, with maps between them.
+
+First choose where the database goes, by setting `CODEMINER_DB_PATH` in a
+project `.Renviron` file:
+
+```
+CODEMINER_DB_PATH=/path/to/codeminer.duckdb
+```
+
+Then build it:
+
+```r
+library(codeminer)
+
+build_database()
+add_ukb_resource_592()
+```
+
+Resource 592 is a snapshot, not a current release. For current releases of
+SNOMED CT, ICD-10, Read codes and OPCS-4, add them from NHS
+[TRUD](https://isd.digital.nhs.uk/trud), which needs a free account and API
+key. See `vignette("build-database")`.
+
+This vignette uses a small dummy database, a cut-down version of one built from
+resource 592:
 
 ```{r setup}
 library(codeminer)
@@ -30,22 +57,24 @@ library(codeminer)
 create_dummy_database()
 ```
 
-For real work, build a database from the sources you need, such as NHS
-[TRUD](https://isd.digital.nhs.uk/trud) (which needs a free account and API
-key) and the UK Biobank's public coding resources (which need neither). See
-`vignette("build-database")`.
+# 2. See what is in it
 
-Tell codeminer where the database is by setting `CODEMINER_DB_PATH`, for
-example in a project `.Renviron` file:
+`get_codeminer_metadata()` lists the tables. Lookup tables hold each code
+type's codes and descriptions:
 
-```
-CODEMINER_DB_PATH=/path/to/codeminer.duckdb
+```{r lookup-tables}
+get_codeminer_metadata("lookup")[c("code_type", "lookup_version")]
 ```
 
-codeminer connects when you first run a query. `codeminer_status()` shows the
-connection and the tables available.
+Mapping tables map codes from one type to another:
 
-# 2. Find codes
+```{r mapping-tables}
+get_codeminer_metadata("mapping")[c("from_code_type", "to_code_type")]
+```
+
+Relationship tables hold each code type's hierarchy, which `CHILDREN()` uses.
+
+# 3. Find codes
 
 Search descriptions with `DESCRIPTION()`:
 
@@ -65,7 +94,7 @@ Find the codes below a code in its hierarchy with `CHILDREN()`:
 CHILDREN("E10", type = "ICD-10")
 ```
 
-# 3. Map between code systems
+# 4. Map between code systems
 
 `MAP()` translates codes from one system to another:
 
@@ -75,7 +104,7 @@ MAP("X40J4", from = "Read v3", to = "ICD-10")
 
 Maps are rarely exact, so review them. See `vignette("MAP")`.
 
-# 4. Combine searches
+# 5. Combine searches
 
 The query functions can be combined with `%OR%`, `%AND%` and `%NOT%`:
 

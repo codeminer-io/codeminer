@@ -33,7 +33,8 @@ If it is not set, codeminer uses a default location from
 `codeminer_connect(main = "/path/to/other.duckdb")`.
 
 codeminer connects when you first run a query and manages the connection for
-you. `codeminer_status()` shows the connection and the tables available.
+you. `codeminer_status()` shows the connection, and `get_codeminer_metadata()`
+lists the tables.
 
 # Create an empty database
 
