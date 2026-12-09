@@ -13,23 +13,36 @@
 #'   four: an option the file does not set is cleared, so the file is a
 #'   complete statement of the settings.
 #'
-#' @section Two layers:
+#' @section Pinned or not:
 #' A file holds the settings twice. `settings` is the options as set: a table
 #' left on `"latest"` or on its default filters is left out, so it follows the
 #' database as new versions are added. `resolved` records what every table
-#' used when the file was written: its version and its filters in full. By
-#' default `use_codeminer_settings()` applies `settings` and reports any table
-#' that now resolves differently from `resolved`. With `pinned = TRUE` it
-#' applies `resolved`, to rerun a recipe exactly as it was.
+#' used when the file was written: its version and its filters in full.
+#'
+#' By default `use_codeminer_settings()` applies `settings`, and reports any
+#' table that now resolves differently from `resolved`. Use this to refresh a
+#' codelist on a new release, or to share settings with a colleague whose
+#' database holds other versions. With `pinned = TRUE` it applies `resolved`
+#' instead, so every table uses the version and filters it used when the file
+#' was written: use this to reproduce or audit a result exactly.
 #'
 #' @section Files that do not match the database:
 #' A file that is not a settings file, or is malformed, is refused, and the
 #' session keeps its settings. Entries that do not match the database's
 #' registered tables (an unknown code type, version or filter value) give a
 #' warning, as the options do, and the file still loads, so a file from a
-#' related database can be used. The file's `provenance` is for people: it is
-#' never checked, but `use_codeminer_settings()` says when the file was written
-#' against another build of the database.
+#' related database can be used.
+#'
+#' A table's filters in the file replace its defaults as a whole, so a column
+#' the database has started filtering since the file was written would not be
+#' filtered. `use_codeminer_settings()` warns about these columns, using the
+#' file's `resolved` record to tell a new column from one the file leaves
+#' unfiltered on purpose.
+#'
+#' With `strict = TRUE`, any of these mismatches is an error and nothing is
+#' set. The file's `provenance` is for people: it is never checked, but
+#' `use_codeminer_settings()` says when the file was written against another
+#' build of the database.
 #'
 #' @section Other sources of metadata:
 #' By default the tables are those of the connected database. Like
@@ -52,6 +65,10 @@
 #'   `read_codeminer_settings()`.
 #' @param pinned If `TRUE`, apply the versions and filters every table used
 #'   when the file was written (`resolved`), rather than the settings as set.
+#' @param strict If `TRUE`, refuse a file that does not match the database
+#'   (unknown tables, versions or filter values, or columns filtered by default
+#'   that the file's filters would leave unfiltered), rather than warn. Needs a
+#'   database to check against.
 #' @return `write_codeminer_settings()` returns `path` invisibly.
 #'   `read_codeminer_settings()` returns a `codeminer_settings` object: a list
 #'   with `settings`, `resolved`, `description`, `provenance` and `path`.
@@ -131,6 +148,7 @@ read_codeminer_settings <- function(path) {
 use_codeminer_settings <- function(
   x,
   pinned = FALSE,
+  strict = FALSE,
   metadata = NULL,
   database = NULL
 ) {
@@ -153,9 +171,28 @@ use_codeminer_settings <- function(
   }
   layer <- if (isTRUE(pinned)) x$resolved else x$settings
 
-  context <- settings_context(metadata, NULL, database, required = FALSE)
+  context <- settings_context(
+    metadata,
+    NULL,
+    database,
+    required = isTRUE(strict)
+  )
   if (!is.null(context$tables)) {
-    settings_check_tables(layer, context$tables)
+    mismatches <- settings_check_tables(
+      layer,
+      context$tables,
+      warn = !isTRUE(strict)
+    )
+    new_columns <- if (!is.null(x$resolved)) {
+      settings_new_columns(layer, x$resolved, context$tables)
+    } else {
+      character()
+    }
+    if (isTRUE(strict)) {
+      settings_abort_strict(mismatches, new_columns)
+    } else {
+      settings_warn_new_columns(new_columns)
+    }
   }
 
   old <- settings_set_options(layer)
@@ -481,7 +518,7 @@ settings_warm_option_caches <- function() {
 #' a table can be filtered on any of its columns.
 #' @keywords internal
 #' @noRd
-settings_check_tables <- function(settings, tables) {
+settings_check_tables <- function(settings, tables, warn = TRUE) {
   find_table <- function(type, key) {
     keys <- key
     if (identical(type, "mapping")) {
@@ -582,7 +619,7 @@ settings_check_tables <- function(settings, tables) {
   }
 
   bullets <- c(version_bullets, filter_bullets)
-  if (length(bullets) > 0) {
+  if (warn && length(bullets) > 0) {
     codeminer_warn(
       c(
         "!" = "Some settings do not match the database's registered tables:",
@@ -596,6 +633,132 @@ settings_check_tables <- function(settings, tables) {
     )
   }
   invisible(bullets)
+}
+
+#' Columns the database now filters by default that a file's entries leave out
+#'
+#' A table's entry replaces its default filters as a whole, so a column it
+#' leaves out is not filtered. The file's `resolved` record names every column
+#' a table could be filtered on when the file was written, so a column missing
+#' from it is new to the database since, not one the file chose to leave
+#' unfiltered. Only columns whose defaults leave some value out are reported.
+#'
+#' @param settings The settings being applied.
+#' @param resolved The file's `resolved` layer.
+#' @return A bullet per new column.
+#' @keywords internal
+#' @noRd
+settings_new_columns <- function(settings, resolved, tables) {
+  col_filters <- settings$col_filters
+  if (!is.list(col_filters)) {
+    return(character())
+  }
+  purrr::imap(col_filters, \(layer, type) {
+    field <- settings_version_field(type)
+    purrr::imap(layer, \(entry, key) {
+      if (is_col_filters_off(entry)) {
+        return(character())
+      }
+      keys <- key
+      if (identical(type, "mapping")) {
+        keys <- c(normalize_mapping_key(key), reverse_mapping_key(key))
+      }
+      table <- purrr::detect(tables, \(table) {
+        table$type == type && table$key %in% keys
+      })
+      written_keys <- intersect(keys, names(resolved[[field]]))
+      if (is.null(table) || length(written_keys) == 0) {
+        # A table the file did not know about at all
+        return(character())
+      }
+      written <- if (is.list(resolved$col_filters)) {
+        resolved$col_filters[[type]]
+      }
+      written_entry <- written[intersect(keys, names(written))]
+      if (
+        length(written_entry) == 0 || is_col_filters_off(written_entry[[1]])
+      ) {
+        # The file did not record this table's columns
+        return(character())
+      }
+      known <- union(names(entry), unlist(purrr::map(written_entry, names)))
+      version <- version_for_key(settings[[field]], type, key)
+      if (!version %in% table$versions) {
+        version <- "latest"
+      }
+      spec <- config_table_spec(table, version)
+      restrictive <- purrr::keep(spec, \(col_spec) {
+        length(setdiff(col_spec$values, col_spec$defaults)) > 0
+      })
+      new <- setdiff(names(restrictive), known)
+      purrr::map_chr(new, \(col) {
+        paste0(
+          "\"",
+          table$key,
+          "\" (",
+          type,
+          "): ",
+          col,
+          ", filtered by default to ",
+          paste0("\"", restrictive[[col]]$defaults, "\"", collapse = ", ")
+        )
+      })
+    }) |>
+      purrr::list_c(ptype = character())
+  }) |>
+    purrr::list_c(ptype = character())
+}
+
+#' Warn that columns new to the database will not be filtered
+#' @keywords internal
+#' @noRd
+settings_warn_new_columns <- function(new_columns) {
+  if (length(new_columns) > 0) {
+    codeminer_warn(
+      c(
+        "!" = paste(
+          "The database now filters columns this file does not mention, so",
+          "they will not be filtered:"
+        ),
+        rlang::set_names(
+          cli_literal(new_columns),
+          rep("*", length(new_columns))
+        ),
+        "i" = paste(
+          "A table's entry replaces its default filters as a whole. To",
+          "filter these columns, add them to the file."
+        )
+      ),
+      class = "codeminer_settings_new_filters"
+    )
+  }
+  invisible()
+}
+
+#' Refuse settings that do not match the database, for `strict = TRUE`
+#' @keywords internal
+#' @noRd
+settings_abort_strict <- function(mismatches, new_columns) {
+  if (length(mismatches) + length(new_columns) == 0) {
+    return(invisible())
+  }
+  if (length(new_columns) > 0) {
+    new_columns <- paste0(
+      new_columns,
+      ": new since the file was written, and would not be filtered."
+    )
+  }
+  bullets <- c(mismatches, new_columns)
+  bullets <- rlang::set_names(cli_literal(bullets), rep("x", length(bullets)))
+  codeminer_abort(
+    c(
+      "The settings do not match the database, so they were not applied:",
+      bullets,
+      "i" = "Use {.code strict = FALSE} to apply them with a warning."
+    ),
+    class = "codeminer_settings_unmatched",
+    call = NULL
+  )
 }
 
 #' Report tables that now resolve differently from the file's record
@@ -959,7 +1122,8 @@ settings_from_json_list <- function(x, where, abort) {
     out["col_filters"] <- list(col_filters_from_json(
       x$col_filters,
       paste0(where, "$col_filters"),
-      abort
+      abort,
+      keep_na_columns = identical(where, "resolved")
     ))
   }
   out
@@ -991,7 +1155,12 @@ version_from_json <- function(value, type, where, abort) {
   )
 }
 
-col_filters_from_json <- function(value, where, abort) {
+col_filters_from_json <- function(
+  value,
+  where,
+  abort,
+  keep_na_columns = FALSE
+) {
   if (is.null(value)) {
     return(NA)
   }
@@ -1024,7 +1193,12 @@ col_filters_from_json <- function(value, where, abort) {
       })
     })
   })
-  validate_col_filters_value(layers, call = NULL, check = FALSE)
+  validate_col_filters_value(
+    layers,
+    call = NULL,
+    check = FALSE,
+    keep_na_columns = keep_na_columns
+  )
 }
 
 #' One column's values: `null` is `NA`, and values must be strings

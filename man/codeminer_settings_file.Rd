@@ -18,7 +18,13 @@ write_codeminer_settings(
 
 read_codeminer_settings(path)
 
-use_codeminer_settings(x, pinned = FALSE, metadata = NULL, database = NULL)
+use_codeminer_settings(
+  x,
+  pinned = FALSE,
+  strict = FALSE,
+  metadata = NULL,
+  database = NULL
+)
 }
 \arguments{
 \item{path}{Path to the settings file.}
@@ -41,6 +47,11 @@ the provenance, or a named list from another source (see below).}
 
 \item{pinned}{If \code{TRUE}, apply the versions and filters every table used
 when the file was written (\code{resolved}), rather than the settings as set.}
+
+\item{strict}{If \code{TRUE}, refuse a file that does not match the database
+(unknown tables, versions or filter values, or columns filtered by default
+that the file's filters would leave unfiltered), rather than warn. Needs a
+database to check against.}
 }
 \value{
 \code{write_codeminer_settings()} returns \code{path} invisibly.
@@ -66,15 +77,19 @@ four: an option the file does not set is cleared, so the file is a
 complete statement of the settings.
 }
 }
-\section{Two layers}{
+\section{Pinned or not}{
 
 A file holds the settings twice. \code{settings} is the options as set: a table
 left on \code{"latest"} or on its default filters is left out, so it follows the
 database as new versions are added. \code{resolved} records what every table
-used when the file was written: its version and its filters in full. By
-default \code{use_codeminer_settings()} applies \code{settings} and reports any table
-that now resolves differently from \code{resolved}. With \code{pinned = TRUE} it
-applies \code{resolved}, to rerun a recipe exactly as it was.
+used when the file was written: its version and its filters in full.
+
+By default \code{use_codeminer_settings()} applies \code{settings}, and reports any
+table that now resolves differently from \code{resolved}. Use this to refresh a
+codelist on a new release, or to share settings with a colleague whose
+database holds other versions. With \code{pinned = TRUE} it applies \code{resolved}
+instead, so every table uses the version and filters it used when the file
+was written: use this to reproduce or audit a result exactly.
 }
 
 \section{Files that do not match the database}{
@@ -83,9 +98,18 @@ A file that is not a settings file, or is malformed, is refused, and the
 session keeps its settings. Entries that do not match the database's
 registered tables (an unknown code type, version or filter value) give a
 warning, as the options do, and the file still loads, so a file from a
-related database can be used. The file's \code{provenance} is for people: it is
-never checked, but \code{use_codeminer_settings()} says when the file was written
-against another build of the database.
+related database can be used.
+
+A table's filters in the file replace its defaults as a whole, so a column
+the database has started filtering since the file was written would not be
+filtered. \code{use_codeminer_settings()} warns about these columns, using the
+file's \code{resolved} record to tell a new column from one the file leaves
+unfiltered on purpose.
+
+With \code{strict = TRUE}, any of these mismatches is an error and nothing is
+set. The file's \code{provenance} is for people: it is never checked, but
+\code{use_codeminer_settings()} says when the file was written against another
+build of the database.
 }
 
 \section{Other sources of metadata}{

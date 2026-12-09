@@ -78,7 +78,7 @@ options(old)
 In the app, *Save draft* downloads the draft as a settings file, and *Load*
 reads one into the draft, which you can then review and apply.
 
-# Two layers: as set, and as resolved
+# Pinned or not
 
 A file holds the settings twice:
 
@@ -88,9 +88,18 @@ A file holds the settings twice:
 * `resolved` records what every table used when the file was written: its
   version and its filters in full.
 
-By default `use_codeminer_settings()` applies `settings`, and reports any table
-that now resolves differently from `resolved`, for example because a newer
-release was added. To rerun a recipe exactly as it was, apply `resolved`:
+`use_codeminer_settings()` applies `settings` by default, and says which tables
+now resolve differently from `resolved`, for example because a newer release
+has been added. Leave the file unpinned to:
+
+* refresh a codelist on a new release, keeping your choices but taking the
+  latest version of everything else;
+* share settings with a colleague whose database holds other versions;
+* set defaults for a whole project.
+
+Use it pinned to reproduce or audit a result exactly: every table uses the
+version and filters it used when the file was written, whatever `"latest"` now
+means:
 
 ```{r pinned}
 use_codeminer_settings(path, pinned = TRUE)
@@ -109,15 +118,30 @@ writeLines('{"format": "codeminer_settings", "format_version": 1,
 use_codeminer_settings(bad)
 ```
 
-Entries the database does not register (a code type, a version, or a filter
-value) give a warning when the file is used, not later at a query, and the
-file still loads, so a file from a related database can be used. Filter values
-are checked against the version the file selects for that table:
+Entries the database does not register (a code type, a version or a filter
+value) give a warning when the file is used, not later at a query. The file
+still loads, so you can use a file written against a related database. Filter
+values are checked against the version the file selects for that table:
 
 ```{r unmatched}
 writeLines('{"format": "codeminer_settings", "format_version": 1,
   "settings": {"lookup_version": {"ICD-10": "UKB v9"}}}', bad)
 use_codeminer_settings(bad)
+```
+
+A database may also filter a column that it did not when the file was written,
+such as a new status column with a restrictive default. A table's filters in
+the file replace its defaults as a whole, so that column would not be filtered.
+`use_codeminer_settings()` warns about it: the `resolved` record lists every
+column each table could be filtered on, so a column it does not list is new,
+not one the file leaves unfiltered on purpose. Add the column to the file to
+filter it.
+
+To refuse a file that does not match, rather than warn, use `strict = TRUE`.
+Nothing is set if any entry is unknown or a new column would go unfiltered:
+
+```{r strict, error = TRUE}
+use_codeminer_settings(bad, strict = TRUE)
 ```
 
 The file's `provenance` (when and from what it was written) is for people. It

@@ -432,6 +432,95 @@ test_that("tables that now resolve differently are reported", {
   expect_identical(getOption("codeminer.lookup_version"), c(mv = "v1"))
 })
 
+add_v3_with_status <- function() {
+  suppressMessages(add_lookup_table(
+    data.frame(
+      code = c("A", "B", "C"),
+      description = c("a", "b", "c"),
+      module = c("m1", "m2", "m3"),
+      status = c("on", "on", "off")
+    ),
+    lookup_metadata(
+      "mv",
+      lookup_version = "v3",
+      col_filters = list(
+        module = list(values = c("m1", "m2", "m3"), defaults = c("m1", "m3")),
+        status = list(values = c("on", "off"), defaults = "on")
+      )
+    )
+  ))
+}
+
+test_that("resolved keeps the columns it leaves unfiltered", {
+  local_multi_version_lookup()
+  clear_settings_options()
+  withr::local_options(
+    codeminer.col_filters = list(lookup = list(mv = list(module = NA)))
+  )
+  path <- withr::local_tempfile(fileext = ".json")
+  write_codeminer_settings(path)
+  x <- read_codeminer_settings(path)
+  expect_identical(x$resolved$col_filters$lookup$mv, list(module = NA))
+  # The settings layer drops it, as the options do
+  expect_length(x$settings$col_filters$lookup$mv, 0)
+})
+
+test_that("columns the database now filters by default are reported", {
+  local_multi_version_lookup()
+  clear_settings_options()
+  withr::local_options(
+    codeminer.col_filters = list(lookup = list(mv = list(module = "m1")))
+  )
+  path <- withr::local_tempfile(fileext = ".json")
+  write_codeminer_settings(path)
+  clear_settings_options()
+  # A new release filters a column the file did not know about
+  add_v3_with_status()
+
+  expect_warning(
+    use_codeminer_settings(path),
+    class = "codeminer_settings_new_filters"
+  )
+  expect_snapshot(use_codeminer_settings(path), cnd_class = TRUE)
+
+  # Pinned to v2, which has no status column
+  expect_no_warning(use_codeminer_settings(path, pinned = TRUE))
+})
+
+test_that("strict refuses mismatches and sets nothing", {
+  local_multi_version_lookup()
+  clear_settings_options()
+  withr::local_options(
+    codeminer.col_filters = list(lookup = list(mv = list(module = "m1")))
+  )
+  path <- withr::local_tempfile(fileext = ".json")
+  write_codeminer_settings(path)
+  clear_settings_options()
+
+  expect_no_warning(use_codeminer_settings(path, strict = TRUE))
+  clear_settings_options()
+
+  add_v3_with_status()
+  expect_error(
+    use_codeminer_settings(path, strict = TRUE),
+    class = "codeminer_settings_unmatched"
+  )
+  expect_null(getOption("codeminer.col_filters"))
+
+  bad <- withr::local_tempfile(fileext = ".json")
+  writeLines(
+    '{"format": "codeminer_settings", "format_version": 1,
+      "settings": {"lookup_version": {"mv": "v9"}}}',
+    bad
+  )
+  expect_snapshot(
+    use_codeminer_settings(bad, strict = TRUE),
+    error = TRUE,
+    cnd_class = TRUE
+  )
+  expect_null(getOption("codeminer.lookup_version"))
+})
+
 test_that("without a database, only the format is checked", {
   withr::local_envvar(CODEMINER_DB_PATH = "")
   if (

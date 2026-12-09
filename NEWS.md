@@ -69,7 +69,9 @@
   table resolved to when it was written, which `pinned = TRUE` applies for an
   exact rerun; otherwise tables that now resolve differently are reported. A
   malformed file is refused and sets nothing; entries the database does not
-  register warn when the file is used. JSON `null` means "don't filter" (`NA`)
+  register warn when the file is used, as do columns the database now filters
+  by default that the file's filters would leave unfiltered; `strict = TRUE`
+  makes these errors instead. JSON `null` means "don't filter" (`NA`)
   and is never dropped, and identifiers are always written as strings.
   `codeminer_config_app()` can save its draft as a file and load one, and
   shows the draft as JSON. Example files for each edge case and a JSON Schema
