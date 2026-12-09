@@ -463,3 +463,27 @@ test_that("Load reads a file into the draft without applying it", {
     expect_identical(getOption("codeminer.lookup_version"), c(mv = "v1"))
   })
 })
+
+test_that("the app records the database build in saved files", {
+  local_multi_version_lookup()
+  captured <- NULL
+  local_mocked_bindings(
+    config_app_server = function(tables, ..., database = NULL) {
+      captured <<- database
+      function(input, output, session) NULL
+    }
+  )
+  codeminer_config_app(launch = FALSE)
+  expect_identical(captured, get_database_description())
+
+  metadata <- get_codeminer_metadata()
+  codeminer_config_app(metadata = metadata, launch = FALSE)
+  expect_null(captured)
+
+  codeminer_config_app(
+    metadata = metadata,
+    database = list(built_at = "then"),
+    launch = FALSE
+  )
+  expect_identical(captured, list(built_at = "then"))
+})

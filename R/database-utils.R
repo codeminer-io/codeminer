@@ -21,8 +21,7 @@ get_codeminer_metadata <- function(
   con = NULL
 ) {
   # `_db_metadata` is a single-row DB-level stamp, not a per-table index — it
-  # is intentionally excluded from `get_codeminer_metadata()`. Inspect it via
-  # `codeminer_status()` or by reading the table directly.
+  # is intentionally excluded here. `get_database_description()` reads it.
   type <- rlang::arg_match(
     type,
     sort(setdiff(names(codeminer_metadata_table_names), "db")),
@@ -46,6 +45,54 @@ get_codeminer_metadata <- function(
     return(result[[1L]])
   }
   result
+}
+
+#' Describe the database build
+#'
+#' Returns the build record of the codeminer database: when it was built, its
+#' schema version, and the codeminer version and commit that built it. These
+#' are the fields settings files record in their provenance (see
+#' [write_codeminer_settings()]), so a front end that supplies its own
+#' `metadata` can pass the result as `database` to record the build too.
+#'
+#' @inheritParams get_codeminer_metadata
+#' @return A named list with any of `built_at`, `schema_version`,
+#'   `built_with_codeminer_version` and `built_with_sha`, each a string.
+#'   Fields the database does not record are left out, so an empty list means
+#'   the database records no build.
+#' @seealso [get_codeminer_metadata()] for the tables the database holds,
+#'   [codeminer_status()] for the session.
+#' @export
+#' @examples
+#' create_dummy_database()
+#' get_database_description()
+get_database_description <- function(con = NULL) {
+  con <- get_db_con(con)
+  tbl <- codeminer_metadata_table_names$db
+  empty <- rlang::set_names(list(), character())
+  if (!table_exists(con, tbl)) {
+    return(empty)
+  }
+  row <- read_table_from_db(con, tbl)
+  if (nrow(row) == 0) {
+    return(empty)
+  }
+  fields <- c(
+    built_at = "built_at",
+    schema_version = "schema_version",
+    built_with_codeminer_version = "codeminer_version",
+    built_with_sha = "codeminer_remote_sha"
+  )
+  fields |>
+    purrr::map(\(col) {
+      value <- row[[col]]
+      if (is.null(value) || is.na(value[[1]])) {
+        NULL
+      } else {
+        as.character(value[[1]])
+      }
+    }) |>
+    purrr::compact()
 }
 
 # Return the lookup metadata table as a data frame.

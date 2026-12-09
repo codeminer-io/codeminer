@@ -50,13 +50,18 @@
 #' as `metadata`: a list with any of `lookup`, `relationship` and `mapping`,
 #' each a data frame shaped like the corresponding element of
 #' [get_codeminer_metadata()], including its `col_filters` column. `source`
-#' is shown in the header in place of the database path. The app then sets
-#' the same options, so it suits any front end that reads them.
+#' is shown in the header in place of the database path, and `database`
+#' describes the database build in the provenance of settings files saved
+#' from the app (see [get_database_description()]). The app then sets the
+#' same options, so it suits any front end that reads them.
 #'
 #' @param metadata `NULL` (the default) for the connected database, or the
 #'   table metadata from another source (see below).
 #' @param source A short description of where `metadata` comes from, shown in
 #'   the header. Defaults to the database path.
+#' @param database `NULL` (the default) to describe the connected database in
+#'   the provenance of saved settings files, or a named list from another
+#'   source (see below).
 #' @param launch If `TRUE` (the default in an interactive session), run the
 #'   app. If `FALSE`, return it without running it.
 #' @return When `launch` is `TRUE`, the `options()` call for the session's
@@ -72,6 +77,7 @@
 codeminer_config_app <- function(
   metadata = NULL,
   source = NULL,
+  database = NULL,
   launch = interactive()
 ) {
   rlang::check_installed("shiny", reason = "to run the configuration app.")
@@ -83,14 +89,13 @@ codeminer_config_app <- function(
     if (is.null(source)) {
       source <- .codeminer_env$db_path
     }
-    database <- db_build_description(.codeminer_env$con)
+    database <- database %||% get_database_description(.codeminer_env$con)
   } else {
     tables <- config_app_tables(
       check_config_app_metadata(metadata),
       local = FALSE
     )
     file_source <- source
-    database <- NULL
   }
   if (length(tables) == 0) {
     codeminer_abort(

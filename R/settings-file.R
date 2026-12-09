@@ -50,7 +50,8 @@
 #' another source as `metadata` (the shape [get_codeminer_metadata()]
 #' returns), with `source`, a short label for where it comes from, and
 #' `database`, a named list describing the database build (`built_at`,
-#' `schema_version`, `built_with_codeminer_version`, `built_with_sha`).
+#' `schema_version`, `built_with_codeminer_version`, `built_with_sha`), as
+#' [get_database_description()] returns.
 #'
 #' @param path Path to the settings file.
 #' @param overwrite Whether to replace an existing file.
@@ -423,41 +424,8 @@ settings_context <- function(metadata, source, database, required) {
     tables = config_app_tables(.codeminer_env$metadata, local = TRUE),
     local = TRUE,
     source = source,
-    database = database %||% db_build_description(.codeminer_env$con)
+    database = database %||% get_database_description(.codeminer_env$con)
   )
-}
-
-#' The connected database's build, from its `_db_metadata` record
-#' @return A named list, or `NULL` when the database has no record.
-#' @keywords internal
-#' @noRd
-db_build_description <- function(con) {
-  tbl <- codeminer_metadata_table_names$db
-  row <- tryCatch(
-    {
-      if (!table_exists(con, tbl)) {
-        return(NULL)
-      }
-      DBI::dbGetQuery(
-        con,
-        glue::glue_sql("SELECT * FROM {`tbl`} LIMIT 1", .con = con)
-      )
-    },
-    error = function(e) NULL
-  )
-  if (is.null(row) || nrow(row) == 0) {
-    return(NULL)
-  }
-  field <- function(col) {
-    value <- row[[col]]
-    if (is.null(value) || is.na(value[[1]])) NULL else as.character(value[[1]])
-  }
-  purrr::compact(list(
-    built_at = field("built_at"),
-    schema_version = field("schema_version"),
-    built_with_codeminer_version = field("codeminer_version"),
-    built_with_sha = field("codeminer_remote_sha")
-  ))
 }
 
 #' The provenance block of a new file

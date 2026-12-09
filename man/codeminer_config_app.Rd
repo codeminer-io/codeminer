@@ -4,7 +4,12 @@
 \alias{codeminer_config_app}
 \title{Choose table versions and column filters in an app}
 \usage{
-codeminer_config_app(metadata = NULL, source = NULL, launch = interactive())
+codeminer_config_app(
+  metadata = NULL,
+  source = NULL,
+  database = NULL,
+  launch = interactive()
+)
 }
 \arguments{
 \item{metadata}{\code{NULL} (the default) for the connected database, or the
@@ -12,6 +17,10 @@ table metadata from another source (see below).}
 
 \item{source}{A short description of where \code{metadata} comes from, shown in
 the header. Defaults to the database path.}
+
+\item{database}{\code{NULL} (the default) to describe the connected database in
+the provenance of saved settings files, or a named list from another
+source (see below).}
 
 \item{launch}{If \code{TRUE} (the default in an interactive session), run the
 app. If \code{FALSE}, return it without running it.}
@@ -75,8 +84,10 @@ that reads the same metadata from elsewhere, such as a server, can pass it
 as \code{metadata}: a list with any of \code{lookup}, \code{relationship} and \code{mapping},
 each a data frame shaped like the corresponding element of
 \code{\link[=get_codeminer_metadata]{get_codeminer_metadata()}}, including its \code{col_filters} column. \code{source}
-is shown in the header in place of the database path. The app then sets
-the same options, so it suits any front end that reads them.
+is shown in the header in place of the database path, and \code{database}
+describes the database build in the provenance of settings files saved
+from the app (see \code{\link[=get_database_description]{get_database_description()}}). The app then sets the
+same options, so it suits any front end that reads them.
 }
 
 \examples{
