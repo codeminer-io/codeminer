@@ -63,13 +63,15 @@ create_dummy_database()
 type's codes and descriptions:
 
 ```{r lookup-tables}
-get_codeminer_metadata("lookup")[c("code_type", "lookup_version")]
+get_codeminer_metadata("lookup") |>
+  dplyr::select(code_type, lookup_version)
 ```
 
 Mapping tables map codes from one type to another:
 
 ```{r mapping-tables}
-get_codeminer_metadata("mapping")[c("from_code_type", "to_code_type")]
+get_codeminer_metadata("mapping") |>
+  dplyr::select(from_code_type, to_code_type)
 ```
 
 Relationship tables hold each code type's hierarchy, which `CHILDREN()` uses.
