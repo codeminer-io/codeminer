@@ -21,7 +21,10 @@
 #'   * Relationship table: `"sct_relationship"`
 #'   * Mapping tables: `"sct_icd10"`, `"sct_opcs4"`
 #'
-#'   By default, adds all tables.
+#'   The default, `NULL`, adds all tables. For an early release whose map
+#'   snapshot files have no rows, the mapping tables are then skipped with a
+#'   warning (see [read_snomed_ct_uk_monolith()]), and only the lookup and
+#'   relationship tables are added.
 #' @param version Character string specifying the version label for the SNOMED
 #'   CT release. If not provided, it will be derived from the zip filename or
 #'   folder name.
@@ -89,7 +92,7 @@
 #' }
 add_snomed_ct_uk_monolith <- function(
   path = get_snomed_ct_uk_monolith(),
-  tables = c("sct_lookup", "sct_relationship", "sct_icd10", "sct_opcs4"),
+  tables = NULL,
   version = NULL,
   source = "https://isd.digital.nhs.uk/trud/",
   .icd10_refset_id = "999002271000000101",
@@ -112,7 +115,9 @@ add_snomed_ct_uk_monolith <- function(
     sct_opcs4 = "mapping"
   )
 
-  sel <- names(expected_names) %in% tables
+  # `NULL` checks for every table but is passed on as `NULL`, so the reader
+  # can skip mapping tables a release has no rows for.
+  sel <- is.null(tables) | names(expected_names) %in% tables
   if (tables_all_exist(expected_names[sel], expected_types[sel])) {
     codeminer_inform(
       "All requested SNOMED CT tables already exist for version {.val {version}}, skipping."

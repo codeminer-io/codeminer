@@ -6,7 +6,7 @@
 \usage{
 add_snomed_ct_uk_monolith(
   path = get_snomed_ct_uk_monolith(),
-  tables = c("sct_lookup", "sct_relationship", "sct_icd10", "sct_opcs4"),
+  tables = NULL,
   version = NULL,
   source = "https://isd.digital.nhs.uk/trud/",
   .icd10_refset_id = "999002271000000101",
@@ -30,7 +30,10 @@ Default uses \code{\link[=get_snomed_ct_uk_monolith]{get_snomed_ct_uk_monolith()
 \item Mapping tables: \code{"sct_icd10"}, \code{"sct_opcs4"}
 }
 
-By default, adds all tables.}
+The default, \code{NULL}, adds all tables. For an early release whose map
+snapshot files have no rows, the mapping tables are then skipped with a
+warning (see \code{\link[=read_snomed_ct_uk_monolith]{read_snomed_ct_uk_monolith()}}), and only the lookup and
+relationship tables are added.}
 
 \item{version}{Character string specifying the version label for the SNOMED
 CT release. If not provided, it will be derived from the zip filename or

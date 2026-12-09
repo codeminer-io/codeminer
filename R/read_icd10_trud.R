@@ -49,10 +49,11 @@ read_icd10_trud <- function(
     }
 
     cli::cli_inform("Extracting ICD-10 from zip file...")
-    extract_dir <- file.path(tempdir(), "codeminer_icd10_extract")
-    if (!dir.exists(extract_dir)) {
-      dir.create(extract_dir, recursive = TRUE)
-    }
+    # Extract into a fresh folder on each call, so a second release read in
+    # the same session never lands next to the first, and remove it on exit.
+    extract_dir <- tempfile("codeminer_icd10_extract")
+    dir.create(extract_dir, recursive = TRUE)
+    on.exit(unlink(extract_dir, recursive = TRUE), add = TRUE)
     utils::unzip(path, exdir = extract_dir, overwrite = TRUE)
 
     extracted_dirs <- list.dirs(

@@ -505,3 +505,161 @@ test_that("read_snomed_ct_uk_monolith() errors on an unmatched ICD-10 refset", {
     "No rows found for ICD-10 map refset"
   )
 })
+
+test_that("read_snomed_ct_uk_monolith() errors on an unmatched explicit OPCS-4 refset", {
+  expect_error(
+    suppressMessages(
+      read_snomed_ct_uk_monolith(
+        dummy_snomed_ct_uk_monolith_path(),
+        tables = "sct_opcs4",
+        .opcs4_refset_id = "000999000"
+      )
+    ),
+    "No rows found for OPCS-4 map refset"
+  )
+})
+
+# Several releases in one session --------------------------------------------
+
+# Copy the dummy release to a folder called `release_name`, optionally editing
+# its map snapshot file, and return the folder path.
+local_dummy_monolith_dir <- function(
+  release_name,
+  edit_maps = identity,
+  .envir = parent.frame()
+) {
+  tmp <- withr::local_tempdir(.local_envir = .envir)
+  release_dir <- file.path(tmp, release_name)
+  fs::dir_copy(dummy_snomed_ct_uk_monolith_path(), release_dir)
+
+  map_dir <- file.path(release_dir, "Snapshot", "Refset", "Map")
+  list.files(map_dir, "ExtendedMap.*Snapshot", full.names = TRUE) |>
+    purrr::walk(\(f) {
+      fread_sct(f) |>
+        edit_maps() |>
+        data.table::fwrite(f, sep = "\t", quote = FALSE)
+    })
+
+  release_dir
+}
+
+# Zip a release folder made by `local_dummy_monolith_dir()`.
+zip_dummy_monolith_dir <- function(release_dir) {
+  zip_path <- paste0(release_dir, ".zip")
+  withr::with_dir(
+    dirname(release_dir),
+    utils::zip(
+      zipfile = basename(zip_path),
+      files = basename(release_dir),
+      flags = "-rq"
+    )
+  )
+  zip_path
+}
+
+test_that("read_snomed_ct_uk_monolith() reads two zipped releases in one session", {
+  zip_a <- zip_dummy_monolith_dir(local_dummy_monolith_dir("Monolith_A"))
+  zip_b <- zip_dummy_monolith_dir(local_dummy_monolith_dir("Monolith_B"))
+
+  result_a <- suppressMessages(read_snomed_ct_uk_monolith(zip_a))
+  result_b <- suppressMessages(read_snomed_ct_uk_monolith(zip_b))
+  # The same release again with different tables also re-extracts cleanly.
+  result_a2 <- suppressMessages(
+    read_snomed_ct_uk_monolith(zip_a, tables = "sct_lookup")
+  )
+
+  expect_equal(
+    result_a$sct_lookup$lookup$metadata$lookup_version,
+    "Monolith_A.zip"
+  )
+  expect_equal(
+    result_b$sct_lookup$lookup$metadata$lookup_version,
+    "Monolith_B.zip"
+  )
+  expect_named(result_a2, "sct_lookup")
+  expect_equal(
+    nrow(result_a2$sct_lookup$lookup$table),
+    nrow(result_b$sct_lookup$lookup$table)
+  )
+})
+
+test_that("read_snomed_ct_uk_monolith() removes its extracted folder", {
+  zip_path <- zip_dummy_monolith_dir(local_dummy_monolith_dir("Monolith_A"))
+  before <- list.files(tempdir(), "^codeminer_snomed_extract")
+
+  suppressMessages(read_snomed_ct_uk_monolith(zip_path, tables = "sct_lookup"))
+
+  expect_equal(list.files(tempdir(), "^codeminer_snomed_extract"), before)
+})
+
+# Releases without map rows ------------------------------------------------
+
+test_that("read_snomed_ct_uk_monolith() skips header-only maps with default tables", {
+  dir <- local_dummy_monolith_dir("Monolith_no_maps", \(x) x[0, ])
+
+  expect_warning(
+    result <- suppressMessages(read_snomed_ct_uk_monolith(dir)),
+    class = "codeminer_warning_snomed_no_map_rows"
+  )
+  expect_named(result, c("sct_lookup", "sct_relationship"))
+  expect_gt(nrow(result$sct_lookup$lookup$table), 0)
+})
+
+test_that("read_snomed_ct_uk_monolith() names the release when skipping maps", {
+  dir <- local_dummy_monolith_dir("Monolith_no_maps", \(x) x[0, ])
+
+  expect_warning(
+    suppressMessages(read_snomed_ct_uk_monolith(dir, version = "v_no_maps")),
+    "v_no_maps.*no map rows"
+  )
+})
+
+test_that("read_snomed_ct_uk_monolith() errors on header-only maps asked for by name", {
+  dir <- local_dummy_monolith_dir("Monolith_no_maps", \(x) x[0, ])
+
+  list(
+    "sct_icd10",
+    "sct_opcs4",
+    c("sct_lookup", "sct_relationship", "sct_icd10", "sct_opcs4")
+  ) |>
+    purrr::walk(\(tables) {
+      expect_error(
+        suppressMessages(read_snomed_ct_uk_monolith(dir, tables = tables)),
+        class = "codeminer_error_snomed_no_map_rows"
+      )
+    })
+  expect_error(
+    suppressMessages(read_snomed_ct_uk_monolith(dir, tables = "sct_icd10")),
+    "sct_lookup.*sct_relationship"
+  )
+})
+
+test_that("read_snomed_ct_uk_monolith() keeps the ICD-10 refset guard when maps have other rows", {
+  dir <- local_dummy_monolith_dir(
+    "Monolith_other_refset",
+    \(x) dplyr::mutate(x, refsetId = "000999000")
+  )
+
+  expect_error(
+    suppressMessages(read_snomed_ct_uk_monolith(dir)),
+    "No rows found for ICD-10 map refset"
+  )
+})
+
+test_that("add_snomed_ct_uk_monolith() adds only lookup and relationship for header-only maps", {
+  dir <- local_dummy_monolith_dir("Monolith_no_maps", \(x) x[0, ])
+  local_build_temp_database()
+
+  expect_warning(
+    result <- suppressMessages(
+      add_snomed_ct_uk_monolith(path = dir, version = "v_no_maps")
+    ),
+    class = "codeminer_warning_snomed_no_map_rows"
+  )
+
+  expect_named(result, c("sct_lookup", "sct_relationship"))
+  con <- connect_to_db()
+  expect_true(table_exists(con, "SNOMED CT_v_no_maps"))
+  expect_false(table_exists(con, "SNOMED CT_ICD-10_v_no_maps"))
+  expect_false(table_exists(con, "SNOMED CT_OPCS-4_v_no_maps"))
+})

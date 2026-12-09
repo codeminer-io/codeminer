@@ -21,7 +21,10 @@
 #'   * Relationship table: `"sct_relationship"`
 #'   * Mapping tables: `"sct_icd10"`, `"sct_opcs4"`
 #'
-#'   By default, all tables are read.
+#'   The default, `NULL`, reads all tables. Early releases (for example
+#'   32.11.0, March 2022) ship map snapshot files with headers but no rows; with
+#'   the default, the mapping tables are then skipped with a warning. Naming a
+#'   mapping table explicitly for such a release is an error.
 #' @param version Character string specifying the version label for the SNOMED
 #'   CT release. If not provided, it will be derived from the zip filename or
 #'   folder name.
@@ -40,7 +43,8 @@
 #'   to override. This is an advanced parameter that typically does not need to
 #'   be changed.
 #'
-#' @return A named list with elements corresponding to requested tables, each
+#' @return A named list with elements corresponding to requested tables (less
+#'   any mapping tables skipped because the release has no map rows), each
 #'   containing tables and metadata:
 #' * `sct_lookup`: Lookup table with SNOMED CT concepts and descriptions.
 #'   Contains `table` (data.table) and `metadata` (list).
@@ -79,7 +83,7 @@
 #' @export
 read_snomed_ct_uk_monolith <- function(
   path,
-  tables = c("sct_lookup", "sct_relationship", "sct_icd10", "sct_opcs4"),
+  tables = NULL,
   version = NULL,
   source = "https://isd.digital.nhs.uk/trud/",
   .icd10_refset_id = "999002271000000101",
@@ -89,18 +93,22 @@ read_snomed_ct_uk_monolith <- function(
   snomed_code_type <- "SNOMED CT"
   icd10_code_type <- "ICD-10"
   opcs4_code_type <- "OPCS-4"
+  all_tables <- c("sct_lookup", "sct_relationship", "sct_icd10", "sct_opcs4")
+  map_tables <- c("sct_icd10", "sct_opcs4")
 
   # 1. Validation -----------------------------------------------------------
   if (!file.exists(path) && !dir.exists(path)) {
     cli::cli_abort("Path does not exist: {.path {path}}")
   }
 
-  # Validate tables argument
-  rlang::arg_match(
-    tables,
-    values = c("sct_lookup", "sct_relationship", "sct_icd10", "sct_opcs4"),
-    multiple = TRUE
-  )
+  # Validate tables argument. `NULL` means "everything available": the caller
+  # did not ask for the mapping tables by name, so a release without map rows
+  # can skip them (see below) rather than fail.
+  tables_default <- is.null(tables)
+  if (tables_default) {
+    tables <- all_tables
+  }
+  rlang::arg_match(tables, values = all_tables, multiple = TRUE)
 
   # Handle zip file input - extract on-demand
   if (
@@ -116,10 +124,11 @@ read_snomed_ct_uk_monolith <- function(
     }
 
     # Extract to temp directory
-    extract_dir <- file.path(tempdir(), "codeminer_snomed_extract")
-    if (!dir.exists(extract_dir)) {
-      dir.create(extract_dir, recursive = TRUE)
-    }
+    # Extract into a fresh folder on each call, so a second release read in
+    # the same session never lands next to the first, and remove it on exit.
+    extract_dir <- tempfile("codeminer_snomed_extract")
+    dir.create(extract_dir, recursive = TRUE)
+    on.exit(unlink(extract_dir, recursive = TRUE), add = TRUE)
 
     utils::unzip(path, exdir = extract_dir, overwrite = TRUE)
 
@@ -175,9 +184,50 @@ read_snomed_ct_uk_monolith <- function(
   # 2. File Discovery -------------------------------------------------------
   # Uses the extracted helper 'find_snomed_file'
 
-  # Determine which files need to be loaded
+  # Load the map snapshot first: early releases ship it with headers only, and
+  # that decides which mapping tables can be built at all.
+  need_map <- any(map_tables %in% tables)
+  if (need_map) {
+    path_map_all <- find_snomed_file(
+      refset_dir,
+      "^der2_.*ExtendedMap.*Snapshot"
+    )
+    cli::cli_inform("Loading Clinical Code Mappings...")
+    # There may be more than one matching file
+    raw_maps <- purrr::map(path_map_all, fread_sct) |>
+      dplyr::bind_rows()
+
+    if (nrow(raw_maps) == 0) {
+      requested_maps <- intersect(map_tables, tables)
+      map_files <- basename(path_map_all)
+      header_only_note <- paste(
+        "Its map snapshot files ({.file {map_files}}) have headers only,",
+        "as in early UK Monolith releases."
+      )
+      if (!tables_default) {
+        codeminer_abort(
+          c(
+            "x" = "SNOMED CT release {.val {version}} has no map rows, so {.val {requested_maps}} cannot be read.",
+            "i" = header_only_note,
+            "i" = "Read the other tables with {.code tables = c(\"sct_lookup\", \"sct_relationship\")}."
+          ),
+          class = "codeminer_error_snomed_no_map_rows"
+        )
+      }
+      codeminer_warn(
+        c(
+          "!" = "SNOMED CT release {.val {version}} has no map rows, so {.val {requested_maps}} {?is/are} skipped.",
+          "i" = header_only_note
+        ),
+        class = "codeminer_warning_snomed_no_map_rows"
+      )
+      tables <- setdiff(tables, map_tables)
+      need_map <- FALSE
+    }
+  }
+
+  # Determine which other files need to be loaded
   need_terminology <- any(c("sct_lookup", "sct_relationship") %in% tables)
-  need_map <- any(c("sct_icd10", "sct_opcs4") %in% tables)
   # Descriptions are also needed (just to read the refset concept terms) when
   # auto-detecting the OPCS-4 map refset, even for map-only builds.
   need_desc <- need_terminology ||
@@ -192,13 +242,6 @@ read_snomed_ct_uk_monolith <- function(
 
   if ("sct_relationship" %in% tables) {
     path_rel <- find_snomed_file(term_dir, "^sct2_Relationship_.*Snapshot")
-  }
-
-  if (need_map) {
-    path_map_all <- find_snomed_file(
-      refset_dir,
-      "^der2_.*ExtendedMap.*Snapshot"
-    )
   }
 
   # 3. Data Loading & Processing --------------------------------------------
@@ -327,11 +370,6 @@ read_snomed_ct_uk_monolith <- function(
 
   # --- Clinical Code Mappings ---
   if (need_map) {
-    cli::cli_inform("Loading Clinical Code Mappings...")
-    # There may be more than one matching file
-    raw_maps <- purrr::map(path_map_all, fread_sct) |>
-      dplyr::bind_rows()
-
     # Like relationships, map rows carry an `active` flag: retired (`"0"`) rows
     # are kept in the release for history but no longer hold.
     sct_map_col_filters <- list(
@@ -414,6 +452,18 @@ read_snomed_ct_uk_monolith <- function(
         .data$refsetId == .env$opcs4_refset_id,
         !stringr::str_detect(.data$mapTarget, "#")
       )
+
+    # As for ICD-10: an explicit refset id with no rows fails loudly rather
+    # than silently storing an empty mapping table.
+    if (nrow(sct_opcs4_table) == 0) {
+      codeminer_abort(c(
+        "x" = "No rows found for OPCS-4 map refset {.val {opcs4_refset_id}}.",
+        "i" = paste(
+          "The refset id may have changed in this release; pass an explicit",
+          "{.arg .opcs4_refset_id}, or leave it {.code NULL} to auto-detect."
+        )
+      ))
+    }
 
     sct_opcs4_metadata <- mapping_metadata(
       from_code_type = snomed_code_type,
