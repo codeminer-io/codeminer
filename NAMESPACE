@@ -2,6 +2,7 @@
 
 S3method(print,codeminer_codelist)
 S3method(print,codeminer_col_filters)
+S3method(print,codeminer_settings)
 export("%AND%")
 export("%NOT%")
 export("%OR%")
@@ -72,6 +73,7 @@ export(get_ukb_resource_592)
 export(lookup_metadata)
 export(mapping_metadata)
 export(option_version)
+export(read_codeminer_settings)
 export(read_cprd_aurum)
 export(read_icd10_phecode_map_dummy)
 export(read_icd10_trud)
@@ -95,9 +97,11 @@ export(remove_relationship_table)
 export(update_lookup_metadata)
 export(update_mapping_metadata)
 export(update_relationship_metadata)
+export(use_codeminer_settings)
 export(validate_database)
 export(with_col_filters)
 export(with_type)
+export(write_codeminer_settings)
 importFrom(rlang,
   .data,
   .env

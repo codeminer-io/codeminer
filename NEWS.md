@@ -62,6 +62,22 @@
   the table metadata from elsewhere can pass it as `metadata`, in the shape
   `get_codeminer_metadata()` returns (#200).
 
+* New settings files: `write_codeminer_settings()` saves the table versions
+  and column filters as JSON, `read_codeminer_settings()` reads and checks a
+  file without changing the session, and `use_codeminer_settings()` sets the
+  four options from it. A file records the settings as set, and what every
+  table resolved to when it was written, which `pinned = TRUE` applies for an
+  exact rerun; otherwise tables that now resolve differently are reported. A
+  malformed file is refused and sets nothing; entries the database does not
+  register warn when the file is used, as do columns the database now filters
+  by default that the file's filters would leave unfiltered; `strict = TRUE`
+  makes these errors instead. JSON `null` means "don't filter" (`NA`)
+  and is never dropped, and identifiers are always written as strings.
+  `codeminer_config_app()` can save its draft as a file and load one, and
+  shows the draft as JSON. Example files for each edge case and a JSON Schema
+  are in `inst/extdata/settings/`, and `vignette("settings-files")` describes
+  the format. jsonlite moves from Suggests to Imports (#205).
+
 * Documentation fixes: `preferred_description_only` defaults to `TRUE` and
   `chunk_batch_size` to 200000, as the code always did.
 

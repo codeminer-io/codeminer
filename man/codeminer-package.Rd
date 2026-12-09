@@ -6,6 +6,8 @@
 \alias{codeminer-package}
 \title{codeminer: Functions for Mapping Between Clinical Coding Systems}
 \description{
+\if{html}{\figure{logo.png}{options: style='float: right' alt='logo' width='120'}}
+
 Functions for mapping between clinical coding systems.
 }
 \seealso{

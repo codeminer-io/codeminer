@@ -283,12 +283,22 @@ escape_cli <- function(x) {
 #'
 #' @param x A type-layered list or `codeminer_col_filters` object.
 #' @param call The calling environment for error messages.
+#' @param check Whether to warn about entries that do not match the registered
+#'   tables. Off where the caller checks them itself, as settings files do.
+#' @param keep_na_columns Whether to keep `NA` column entries rather than drop
+#'   them. They mean the same, but a settings file's record of what a table
+#'   used keeps them, to tell a column left unfiltered from one that is new.
 #' @return The normalised type-layered list: mapping keys canonicalised,
 #'   `NA`/`NULL` table entries normalised to `NA`, values coerced to
 #'   character, `NA` column entries dropped.
 #' @keywords internal
 #' @noRd
-validate_col_filters_value <- function(x, call = rlang::caller_env()) {
+validate_col_filters_value <- function(
+  x,
+  call = rlang::caller_env(),
+  check = TRUE,
+  keep_na_columns = FALSE
+) {
   if (!is.list(x)) {
     codeminer_abort(
       paste0(
@@ -350,10 +360,17 @@ validate_col_filters_value <- function(x, call = rlang::caller_env()) {
     if (type == "mapping" && length(layer) > 0) {
       layer <- normalize_mapping_keys(layer)
     }
-    x[[type]] <- validate_col_filter_layer(layer, type, call = call)
+    x[[type]] <- validate_col_filter_layer(
+      layer,
+      type,
+      call = call,
+      keep_na_columns = keep_na_columns
+    )
   }
 
-  check_col_filters_registered(x)
+  if (check) {
+    check_col_filters_registered(x)
+  }
   x
 }
 
@@ -370,7 +387,12 @@ validate_col_filters_value <- function(x, call = rlang::caller_env()) {
 #' @return The normalised layer.
 #' @keywords internal
 #' @noRd
-validate_col_filter_layer <- function(pins, type, call = rlang::caller_env()) {
+validate_col_filter_layer <- function(
+  pins,
+  type,
+  call = rlang::caller_env(),
+  keep_na_columns = FALSE
+) {
   if (!is.list(pins) || (length(pins) > 0 && !rlang::is_named(pins))) {
     codeminer_abort(
       "{.arg {type}} must be a named list.",
@@ -415,7 +437,11 @@ validate_col_filter_layer <- function(pins, type, call = rlang::caller_env()) {
       # NA (or JSON null) at column level means "this column unfiltered" —
       # i.e. omit it from the replacement set.
       if (is.null(values) || is_col_filters_off(values)) {
-        pins[[key]][[col]] <- NULL
+        if (keep_na_columns) {
+          pins[[key]][col] <- list(NA)
+        } else {
+          pins[[key]][[col]] <- NULL
+        }
         next
       }
       # jsonlite parses an empty JSON array as list(); treat as an empty

@@ -1,0 +1,87 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://codeminer-io.github.io/codeminer/codeminer-settings.schema.json",
+  "title": "codeminer settings file, format version 1",
+  "description": "Table versions and column filters for codeminer queries. See vignette(\"settings-files\") in the codeminer R package.",
+  "type": "object",
+  "required": ["format", "format_version", "settings"],
+  "properties": {
+    "format": { "const": "codeminer_settings" },
+    "format_version": { "const": 1 },
+    "description": { "type": "string" },
+    "settings": { "$ref": "#/definitions/layer" },
+    "resolved": { "$ref": "#/definitions/layer" },
+    "provenance": {
+      "type": "object",
+      "description": "For people. Never checked when reading.",
+      "properties": {
+        "written_at": { "type": "string" },
+        "codeminer_version": { "type": "string" },
+        "source": { "type": "string" },
+        "database": {
+          "type": "object",
+          "properties": {
+            "built_at": { "type": "string" },
+            "schema_version": { "type": "string" },
+            "built_with_codeminer_version": { "type": "string" },
+            "built_with_sha": { "type": "string" }
+          }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "layer": {
+      "type": "object",
+      "description": "An absent key leaves that setting unset (latest versions, default filters).",
+      "properties": {
+        "lookup_version": { "$ref": "#/definitions/versions" },
+        "relationship_version": { "$ref": "#/definitions/versions" },
+        "map_version": { "$ref": "#/definitions/versions" },
+        "col_filters": {
+          "description": "null: nothing is filtered.",
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "propertyNames": { "enum": ["lookup", "relationship", "mapping"] },
+              "additionalProperties": {
+                "type": "object",
+                "description": "Keyed by code type, or \"from > to\" for mappings.",
+                "additionalProperties": { "$ref": "#/definitions/table_filters" }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "versions": {
+      "description": "One version for every table, or versions keyed by code type (\"from > to\" for mappings).",
+      "oneOf": [
+        { "type": "string", "minLength": 1 },
+        {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": { "type": "string", "minLength": 1 }
+        }
+      ]
+    },
+    "table_filters": {
+      "description": "null: the table is not filtered. An object replaces the table's default filters as a whole.",
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "additionalProperties": {
+            "description": "null: the column is not filtered. []: no value is kept.",
+            "oneOf": [
+              { "type": "null" },
+              { "type": "string" },
+              { "type": "array", "items": { "type": "string" } }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

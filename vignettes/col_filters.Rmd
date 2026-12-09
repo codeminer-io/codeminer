@@ -231,6 +231,11 @@ cf$lookup$Demo$module <- "core"
 CODES("all", type = "Demo", col_filters = cf)$code
 ```
 
+To keep filters between sessions, or share them, save them in a settings file
+with `write_codeminer_settings()` rather than writing this list to JSON
+yourself: a plain `jsonlite::fromJSON()` turns a `null` ("don't filter") into
+a missing entry ("use the defaults"). See `vignette("settings-files")`.
+
 Opt-in columns are still fully visible under
 `get_col_filters("spec")` for discovery — they are only absent
 from the applied-defaults shape.
