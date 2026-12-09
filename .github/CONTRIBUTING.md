@@ -1,86 +1,49 @@
-# Contributing to codemapper
+# Contributing to codeminer
 
-<!-- This CONTRIBUTING.md is adapted from https://gist.github.com/peterdesmet/e90a1b0dc17af6c12daf6e8b2f044e7c -->
+Thanks for considering contributing to codeminer!
 
-First of all, thanks for considering contributing to codemapper! 👍 It's people like you that make it rewarding for us - the project maintainers - to work on codemapper. 😊
+[issues]: https://github.com/codeminer-io/codeminer/issues
+[new_issue]: https://github.com/codeminer-io/codeminer/issues/new
+[website]: https://codeminer-io.github.io/codeminer/
+[dev_guide]: https://codeminer-io.github.io/codeminer/articles/developer-guide.html#schema-versioning
 
-codemapper is an open source project, maintained by people who care. We are not directly funded to do so.
+## Questions, bugs and ideas
 
-[repo]: https://github.com/rmgpanw/codemapper
-[issues]: https://github.com/rmgpanw/codemapper/issues
-[new_issue]: https://github.com/rmgpanw/codemapper/issues/new
-[website]: https://rmgpanw.github.io/codemapper
-[citation]: https://rmgpanw.github.io/codemapper/authors.html
-[email]: mailto:alasdair.warwick06@gmail.com
+* **Ask a question:** check the [documentation][website] first. Still stuck? Post your question as an [issue on GitHub][new_issue].
+* **Report a bug:** open an [issue][new_issue] with a minimal reproducible example (ideally made with [reprex](https://reprex.tidyverse.org/)), your operating system and the output of `sessionInfo()`.
+* **Propose an idea:** check the [issue list][issues] to see whether it has been suggested already. If not, open an [issue][new_issue] explaining how it would work, and keep the scope as narrow as possible.
 
-## Code of conduct
+For anything more than a small fix, please open an issue to discuss the change before starting on a pull request.
 
-Please note that this project is released with a [Contributor Code of Conduct](CODE_OF_CONDUCT.md). By participating in this project you agree to abide by its terms.
+## Development setup
 
-## How you can contribute
+Install a [recent version of R](https://www.r-project.org/) (`>= 4.5.0`) and [`pak`](https://pak.r-lib.org/):
 
-There are several ways you can contribute to this project. If you want to know more about why and how to contribute to open source projects like this one, see this [Open Source Guide](https://opensource.guide/how-to-contribute/).
+```r
+install.packages("pak")
+```
 
-### Share the love ❤️
+[RStudio](https://posit.co/download/rstudio-desktop/) is recommended but not required. We format code with [air](https://posit-dev.github.io/air/), which runs from the command line or inside your IDE, and lint with [lintr](https://lintr.r-lib.org/) ([editor set-up](https://lintr.r-lib.org/articles/editors.html)).
 
-Think codemapper is useful? Let others discover it, by telling them in person, via Twitter or a blog post.
+1. Clone the repository: `git clone https://github.com/codeminer-io/codeminer.git`
+1. Install the development dependencies from a fresh R session in the `codeminer` directory:
 
-Using codemapper for a paper you are writing? Consider [citing it][citation].
+    ```r
+    pak::local_install_dev_deps()
+    ```
 
-### Ask a question ⁉️
+1. Create a branch named `<username>/<my-feature-branch>`: `git checkout -b <username>/<my-feature-branch>`
 
-Using codemapper and got stuck? Browse the [documentation][website] to see if you can find a solution. Still stuck? Post your question as an [issue on GitHub][new_issue]. While we cannot offer user support, we'll try to do our best to address it, as questions often lead to better documentation or the discovery of bugs.
+## Making a change
 
-Want to ask a question in private? Contact the package maintainer by [email][mailto:email].
+* Use UK English in code, comments and documentation (e.g. "behaviour", "summarise").
+* Add or update tests with [testthat](https://testthat.r-lib.org/) and run them with `devtools::test()`.
+* If you change roxygen comments, regenerate the documentation with `devtools::document()`.
+* Format the code with `air format .` and fix any issues `lintr::lint_package()` reports.
+* Run `devtools::check()` and fix any errors, warnings and notes.
+* If your change alters **how data is stored** in a codeminer database, bump `current_schema_version()` in `R/schema.R`. The [developer guide][dev_guide] explains when a bump is needed and when it isn't.
+* Add a bullet to `NEWS.md` for a user-facing change.
 
-### Propose an idea 💡
+Then push your branch and open a [pull request](https://github.com/codeminer-io/codeminer/pulls) against `main`.
 
-Have an idea for a new codemapper feature? Take a look at the [documentation][website] and [issue list][issues] to see if it isn't included or suggested yet. If not, suggest your idea as an [issue on GitHub][new_issue]. While we can't promise to implement your idea, it helps to:
-
-* Explain in detail how it would work.
-* Keep the scope as narrow as possible.
-
-See below if you want to contribute code for your idea as well.
-
-### Report a bug 🐛
-
-Using codemapper and discovered a bug? That's annoying! Don't let others have the same experience and report it as an [issue on GitHub][new_issue] so we can fix it. A good bug report makes it easier for us to do so, so please include:
-
-* Your operating system name and version (e.g. Mac OS 10.13.6).
-* Any details about your local setup that might be helpful in troubleshooting.
-* Detailed steps to reproduce the bug.
-
-### Improve the documentation 📖
-
-Noticed a typo on the website? Think a function could use a better example? Good documentation makes all the difference, so your help to improve it is very welcome!
-
-#### The website
-
-[This website][website] is generated with [`pkgdown`](http://pkgdown.r-lib.org/). That means we don't have to write any html: content is pulled together from documentation in the code, vignettes, [Markdown](https://guides.github.com/features/mastering-markdown/) files, the package `DESCRIPTION` and `_pkgdown.yml` settings. If you know your way around `pkgdown`, you can [propose a file change](https://help.github.com/articles/editing-files-in-another-user-s-repository/) to improve documentation. If not, [report an issue][new_issue] and we can point you in the right direction.
-
-#### Function documentation
-
-Functions are described as comments near their code and translated to documentation using [`roxygen2`](https://klutometis.github.io/roxygen/). If you want to improve a function description:
-
-1. Go to `R/` directory in the [code repository][repo].
-2. Look for the file with the name of the function.
-3. [Propose a file change](https://help.github.com/articles/editing-files-in-another-user-s-repository/) to update the function documentation in the roxygen comments (starting with `#'`).
-
-### Contribute code 📝
-
-Care to fix bugs or implement new functionality for codemapper? Awesome! 👏 Have a look at the [issue list][issues] and leave a comment on the things you want to work on. See also the development guidelines below.
-
-## Development guidelines
-
-We try to follow the [GitHub flow](https://guides.github.com/introduction/flow/) for development.
-
-1. Fork [this repo][repo] and clone it to your computer. To learn more about this process, see [this guide](https://guides.github.com/activities/forking/).
-2. If you have forked and cloned the project before and it has been a while since you worked on it, [pull changes from the original repo](https://help.github.com/articles/merging-an-upstream-repository-into-your-fork/) to your clone by using `git pull upstream main`.
-3. Open the RStudio project file (`.Rproj`).
-4. Make your changes:
-    * Write your code.
-    * Test your code (bonus points for adding unit tests).
-    * Document your code (see function documentation above).
-    * Check your code with `devtools::check()` and aim for 0 errors and warnings.
-5. Commit and push your changes.
-6. Submit a [pull request](https://guides.github.com/activities/forking/#making-a-pull-request).
+For more on R package development, see the [R Packages](https://r-pkgs.org/) book.
