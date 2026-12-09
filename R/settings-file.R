@@ -898,7 +898,7 @@ settings_to_json_list <- function(settings) {
     if (is.null(names(value))) {
       return(unname(value))
     }
-    sort_json_keys(as.list(value))
+    as.list(value)
   })
   col_filters <- settings$col_filters
   if (!is.null(col_filters)) {
@@ -912,12 +912,9 @@ settings_to_json_list <- function(settings) {
           }
           purrr::map(entry, \(values) {
             if (is_col_filters_off(values)) NA else I(as.character(values))
-          }) |>
-            sort_json_keys()
-        }) |>
-          sort_json_keys()
-      }) |>
-        sort_json_keys()
+          })
+        })
+      })
     }
   }
   out <- purrr::compact(out)
@@ -931,13 +928,23 @@ json_object <- function() {
   rlang::set_names(list(), character())
 }
 
-#' Sort a list's names, writing an empty one as `{}`
+#' Sort a list's names at every depth, writing an empty one as `{}`
+#'
+#' Nested lists are JSON objects, so their keys are sorted too. Vectors,
+#' including the `I()` arrays of filter values, are left as they are.
 #' @keywords internal
 #' @noRd
 sort_json_keys <- function(x) {
   if (length(x) == 0) {
     return(json_object())
   }
+  x <- purrr::map(x, \(value) {
+    if (is.list(value) && !inherits(value, "AsIs")) {
+      sort_json_keys(value)
+    } else {
+      value
+    }
+  })
   x[order(names(x), method = "radix")]
 }
 

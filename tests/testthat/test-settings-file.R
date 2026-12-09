@@ -273,6 +273,45 @@ test_that("files are sorted, end in a newline and hold no paths", {
     sort(names(doc$provenance), method = "radix")
   )
   expect_identical(doc$provenance$database$schema_version, "5")
+  expect_gt(length(doc$provenance$database), 1)
+  expect_identical(
+    names(doc$provenance$database),
+    sort(names(doc$provenance$database), method = "radix")
+  )
+})
+
+test_that("every object below the top level of a file has sorted keys", {
+  local_multi_version_lookup()
+  clear_settings_options()
+  withr::local_options(
+    codeminer.lookup_version = c(mv = "v1"),
+    codeminer.col_filters = list(
+      lookup = list(mv = list(module = c("m2", "m1"), description = "a"))
+    )
+  )
+  path <- withr::local_tempfile(fileext = ".json")
+  write_codeminer_settings(path, description = "Notes")
+  doc <- jsonlite::parse_json(read_settings_text(path))
+
+  # The paths of objects whose keys are out of order
+  unsorted <- function(x, path = "") {
+    if (!is.list(x) || is.null(names(x))) {
+      return(character())
+    }
+    here <- if (!identical(names(x), sort(names(x), method = "radix"))) path
+    c(
+      here,
+      purrr::imap(x, \(value, key) unsorted(value, paste0(path, "/", key))) |>
+        purrr::list_c(ptype = character())
+    )
+  }
+  checked <- purrr::imap(doc, \(value, key) unsorted(value, key)) |>
+    purrr::list_c(ptype = character())
+  expect_identical(checked, character())
+  expect_identical(
+    names(doc$settings$col_filters$lookup$mv),
+    c("description", "module")
+  )
 })
 
 test_that("writing refuses to replace a file unless asked", {
