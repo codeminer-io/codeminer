@@ -31,7 +31,8 @@ the active CodeMiner database. This is a convenience wrapper around
 }
 \examples{
 \dontrun{
-build_database(db_path = "my_codes.db")
+Sys.setenv(CODEMINER_DB_PATH = "my_codes.duckdb")
+build_database()
 add_icd10_trud()
 }
 }

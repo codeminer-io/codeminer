@@ -18,7 +18,8 @@
 #' @export
 #' @examples
 #' \dontrun{
-#' build_database(db_path = "my_codes.db")
+#' Sys.setenv(CODEMINER_DB_PATH = "my_codes.duckdb")
+#' build_database()
 #' add_opcs4_trud()
 #' }
 add_opcs4_trud <- function(

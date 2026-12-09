@@ -20,7 +20,8 @@
 #' @export
 #' @examples
 #' \dontrun{
-#' build_database(db_path = "my_codes.db")
+#' Sys.setenv(CODEMINER_DB_PATH = "my_codes.duckdb")
+#' build_database()
 #' add_read3_trud()
 #' add_read3_trud(tables = "read3_lkp")
 #' }

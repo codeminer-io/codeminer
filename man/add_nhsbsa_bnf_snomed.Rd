@@ -31,7 +31,8 @@ wrapper around \code{\link[=read_nhsbsa_bnf_snomed]{read_nhsbsa_bnf_snomed()}} t
 }
 \examples{
 \dontrun{
-build_database(db_path = "my_codes.db")
+Sys.setenv(CODEMINER_DB_PATH = "my_codes.duckdb")
+build_database()
 add_nhsbsa_bnf_snomed()
 }
 }

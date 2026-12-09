@@ -20,14 +20,16 @@
 #' @export
 #' @examples
 #' \dontrun{
-#' build_database(db_path = "my_codes.db")
+#' Sys.setenv(CODEMINER_DB_PATH = "my_codes.duckdb")
+#' build_database()
 #' add_ukb_codings()
 #' add_ukb_codings(tables = c("opcs4_lkp", "data_coding_4"))
 #' }
 #'
 #' # Example with dummy data
 #' \dontrun{
-#' build_database(db_path = tempfile(fileext = ".db"))
+#' Sys.setenv(CODEMINER_DB_PATH = tempfile(fileext = ".duckdb"))
+#' build_database()
 #' add_ukb_codings(
 #'   path = dummy_ukb_codings_path(),
 #'   tables = "opcs4_lkp"

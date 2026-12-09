@@ -56,7 +56,8 @@ This function requires an active database connection set up via
 \examples{
 \dontrun{
 # Set up database connection
-build_database(db_path = "my_codes.db")
+Sys.setenv(CODEMINER_DB_PATH = "my_codes.duckdb")
+build_database()
 
 # Add all sheets from UKB Resource 592
 add_ukb_resource_592()
@@ -75,7 +76,8 @@ add_ukb_resource_592(
 
 # Example with dummy data (for testing/demonstration)
 \dontrun{
-build_database(db_path = tempfile(fileext = ".db"))
+Sys.setenv(CODEMINER_DB_PATH = tempfile(fileext = ".duckdb"))
+build_database()
 add_ukb_resource_592(
   path = dummy_ukb_resource_592_path(),
   sheets = "icd10_lkp"

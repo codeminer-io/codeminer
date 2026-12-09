@@ -1,0 +1,80 @@
+---
+title: "Exploring hierarchies"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Exploring hierarchies}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>"
+)
+```
+
+```{r setup}
+library(codeminer)
+
+create_dummy_database()
+```
+
+Most code systems are hierarchies: a code has broader codes above it and
+narrower ones below. codeminer reads them from the database's relationship
+tables.
+
+# Above and below a code
+
+`CHILDREN()` returns a code and every code below it, and `PARENTS()` a code
+and every code above it:
+
+```{r children}
+CHILDREN("E10", type = "ICD-10")
+PARENTS("E101", type = "ICD-10")
+```
+
+`N_CHILDREN()` and `N_PARENTS()` stop after `depth` steps, for example only
+the codes directly below:
+
+```{r n-children}
+N_CHILDREN("E10", depth = 1, type = "ICD-10")
+```
+
+# A draft codelist as a tree
+
+A common way to draft a codelist is to pick a few parent codes, for example
+for diabetes mellitus, and then check what lies beneath them: which codes they
+cover, and whether any should be listed, or left out, explicitly.
+
+`get_relationship_tree()` returns the draft codes and everything below them,
+as a list of `nodes` and `edges`:
+
+```{r tree}
+draft <- c("E10", "E11", "E13", "E14")
+tree <- get_relationship_tree(draft, type = "ICD-10")
+
+tree$nodes
+tree$edges
+```
+
+The `in_input_set` column marks the codes in the draft. The others were found
+below them:
+
+```{r added}
+tree$nodes |>
+  dplyr::filter(!in_input_set)
+```
+
+Only parent and child relationships are followed, and every code an edge
+mentions appears in `nodes`, so the result can be passed straight to a tree or
+graph package such as `data.tree`, `ggraph` or `visNetwork`.
+
+# The draft's descriptions
+
+`get_lookup_table()` with `codes` returns the draft's rows from the lookup
+table, with their descriptions:
+
+```{r lookup}
+get_lookup_table("ICD-10", codes = draft) |> dplyr::collect()
+```
