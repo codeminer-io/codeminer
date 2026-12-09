@@ -22,7 +22,8 @@ test_that("get_database_description() is what settings files record", {
   local_build_temp_database()
   path <- withr::local_tempfile(fileext = ".json")
   suppressMessages(write_codeminer_settings(path))
-  expect_identical(
+  # Writers sort keys, so compare regardless of order
+  expect_mapequal(
     read_codeminer_settings(path)$provenance$database,
     get_database_description()
   )
