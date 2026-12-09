@@ -155,7 +155,7 @@ collect_codes_input <- function(
   codes_raw <- unlist(args, use.names = FALSE)
 
   # Parse codes (handles || splitting and << >> comments)
-  parsed <- parse_codes(codes_raw)
+  parsed <- parse_codes(codes_raw, call = call)
   codes_vec <- parsed$code
 
   return(list(codes = codes_vec, code_type = NULL))
@@ -257,21 +257,31 @@ resolve_relationship_types <- function(
 #' @return A codeminer_codelist tibble with code, description, code_type columns
 #' @keywords internal
 #' @noRd
-parse_codes <- function(codes_vec) {
-  # First, expand any strings that contain ||
-  codes_expanded <- codes_vec |>
-    purrr::map(\(x) {
-      if (stringr::str_detect(x, "\\|\\|")) {
-        split_double_pipe(x)
-      } else {
-        x
-      }
-    }) |>
-    purrr::flatten_chr()
+parse_codes <- function(codes_vec, call = rlang::caller_env()) {
+  if (anyNA(codes_vec)) {
+    codeminer_abort(
+      c(
+        "Codes must not be {.val {NA}}.",
+        "x" = "{sum(is.na(codes_vec))} of {length(codes_vec)} code{?s} {?is/are} missing."
+      ),
+      class = "codeminer_na_code_input",
+      call = call
+    )
+  }
 
-  codes_expanded <- codes_expanded |>
-    stringr::str_trim() |>
-    (\(x) x[nzchar(x)])()
+  # Expand any strings that contain ||, keeping the input order. Only those
+  # strings are split; the rest pass through as they are.
+  has_pipe <- stringr::str_detect(codes_vec, "\\|\\|")
+  codes_expanded <- if (any(has_pipe)) {
+    parts <- as.list(codes_vec)
+    parts[has_pipe] <- purrr::map(codes_vec[has_pipe], split_double_pipe)
+    purrr::list_c(parts, ptype = character())
+  } else {
+    codes_vec
+  }
+
+  codes_expanded <- stringr::str_trim(codes_expanded)
+  codes_expanded <- codes_expanded[nzchar(codes_expanded)]
 
   if (length(codes_expanded) == 0) {
     return(as_codelist(tibble::tibble(
@@ -281,19 +291,18 @@ parse_codes <- function(codes_vec) {
     )))
   }
 
-  # Extract: code << optional comment >>
-  parsed <- codes_expanded |>
-    purrr::map(\(x) {
-      m <- stringr::str_match(x, "^([^< ]+)\\s*(?:<<\\s*(.*?)\\s*>>)?$")
-      tibble::tibble(
-        code = m[, 2],
-        description = if (!is.na(m[, 3])) m[, 3] else NA_character_,
-        code_type = NA_character_
-      )
-    }) |>
-    dplyr::bind_rows()
+  # Extract: code << optional comment >>. One match over the whole vector:
+  # column 2 is the code, column 3 the comment (NA when there is none).
+  m <- stringr::str_match(
+    codes_expanded,
+    "^([^< ]+)\\s*(?:<<\\s*(.*?)\\s*>>)?$"
+  )
 
-  as_codelist(parsed)
+  as_codelist(tibble::tibble(
+    code = m[, 2],
+    description = m[, 3],
+    code_type = NA_character_
+  ))
 }
 
 #' Strip `<<>>` comments from code strings

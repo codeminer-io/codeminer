@@ -1,5 +1,16 @@
 # codeminer 0.2.0
 
+* Functions that take or return many codes are much faster. The code inputs
+  to `CODES()`, `MAP()`, `CHILDREN()`, `PARENTS()` and the other code-set
+  functions were parsed one at a time, about 0.2 ms each, and `CHILDREN()`,
+  `PARENTS()` and `DESCRIPTION()` parse every code they find when they look
+  up descriptions. Parsing is now vectorised: 100,000 codes take well under a
+  second instead of about 20. Results are unchanged.
+
+* An `NA` among the codes passed to these functions now fails with a clear
+  error (class `codeminer_na_code_input`) instead of "missing value where
+  TRUE/FALSE needed".
+
 * `read_snomed_ct_uk_monolith()` and the other zip readers
   (`read_icd10_trud()`, `read_opcs4_trud()`, `read_read2_trud()`,
   `read_read3_trud()`, `read_nhs_data_migration()` and
