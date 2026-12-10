@@ -292,3 +292,62 @@ test_that("get_relationship_tree() gives the same result with a join", {
     "get_relationship_tree() without expansion"
   )
 })
+
+# Several processes ---------------------------------------------------------------
+
+test_that("two R processes can use the join path on one database at the same time", {
+  skip_on_cran()
+  skip_if_not_installed("callr")
+
+  db_path <- local_build_temp_dummy_database()
+  # Under devtools::test() the package is loaded from source, not installed.
+  pkg_path <- if (pkgload::is_dev_package("codeminer")) {
+    pkgload::pkg_path()
+  } else {
+    NULL
+  }
+
+  worker <- function(db_path, pkg_path, codes, n) {
+    if (is.null(pkg_path)) {
+      library(codeminer)
+    } else {
+      pkgload::load_all(pkg_path, quiet = TRUE)
+    }
+    # Every code list goes through a temporary view.
+    utils::assignInNamespace(
+      "filter_in_values_max_inline",
+      function() 0L,
+      ns = "codeminer"
+    )
+    suppressMessages(codeminer_connect(main = db_path))
+    con <- get(".codeminer_env", asNamespace("codeminer"))$con
+    results <- lapply(seq_len(n), function(i) {
+      suppressMessages(sort(CHILDREN(codes, type = "ICD-10")$code))
+    })
+    views <- DBI::dbGetQuery(
+      con,
+      "SELECT view_name FROM duckdb_views() WHERE view_name LIKE 'codeminer_values_%'"
+    )$view_name
+    list(results = results, views = views)
+  }
+
+  inputs <- list("E10", "E11")
+  expected <- purrr::map(inputs, \(codes) {
+    suppressMessages(sort(CHILDREN(codes, type = "ICD-10")$code))
+  })
+  expect_false(identical(expected[[1]], expected[[2]]))
+
+  n <- 15
+  processes <- purrr::map(inputs, \(codes) {
+    callr::r_bg(worker, args = list(db_path, pkg_path, codes, n))
+  })
+  purrr::walk(processes, \(p) p$wait(timeout = 120000))
+  expect_false(any(purrr::map_lgl(processes, \(p) p$is_alive())))
+  out <- purrr::map(processes, \(p) p$get_result())
+
+  purrr::walk2(out, expected, \(o, e) {
+    expect_length(o$results, n)
+    expect_true(all(purrr::map_lgl(o$results, \(r) identical(r, e))))
+    expect_identical(o$views, character())
+  })
+})

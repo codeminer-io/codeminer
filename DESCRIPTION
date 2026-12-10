@@ -52,6 +52,7 @@ Imports:
     withr,
     rappdirs
 Suggests:
+    callr,
     covr,
     foreign,
     htmltools,
