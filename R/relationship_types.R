@@ -154,7 +154,7 @@ relationship_types_for_codes <- function(
   )
 
   filter_col <- if (direction == "from") meta$from_col else meta$to_col
-  matched <- dplyr::filter(rel_table, .data[[filter_col]] %in% .env$codes_vec)
+  matched <- filter_in_values(rel_table, filter_col, codes_vec)
 
   type_values <- matched |>
     dplyr::select(dplyr::all_of(meta$type_col)) |>

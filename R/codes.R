@@ -187,7 +187,7 @@ CODES <- function(
   )
 
   result <- lookup_table |>
-    dplyr::filter(.data[["code"]] %in% .env$codes_vec) |>
+    filter_in_values("code", codes_vec) |>
     dplyr::collect()
 
   missing_codes <- setdiff(codes_vec, result[["code"]])
