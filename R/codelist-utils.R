@@ -161,20 +161,6 @@ collect_codes_input <- function(
   return(list(codes = codes_vec, code_type = NULL))
 }
 
-#' Strip `<<>>` comments from code strings
-#'
-#' Extracts just the code portion from strings that may contain `<< description >>`
-#' comments.
-#'
-#' @param x Character vector of codes, possibly with `<< >>` comments.
-#' @return Character vector with comments stripped.
-#' @keywords internal
-#' @noRd
-strip_comments <- function(x) {
-  stringr::str_remove(x, "\\s*<<.*?>>$") |>
-    stringr::str_trim()
-}
-
 #' Resolve relationship_types input to a character vector
 #'
 #' Normalises `relationship_types` from various input types (NULL, character,
