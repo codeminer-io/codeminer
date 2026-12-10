@@ -1,5 +1,5 @@
 # filter_in_values() has two paths: `%in%` for a short set of values and a
-# semi-join against a temporary view for a long one. The tests run both on the
+# join against a temporary view for a long one. The tests run both on the
 # same inputs and expect the same rows.
 
 suppressMessages(create_dummy_database(.local = TRUE))
@@ -133,6 +133,8 @@ test_that("filter_in_values() switches to a join above max_inline", {
   expect_no_match(inline_sql, "codeminer_values_")
   expect_match(join_sql, "codeminer_values_")
   expect_no_match(join_sql, "'a'")
+  # A correlated subquery makes DuckDB hold the whole table in memory.
+  expect_no_match(join_sql, "EXISTS")
 })
 
 test_that("filter_in_values() removes its view when the caller exits", {
@@ -298,6 +300,7 @@ test_that("get_relationship_tree() gives the same result with a join", {
 test_that("two R processes can use the join path on one database at the same time", {
   skip_on_cran()
   skip_if_not_installed("callr")
+  skip_if_not_installed("pkgload")
 
   db_path <- local_build_temp_dummy_database()
   # Under devtools::test() the package is loaded from source, not installed.

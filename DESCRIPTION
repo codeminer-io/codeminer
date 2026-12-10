@@ -59,6 +59,7 @@ Suggests:
     jsonvalidate,
     knitr,
     nhsbsa,
+    pkgload,
     rmarkdown,
     shiny,
     testthat (>= 3.0.0),

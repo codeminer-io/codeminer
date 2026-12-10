@@ -1083,7 +1083,7 @@ remove_table_entry <- function(con, type, table_name) {
 #' Keep the rows of a lazy table whose column matches a set of values
 #'
 #' A short set of values is matched with `%in%`. A long set is registered as a
-#' temporary view on the table's connection and matched with a semi-join, so
+#' temporary view on the table's connection and matched with a join, so
 #' the values are not written into the SQL text one by one: rendering and
 #' parsing a very long `IN (...)` list costs far more than the join.
 #'
@@ -1091,8 +1091,9 @@ remove_table_entry <- function(con, type, table_name) {
 #' to the database files, which may be attached read-only) and is removed when
 #' `.envir` exits. The returned table must therefore be collected before then.
 #'
-#' Both paths return the same rows: a semi-join never duplicates rows of `tbl`,
-#' and neither path matches a missing value in `col`.
+#' Both paths return the same rows: the view holds each value once, so the
+#' join never duplicates rows of `tbl`, and neither path matches a missing
+#' value in `col`.
 #'
 #' @param tbl A lazy `dbplyr` table on a DuckDB connection.
 #' @param col Name of the column of `tbl` to match on.
@@ -1130,7 +1131,11 @@ filter_in_values <- function(
     envir = .envir
   )
 
-  dplyr::semi_join(
+  # An inner join, not a semi-join: the view's values are unique and never
+  # missing, so each row of `tbl` matches at most once and the result is the
+  # same. dbplyr writes a semi-join as a correlated `WHERE EXISTS`, which
+  # DuckDB runs by first holding every row of `tbl` in memory.
+  dplyr::inner_join(
     tbl,
     dplyr::tbl(con, view),
     by = stats::setNames("codeminer_value", col),
