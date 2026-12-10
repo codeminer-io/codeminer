@@ -1079,3 +1079,75 @@ remove_table_entry <- function(con, type, table_name) {
 
   invisible(TRUE)
 }
+
+#' Keep the rows of a lazy table whose column matches a set of values
+#'
+#' A short set of values is matched with `%in%`. A long set is registered as a
+#' temporary view on the table's connection and matched with a join, so
+#' the values are not written into the SQL text one by one: rendering and
+#' parsing a very long `IN (...)` list costs far more than the join.
+#'
+#' The view lives in the connection's own temporary catalog (nothing is written
+#' to the database files, which may be attached read-only) and is removed when
+#' `.envir` exits. The returned table must therefore be collected before then.
+#'
+#' Both paths return the same rows: the view holds each value once, so the
+#' join never duplicates rows of `tbl`, and neither path matches a missing
+#' value in `col`.
+#'
+#' @param tbl A lazy `dbplyr` table on a DuckDB connection.
+#' @param col Name of the column of `tbl` to match on.
+#' @param values Character vector of values to keep.
+#' @param max_inline Longest set of values that is still matched with `%in%`.
+#' @param .envir Environment whose exit removes the temporary view. Defaults
+#'   to the caller's frame.
+#'
+#' @return A lazy table.
+#' @keywords internal
+#' @noRd
+filter_in_values <- function(
+  tbl,
+  col,
+  values,
+  max_inline = filter_in_values_max_inline(),
+  .envir = parent.frame()
+) {
+  if (length(values) <= max_inline) {
+    return(dplyr::filter(tbl, .data[[col]] %in% .env$values))
+  }
+
+  con <- dbplyr::remote_con(tbl)
+  view <- paste0(
+    "codeminer_values_",
+    paste(sample(c(letters, 0:9), 16, replace = TRUE), collapse = "")
+  )
+  values_df <- data.frame(
+    codeminer_value = unique(values[!is.na(values)]),
+    stringsAsFactors = FALSE
+  )
+  duckdb::duckdb_register(con, view, values_df)
+  withr::defer(
+    try(duckdb::duckdb_unregister(con, view), silent = TRUE),
+    envir = .envir
+  )
+
+  # An inner join, not a semi-join: the view's values are unique and never
+  # missing, so each row of `tbl` matches at most once and the result is the
+  # same. dbplyr writes a semi-join as a correlated `WHERE EXISTS`, which
+  # DuckDB runs by first holding every row of `tbl` in memory.
+  dplyr::inner_join(
+    tbl,
+    dplyr::tbl(con, view),
+    by = stats::setNames("codeminer_value", col),
+    na_matches = "never"
+  )
+}
+
+# Longest set of values `filter_in_values()` still writes as an `IN (...)`
+# list. Registering a view and joining to it has a fixed cost of several
+# hundredths of a second, which the inline list only overtakes at about 5,000
+# values (measured on lookup and relationship tables of a few million rows).
+# A function so that tests can force either path.
+filter_in_values_max_inline <- function() {
+  5000L
+}

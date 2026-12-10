@@ -244,20 +244,12 @@ graph_closure <- function(
   # Ensure nodes is unique
   seed_nodes <- unique(nodes)
 
-  # Recursive traversal function
-  traverse <- function(
-    accumulated_edges = NULL,
-    frontier_nodes = NULL,
-    depth = 0
-  ) {
-    # Check max depth
-    if (depth >= max_depth) {
-      return(accumulated_edges)
-    }
-
-    # Query relationship table for edges from frontier
+  # Edges leaving one generation of nodes. A function of its own, so that a
+  # temporary view made by `filter_in_values()` for a long frontier is removed
+  # as soon as that generation's edges are collected.
+  fetch_edges <- function(frontier_nodes) {
     related_edges <- relationship_tbl |>
-      dplyr::filter(.data[[filter_col]] %in% .env$frontier_nodes)
+      filter_in_values(filter_col, frontier_nodes)
 
     # NA / all-NA / length-0 rel_type means "no filter" (see #148).
     if (
@@ -276,9 +268,24 @@ graph_closure <- function(
     if (length(type_colname) == 1 && !is.na(type_colname)) {
       keep_cols <- c(keep_cols, type_colname)
     }
-    related_edges <- related_edges |>
+    related_edges |>
       dplyr::select(dplyr::all_of(keep_cols)) |>
       dplyr::collect()
+  }
+
+  # Recursive traversal function
+  traverse <- function(
+    accumulated_edges = NULL,
+    frontier_nodes = NULL,
+    depth = 0
+  ) {
+    # Check max depth
+    if (depth >= max_depth) {
+      return(accumulated_edges)
+    }
+
+    # Query relationship table for edges from frontier
+    related_edges <- fetch_edges(frontier_nodes)
 
     # Combine with accumulated edges
     result <- dplyr::bind_rows(accumulated_edges, related_edges) |>
@@ -480,18 +487,17 @@ graph_closure_codes <- function(
     }
   }
 
-  # Warning if any input codes are not present in relationship table
-  available_codes <- rel_table |>
-    dplyr::filter(
-      .data[[meta$from_col]] %in%
-        .env$codes |
-        .data[[meta$to_col]] %in% .env$codes
-    ) |>
-    dplyr::select(dplyr::all_of(c(meta$from_col, meta$to_col))) |>
-    tidyr::pivot_longer(dplyr::everything()) |>
-    dplyr::select(dplyr::all_of("value")) |>
-    dplyr::distinct() |>
-    dplyr::pull(dplyr::all_of("value"))
+  # Warning if any input codes are not present in relationship table. A code
+  # is present if it is an endpoint of any edge; each endpoint column is
+  # checked on its own so that a long list of codes can be matched by a join.
+  available_codes <- purrr::map(c(meta$from_col, meta$to_col), \(endpoint) {
+    rel_table |>
+      filter_in_values(endpoint, codes) |>
+      dplyr::distinct(.data[[endpoint]]) |>
+      dplyr::pull()
+  }) |>
+    purrr::list_c() |>
+    unique()
 
   missing_codes <- setdiff(codes, available_codes)
 
@@ -793,13 +799,13 @@ get_relationship_tree <- function(
   # has no type column, so there is nothing to filter on.
   edges <- get_relationship_table(
     type = type,
-    codes = expanded,
-    endpoints = "both",
     relationship_version = relationship_version,
     con = con,
     meta = rel_meta,
     call = call
-  )
+  ) |>
+    filter_in_values("from", expanded) |>
+    filter_in_values("to", expanded)
   if (!is.null(hierarchy_rel)) {
     edges <- dplyr::filter(edges, .data$type %in% .env$hierarchy_rel)
   }
@@ -810,11 +816,11 @@ get_relationship_tree <- function(
   # Build nodes from the lookup table.
   nodes_tbl <- get_lookup_table(
     type = type,
-    codes = expanded,
     lookup_version = lookup_version,
     con = con,
     call = call
-  )
+  ) |>
+    filter_in_values("code", expanded)
   if (preferred_description_only) {
     nodes_tbl <- dplyr::filter(nodes_tbl, .data$preferred_description)
   }

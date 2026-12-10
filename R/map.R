@@ -135,11 +135,9 @@ MAP <- function(
     meta = this_meta
   )
 
-  mapping <- dplyr::filter(
-    mapping_table,
-    .data$from %in% .env$codes_vec,
-    !is.na(.data$to)
-  ) |>
+  mapping <- mapping_table |>
+    filter_in_values("from", codes_vec) |>
+    dplyr::filter(!is.na(.data$to)) |>
     dplyr::collect()
 
   missing_codes <- setdiff(codes_vec, mapping$from)
