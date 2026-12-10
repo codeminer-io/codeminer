@@ -133,7 +133,7 @@ without changing the session:</p>
 <span><span class="co">#&gt;   col_filters:</span></span>
 <span><span class="co">#&gt;     mapping Read v3 &gt; ICD-10: mapping_status: E</span></span>
 <span><span class="co">#&gt; Resolved: versions for 21 tables (applied with `pinned = TRUE`)</span></span>
-<span><span class="co">#&gt; Written 2026-12-10T05:29:35Z from file152c31464ea8c.duckdb with codeminer 0.2.0</span></span></code></pre></div>
+<span><span class="co">#&gt; Written 2026-12-10T17:01:13Z from file152b544db62d7.duckdb with codeminer 0.2.0</span></span></code></pre></div>
 <p><code><a href="../reference/codeminer_settings_file.html">use_codeminer_settings()</a></code> sets the options from a file.
 Put it in a recipe’s setup block:</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
@@ -217,7 +217,7 @@ the session keeps its settings:</p>
 <span><span class="st">  "settings": {"col_filters": {"lookup": {"ICD-10": ["E"]}}}}'</span>, <span class="va">bad</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/codeminer_settings_file.html">use_codeminer_settings</a></span><span class="op">(</span><span class="va">bad</span><span class="op">)</span></span>
 <span><span class="co">#&gt; <span style="color: #BBBB00; font-weight: bold;">Error</span><span style="font-weight: bold;">:</span></span></span>
-<span><span class="co">#&gt; <span style="color: #BBBB00;">!</span> <span style="color: #0000BB;">/tmp/RtmpNeTSrd/file152c3464b004a.json</span> is not a valid codeminer</span></span>
+<span><span class="co">#&gt; <span style="color: #BBBB00;">!</span> <span style="color: #0000BB;">/tmp/RtmpJ5gmzv/file152b5265012b8.json</span> is not a valid codeminer</span></span>
 <span><span class="co">#&gt;   settings file.</span></span>
 <span><span class="co">#&gt; <span style="color: #BB0000;">✖</span> <span style="color: #00BB00;">settings$col_filters$lookup$ICD-10</span> must be an object or `null`.</span></span></code></pre></div>
 <p>Entries the database does not register (a code type, a version or a

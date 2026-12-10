@@ -18,6 +18,23 @@
   now vectorised: 100,000 codes take well under a second instead of
   about 20. Results are unchanged.
 
+- Long lists of codes are matched with a join instead of an SQL
+  `IN (...)` list.
+  [`CODES()`](https://codeminer-io.github.io/codeminer/reference/CODES.md),
+  [`MAP()`](https://codeminer-io.github.io/codeminer/reference/MAP.md),
+  [`CHILDREN()`](https://codeminer-io.github.io/codeminer/reference/parent_child_retrieval.md),
+  [`PARENTS()`](https://codeminer-io.github.io/codeminer/reference/parent_child_retrieval.md),
+  [`DESCRIPTION()`](https://codeminer-io.github.io/codeminer/reference/DESCRIPTION.md),
+  the attributes functions and
+  [`get_relationship_tree()`](https://codeminer-io.github.io/codeminer/reference/get_relationship_tree.md)
+  register a list of more than 5,000 codes as a temporary view on the
+  connection and join to it, which avoids writing every code into the
+  query text. On a SNOMED CT release,
+  [`CHILDREN()`](https://codeminer-io.github.io/codeminer/reference/parent_child_retrieval.md)
+  of a concept with 138,000 descendants takes under 2 seconds instead of
+  about 5. Shorter lists are queried as before, results are unchanged,
+  and nothing is written to the database files.
+
 - An `NA` among the codes passed to these functions now fails with a
   clear error (class `codeminer_na_code_input`) instead of “missing
   value where TRUE/FALSE needed”.
