@@ -806,20 +806,17 @@ get_metadata_for_lookup <- function(
   )
 }
 
-# The "latest" rule on its own, with no message: the version containing the
-# largest number, or alphabetical order when any version has no digits.
+# The "latest" rule on its own, with no message. Versions are put in natural
+# order, where each run of digits compares as a number, so "43.1.0" follows
+# "42.4.0" and "v1.10" follows "v1.9" even when an earlier number in the name
+# is the same in every release. The last one is the latest.
 select_latest_version <- function(versions) {
-  versions_numeric <- as.numeric(stringr::str_extract(versions, "\\d+"))
-  if (any(is.na(versions_numeric))) {
-    # resort to alphabetic ordering
-    return(max(versions))
-  }
-  versions[which.max(versions_numeric)]
+  utils::tail(stringr::str_sort(versions, numeric = TRUE, locale = "en"), 1)
 }
 
-# NOTE: this helper has a strong assumption that the versions have some numeric component (e.g. "v42")
-# that can be extracted and used to sort, in order to get the latest one
-# This is is not something we enforce, so this may not always return the correct result.
+# NOTE: "latest" comes from the version names alone (see
+# select_latest_version()). Names aren't required to follow a pattern, so
+# versions named under different schemes may not order by release date.
 #
 # `type_label` ("mapping"/"lookup"/"relationship") and `key` (the code type, or
 # "from > to" pair for mappings) qualify the message so it is clear which table

@@ -1720,3 +1720,48 @@ test_that("select_latest_version keeps the latest rule", {
   expect_identical(select_latest_version(c("beta", "alpha")), "beta")
   expect_identical(select_latest_version(c("v1", "beta")), "v1")
 })
+
+test_that("select_latest_version compares every number in a name", {
+  # The first number is the same in every release of these, so it can't
+  # decide between them.
+  snomed <- c(
+    "uk_sct2mo_42.4.0_20260408000001Z.zip",
+    "uk_sct2mo_43.1.0_20261014000001Z.zip",
+    "uk_sct2mo_38.0.0_20240410000001Z.zip"
+  )
+  expect_identical(select_latest_version(snomed), snomed[[2]])
+  expect_identical(select_latest_version(rev(snomed)), snomed[[2]])
+
+  expect_identical(
+    select_latest_version(c(
+      "ICD10_Edition5_20160401_10.zip",
+      "ICD10_Edition5_20160401_2.zip"
+    )),
+    "ICD10_Edition5_20160401_10.zip"
+  )
+  expect_identical(
+    select_latest_version(c("OPCS-4.9", "OPCS-4.11", "OPCS-4.10")),
+    "OPCS-4.11"
+  )
+  expect_identical(
+    select_latest_version(c(
+      "nhs_dmd_3.4.0_20260105",
+      "nhs_dmd_12.1.0_20251201"
+    )),
+    "nhs_dmd_12.1.0_20251201"
+  )
+  expect_identical(
+    select_latest_version(c("v1.2", "v1.10", "v1.2.1")),
+    "v1.10"
+  )
+  expect_identical(select_latest_version(c("v1.2", "v1.2.1")), "v1.2.1")
+})
+
+test_that("select_latest_version handles one version and the order given", {
+  expect_identical(select_latest_version("only"), "only")
+  versions <- c("v9", "v10", "v2")
+  expect_identical(
+    select_latest_version(versions),
+    select_latest_version(rev(versions))
+  )
+})
