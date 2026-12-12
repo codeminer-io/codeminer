@@ -2,6 +2,16 @@
 
 ## codeminer 0.2.0
 
+- The “latest” version of a table is now chosen by comparing every
+  number in the version names, not only the first. Names such as
+  `uk_sct2mo_42.4.0_...` and `uk_sct2mo_43.1.0_...`, `OPCS-4.9` and
+  `OPCS-4.10`, or `v1.2` and `v1.10` share their first number, so the
+  earlier rule returned whichever version was registered first. This
+  changes results only where a database holds several versions of one
+  table and no version is set: such calls may now use a different, later
+  version. Set a version with the `*_version` arguments or options to
+  keep an earlier one.
+
 - Functions that take or return many codes are much faster. The code
   inputs to
   [`CODES()`](https://codeminer-io.github.io/codeminer/reference/CODES.md),
