@@ -111,8 +111,9 @@ here": the option's entry applies if there is one, and the latest version
 otherwise.
 
 ```{r versions}
-# What is in the database
-get_codeminer_metadata("lookup")[, c("code_type", "lookup_version")]
+# What is in the database. `is_latest` marks the version that "latest"
+# means for each code type
+get_codeminer_metadata("lookup")[, c("code_type", "lookup_version", "is_latest")]
 
 # One code type on a particular version; others stay on "latest"
 options(codeminer.lookup_version = c("ICD-10" = "UKB v4"))
