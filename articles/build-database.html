@@ -373,15 +373,15 @@ database:</p>
 <span><span class="co">#&gt; 6 https://biobank.ndph.ox.ac.uk/ukb/refer.cgi?id=592                      &lt;NA&gt;</span></span>
 <span><span class="co">#&gt; 7 https://biobank.ndph.ox.ac.uk/ukb/refer.cgi?id=592          description_type</span></span>
 <span><span class="co">#&gt; 8                                               &lt;NA&gt;                      &lt;NA&gt;</span></span>
-<span><span class="co">#&gt;   preferred_description_indicator col_filters</span></span>
-<span><span class="co">#&gt; 1                            &lt;NA&gt;        &lt;NA&gt;</span></span>
-<span><span class="co">#&gt; 2                            &lt;NA&gt;        &lt;NA&gt;</span></span>
-<span><span class="co">#&gt; 3                            &lt;NA&gt;        &lt;NA&gt;</span></span>
-<span><span class="co">#&gt; 4                            &lt;NA&gt;        &lt;NA&gt;</span></span>
-<span><span class="co">#&gt; 5                              00        &lt;NA&gt;</span></span>
-<span><span class="co">#&gt; 6                            &lt;NA&gt;        &lt;NA&gt;</span></span>
-<span><span class="co">#&gt; 7                               P        &lt;NA&gt;</span></span>
-<span><span class="co">#&gt; 8                            &lt;NA&gt;        &lt;NA&gt;</span></span></code></pre></div>
+<span><span class="co">#&gt;   preferred_description_indicator col_filters is_latest</span></span>
+<span><span class="co">#&gt; 1                            &lt;NA&gt;        &lt;NA&gt;      TRUE</span></span>
+<span><span class="co">#&gt; 2                            &lt;NA&gt;        &lt;NA&gt;      TRUE</span></span>
+<span><span class="co">#&gt; 3                            &lt;NA&gt;        &lt;NA&gt;      TRUE</span></span>
+<span><span class="co">#&gt; 4                            &lt;NA&gt;        &lt;NA&gt;      TRUE</span></span>
+<span><span class="co">#&gt; 5                              00        &lt;NA&gt;      TRUE</span></span>
+<span><span class="co">#&gt; 6                            &lt;NA&gt;        &lt;NA&gt;      TRUE</span></span>
+<span><span class="co">#&gt; 7                               P        &lt;NA&gt;      TRUE</span></span>
+<span><span class="co">#&gt; 8                            &lt;NA&gt;        &lt;NA&gt;      TRUE</span></span></code></pre></div>
 <p><code><a href="../reference/remove_lookup_table.html">remove_lookup_table()</a></code>,
 <code><a href="../reference/remove_mapping_table.html">remove_mapping_table()</a></code> and
 <code><a href="../reference/remove_relationship_table.html">remove_relationship_table()</a></code> remove a table and its
@@ -396,6 +396,27 @@ metadata:</p>
 <p>A database can hold several versions of a table, for example two
 SNOMED CT releases. Queries use the latest unless you choose another.
 See <code><a href="../articles/configure-queries.html">vignette("configure-queries")</a></code>.</p>
+<div class="section level3">
+<h3 id="adding-a-release-to-an-existing-database">Adding a release to an existing database<a class="anchor" aria-label="anchor" href="#adding-a-release-to-an-existing-database"></a>
+</h3>
+<p>To add a release, call the same <code>add_*()</code> function with
+the new files or data and the new version. You don’t rebuild the
+database.</p>
+<ul>
+<li>The release is stored as a new table, with a new row in the
+metadata.</li>
+<li>Existing tables and their metadata rows are left exactly as they
+were, so a query that names an earlier version returns the same rows as
+before.</li>
+<li>Nothing records which version is the latest. It is worked out from
+the registered versions whenever it is needed, so the new release
+becomes <code>"latest"</code> if its version sorts last.
+<code><a href="../reference/get_codeminer_metadata.html">get_codeminer_metadata()</a></code> shows which one that is in its
+<code>is_latest</code> column.</li>
+<li>A session that was already connected when the release was added
+should reconnect before using it.</li>
+</ul>
+</div>
 </div>
 <div class="section level2">
 <h2 id="rebuilding">Rebuilding<a class="anchor" aria-label="anchor" href="#rebuilding"></a>

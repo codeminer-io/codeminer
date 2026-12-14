@@ -28,7 +28,12 @@ get_codeminer_metadata(
 ## Value
 
 If a single type is requested, a data frame. If multiple types are
-requested, a named list of data frames.
+requested, a named list of data frames. Each data frame has one row per
+registered version of a table, as stored in the database, plus a logical
+`is_latest` column. `is_latest` is `TRUE` on the version that `"latest"`
+means for that code type (or `from` and `to` pair, for mappings) and
+`FALSE` on its other versions. It is worked out each time from the
+versions registered, and is not stored.
 
 ## Examples
 
@@ -36,7 +41,7 @@ requested, a named list of data frames.
 create_dummy_database()
 #> ✔ Dummy database ready to use!
 #> ℹ To reconnect to your previous database:
-#>   `Sys.setenv(CODEMINER_DB_PATH = "/tmp/RtmpFrNJcz/file1dec50ca633e.duckdb")`
+#>   `Sys.setenv(CODEMINER_DB_PATH = "/tmp/RtmprDrM3y/file1d43669290e2.duckdb")`
 #>   `codeminer_connect()`
 get_codeminer_metadata()
 #> $lookup
@@ -64,14 +69,14 @@ get_codeminer_metadata()
 #> 5 https://biobank.ndph.ox.ac.uk/ukb/refer.cgi?id=592                 term_code
 #> 6 https://biobank.ndph.ox.ac.uk/ukb/refer.cgi?id=592                      <NA>
 #> 7 https://biobank.ndph.ox.ac.uk/ukb/refer.cgi?id=592          description_type
-#>   preferred_description_indicator col_filters
-#> 1                            <NA>        <NA>
-#> 2                            <NA>        <NA>
-#> 3                            <NA>        <NA>
-#> 4                            <NA>        <NA>
-#> 5                              00        <NA>
-#> 6                            <NA>        <NA>
-#> 7                               P        <NA>
+#>   preferred_description_indicator col_filters is_latest
+#> 1                            <NA>        <NA>      TRUE
+#> 2                            <NA>        <NA>      TRUE
+#> 3                            <NA>        <NA>      TRUE
+#> 4                            <NA>        <NA>      TRUE
+#> 5                              00        <NA>      TRUE
+#> 6                            <NA>        <NA>      TRUE
+#> 7                               P        <NA>      TRUE
 #> 
 #> $mapping
 #>          mapping_table_name from_code_type to_code_type map_version    from_col
@@ -107,6 +112,17 @@ get_codeminer_metadata()
 #> 8  {"mapping_status":{"values":["E","G","D","R","A","U"],"defaults":["E","G","D"],"description":["Nature of the Read v3 to ICD-10 mapping."],"value_labels":{"E":["Exact one-to-one mapping"],"G":["Target concept more general"],"D":["Default mapping"],"R":["Requires checking"],"A":["Alternative mapping"],"U":["Unspecified (not used)"]}},"refine_flag":{"values":["C","P","M"],"defaults":["C","P"],"description":["Whether the target ICD-10 code is refined enough to be acceptable."],"value_labels":{"C":["Completely refined"],"P":["Possible but not mandatory to refine further"],"M":["Mandatory to refine further"]}},"element_num":{"values":["0","1","2","3"],"defaults":["0"],"description":["Element number grouping alternative target codes; starts at 0."]},"block_num":{"values":["0","1","2","3","4","5","6","7","8","9","10","11","12","13","14"],"defaults":["0"],"description":["Block number identifying a complete set of target codes; numbered from 0."]}}
 #> 9                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      <NA>
 #> 10                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          {"IS_ASSURED":{"values":["1"],"defaults":["1"],"description":["Whether the mapping has been assured (quality-checked). Only assured mappings are included."],"value_labels":{"1":["Assured"]}}}
+#>    is_latest
+#> 1       TRUE
+#> 2       TRUE
+#> 3       TRUE
+#> 4       TRUE
+#> 5       TRUE
+#> 6       TRUE
+#> 7       TRUE
+#> 8       TRUE
+#> 9       TRUE
+#> 10      TRUE
 #> 
 #> $relationship
 #>       relationship_table_name code_type relationship_version from_col to_col
@@ -119,11 +135,11 @@ get_codeminer_metadata()
 #> 2     <NA>                           <NA>
 #> 3     <NA>                           <NA>
 #> 4     <NA>                           <NA>
-#>                                  relationship_source col_filters
-#> 1 https://biobank.ndph.ox.ac.uk/ukb/refer.cgi?id=592        <NA>
-#> 2 https://biobank.ndph.ox.ac.uk/ukb/refer.cgi?id=592        <NA>
-#> 3 https://biobank.ndph.ox.ac.uk/ukb/refer.cgi?id=592        <NA>
-#> 4 https://biobank.ndph.ox.ac.uk/ukb/refer.cgi?id=592        <NA>
+#>                                  relationship_source col_filters is_latest
+#> 1 https://biobank.ndph.ox.ac.uk/ukb/refer.cgi?id=592        <NA>      TRUE
+#> 2 https://biobank.ndph.ox.ac.uk/ukb/refer.cgi?id=592        <NA>      TRUE
+#> 3 https://biobank.ndph.ox.ac.uk/ukb/refer.cgi?id=592        <NA>      TRUE
+#> 4 https://biobank.ndph.ox.ac.uk/ukb/refer.cgi?id=592        <NA>      TRUE
 #> 
 get_codeminer_metadata("lookup")
 #>      lookup_table_name     code_type lookup_version lookup_code_col
@@ -150,14 +166,14 @@ get_codeminer_metadata("lookup")
 #> 5 https://biobank.ndph.ox.ac.uk/ukb/refer.cgi?id=592                 term_code
 #> 6 https://biobank.ndph.ox.ac.uk/ukb/refer.cgi?id=592                      <NA>
 #> 7 https://biobank.ndph.ox.ac.uk/ukb/refer.cgi?id=592          description_type
-#>   preferred_description_indicator col_filters
-#> 1                            <NA>        <NA>
-#> 2                            <NA>        <NA>
-#> 3                            <NA>        <NA>
-#> 4                            <NA>        <NA>
-#> 5                              00        <NA>
-#> 6                            <NA>        <NA>
-#> 7                               P        <NA>
+#>   preferred_description_indicator col_filters is_latest
+#> 1                            <NA>        <NA>      TRUE
+#> 2                            <NA>        <NA>      TRUE
+#> 3                            <NA>        <NA>      TRUE
+#> 4                            <NA>        <NA>      TRUE
+#> 5                              00        <NA>      TRUE
+#> 6                            <NA>        <NA>      TRUE
+#> 7                               P        <NA>      TRUE
 get_codeminer_metadata(c("lookup", "mapping"))
 #> $lookup
 #>      lookup_table_name     code_type lookup_version lookup_code_col
@@ -184,14 +200,14 @@ get_codeminer_metadata(c("lookup", "mapping"))
 #> 5 https://biobank.ndph.ox.ac.uk/ukb/refer.cgi?id=592                 term_code
 #> 6 https://biobank.ndph.ox.ac.uk/ukb/refer.cgi?id=592                      <NA>
 #> 7 https://biobank.ndph.ox.ac.uk/ukb/refer.cgi?id=592          description_type
-#>   preferred_description_indicator col_filters
-#> 1                            <NA>        <NA>
-#> 2                            <NA>        <NA>
-#> 3                            <NA>        <NA>
-#> 4                            <NA>        <NA>
-#> 5                              00        <NA>
-#> 6                            <NA>        <NA>
-#> 7                               P        <NA>
+#>   preferred_description_indicator col_filters is_latest
+#> 1                            <NA>        <NA>      TRUE
+#> 2                            <NA>        <NA>      TRUE
+#> 3                            <NA>        <NA>      TRUE
+#> 4                            <NA>        <NA>      TRUE
+#> 5                              00        <NA>      TRUE
+#> 6                            <NA>        <NA>      TRUE
+#> 7                               P        <NA>      TRUE
 #> 
 #> $mapping
 #>          mapping_table_name from_code_type to_code_type map_version    from_col
@@ -227,5 +243,16 @@ get_codeminer_metadata(c("lookup", "mapping"))
 #> 8  {"mapping_status":{"values":["E","G","D","R","A","U"],"defaults":["E","G","D"],"description":["Nature of the Read v3 to ICD-10 mapping."],"value_labels":{"E":["Exact one-to-one mapping"],"G":["Target concept more general"],"D":["Default mapping"],"R":["Requires checking"],"A":["Alternative mapping"],"U":["Unspecified (not used)"]}},"refine_flag":{"values":["C","P","M"],"defaults":["C","P"],"description":["Whether the target ICD-10 code is refined enough to be acceptable."],"value_labels":{"C":["Completely refined"],"P":["Possible but not mandatory to refine further"],"M":["Mandatory to refine further"]}},"element_num":{"values":["0","1","2","3"],"defaults":["0"],"description":["Element number grouping alternative target codes; starts at 0."]},"block_num":{"values":["0","1","2","3","4","5","6","7","8","9","10","11","12","13","14"],"defaults":["0"],"description":["Block number identifying a complete set of target codes; numbered from 0."]}}
 #> 9                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      <NA>
 #> 10                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          {"IS_ASSURED":{"values":["1"],"defaults":["1"],"description":["Whether the mapping has been assured (quality-checked). Only assured mappings are included."],"value_labels":{"1":["Assured"]}}}
+#>    is_latest
+#> 1       TRUE
+#> 2       TRUE
+#> 3       TRUE
+#> 4       TRUE
+#> 5       TRUE
+#> 6       TRUE
+#> 7       TRUE
+#> 8       TRUE
+#> 9       TRUE
+#> 10      TRUE
 #> 
 ```

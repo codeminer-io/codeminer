@@ -2,6 +2,14 @@
 
 ## codeminer 0.2.0
 
+- [`get_codeminer_metadata()`](https://codeminer-io.github.io/codeminer/reference/get_codeminer_metadata.md)
+  now says which version of each table is the latest. Each data frame it
+  returns has a new logical column, `is_latest`, that is `TRUE` on the
+  version `"latest"` means for that code type (or `from` and `to` pair,
+  for mappings). It is worked out from the registered versions each time
+  and is not stored, so adding a release changes no existing row. Code
+  that expects the exact set of columns needs to allow for the new one.
+
 - The “latest” version of a table is now chosen by comparing every
   number in the version names, not only the first. Names such as
   `uk_sct2mo_42.4.0_...` and `uk_sct2mo_43.1.0_...`, `OPCS-4.9` and

@@ -60,7 +60,7 @@ settings
 #>   col_filters:
 #>     mapping Read v3 > ICD-10: mapping_status: E
 #> Resolved: versions for 21 tables (applied with `pinned = TRUE`)
-#> Written 2026-12-12T19:26:49Z from file1527a6b922a13.duckdb with codeminer 0.2.0
+#> Written 2026-12-14T11:02:45Z from file151d32ea30d7d.duckdb with codeminer 0.2.0
 ```
 
 [`use_codeminer_settings()`](https://codeminer-io.github.io/codeminer/reference/codeminer_settings_file.md)
@@ -152,7 +152,7 @@ writeLines('{"format": "codeminer_settings", "format_version": 1,
   "settings": {"col_filters": {"lookup": {"ICD-10": ["E"]}}}}', bad)
 use_codeminer_settings(bad)
 #> Error:
-#> ! /tmp/RtmphE7Y8H/file1527a23f7322c.json is not a valid codeminer
+#> ! /tmp/RtmpOSh2KG/file151d34f31fd88.json is not a valid codeminer
 #>   settings file.
 #> ✖ settings$col_filters$lookup$ICD-10 must be an object or `null`.
 ```

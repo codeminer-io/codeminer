@@ -113,16 +113,17 @@ version otherwise.
 
 ``` r
 
-# What is in the database
-get_codeminer_metadata("lookup")[, c("code_type", "lookup_version")]
-#>       code_type lookup_version
-#> 1           BNF         UKB v4
-#> 2          DM+D         UKB v4
-#> 3         ICD-9         UKB v4
-#> 4        ICD-10         UKB v4
-#> 5       Read v2         UKB v4
-#> 6 Read v2 drugs         UKB v4
-#> 7       Read v3         UKB v4
+# What is in the database. `is_latest` marks the version that "latest"
+# means for each code type
+get_codeminer_metadata("lookup")[, c("code_type", "lookup_version", "is_latest")]
+#>       code_type lookup_version is_latest
+#> 1           BNF         UKB v4      TRUE
+#> 2          DM+D         UKB v4      TRUE
+#> 3         ICD-9         UKB v4      TRUE
+#> 4        ICD-10         UKB v4      TRUE
+#> 5       Read v2         UKB v4      TRUE
+#> 6 Read v2 drugs         UKB v4      TRUE
+#> 7       Read v3         UKB v4      TRUE
 
 # One code type on a particular version; others stay on "latest"
 options(codeminer.lookup_version = c("ICD-10" = "UKB v4"))
@@ -132,7 +133,7 @@ option_version("lookup", "Read v3")
 #> [1] "latest"
 codeminer_status()
 #> ℹ Workbench active
-#>   Database: /tmp/RtmpF9jaiJ/file129e31d4233b9.duckdb
+#>   Database: /tmp/RtmpzbjRMC/file1293c3ec7915f.duckdb
 #> ℹ Option `codeminer.lookup_version`:
 #>   "ICD-10" = "UKB v4"
 

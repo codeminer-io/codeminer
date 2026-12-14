@@ -258,15 +258,15 @@ get_codeminer_metadata("lookup")
 #> 6 https://biobank.ndph.ox.ac.uk/ukb/refer.cgi?id=592                      <NA>
 #> 7 https://biobank.ndph.ox.ac.uk/ukb/refer.cgi?id=592          description_type
 #> 8                                               <NA>                      <NA>
-#>   preferred_description_indicator col_filters
-#> 1                            <NA>        <NA>
-#> 2                            <NA>        <NA>
-#> 3                            <NA>        <NA>
-#> 4                            <NA>        <NA>
-#> 5                              00        <NA>
-#> 6                            <NA>        <NA>
-#> 7                               P        <NA>
-#> 8                            <NA>        <NA>
+#>   preferred_description_indicator col_filters is_latest
+#> 1                            <NA>        <NA>      TRUE
+#> 2                            <NA>        <NA>      TRUE
+#> 3                            <NA>        <NA>      TRUE
+#> 4                            <NA>        <NA>      TRUE
+#> 5                              00        <NA>      TRUE
+#> 6                            <NA>        <NA>      TRUE
+#> 7                               P        <NA>      TRUE
+#> 8                            <NA>        <NA>      TRUE
 ```
 
 [`remove_lookup_table()`](https://codeminer-io.github.io/codeminer/reference/remove_lookup_table.md),
@@ -286,6 +286,23 @@ remove_lookup_table("custom_codes", "v1")
 A database can hold several versions of a table, for example two SNOMED
 CT releases. Queries use the latest unless you choose another. See
 [`vignette("configure-queries")`](https://codeminer-io.github.io/codeminer/articles/configure-queries.md).
+
+### Adding a release to an existing database
+
+To add a release, call the same `add_*()` function with the new files or
+data and the new version. You don’t rebuild the database.
+
+- The release is stored as a new table, with a new row in the metadata.
+- Existing tables and their metadata rows are left exactly as they were,
+  so a query that names an earlier version returns the same rows as
+  before.
+- Nothing records which version is the latest. It is worked out from the
+  registered versions whenever it is needed, so the new release becomes
+  `"latest"` if its version sorts last.
+  [`get_codeminer_metadata()`](https://codeminer-io.github.io/codeminer/reference/get_codeminer_metadata.md)
+  shows which one that is in its `is_latest` column.
+- A session that was already connected when the release was added should
+  reconnect before using it.
 
 ## Rebuilding
 
