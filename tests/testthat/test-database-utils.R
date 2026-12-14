@@ -254,3 +254,80 @@ test_that("get_codeminer_metadata() fails for invalid type", {
     '`type` must be one of "lookup", "mapping", or "relationship"'
   )
 })
+
+test_that("get_codeminer_metadata() flags one latest version per table", {
+  local_build_temp_database()
+  result <- get_codeminer_metadata()
+
+  purrr::iwalk(result, \(meta, type) {
+    expect_type(meta$is_latest, "logical")
+    expect_length(meta$is_latest, nrow(meta))
+    if (nrow(meta) > 0) {
+      latest_per_key <- tapply(meta$is_latest, metadata_keys(meta, type), sum)
+      expect_true(all(latest_per_key == 1))
+    }
+  })
+  expect_type(get_codeminer_metadata("lookup")$is_latest, "logical")
+})
+
+test_that("get_codeminer_metadata() flags the latest of several versions", {
+  # "v2" is registered before "v1", so the latest is not the last row.
+  local_multi_version_lookup()
+  meta <- get_codeminer_metadata("lookup")
+  mv <- meta[meta$code_type == "mv", ]
+
+  expect_equal(mv$is_latest[mv$lookup_version == "v2"], TRUE)
+  expect_equal(mv$is_latest[mv$lookup_version == "v1"], FALSE)
+  expect_equal(
+    mv$lookup_version[mv$is_latest],
+    select_latest_version(mv$lookup_version)
+  )
+
+  via_con <- get_codeminer_metadata("lookup", con = get_db_con())
+  expect_equal(via_con$is_latest, meta$is_latest)
+})
+
+test_that("get_codeminer_metadata() does not store or cache `is_latest`", {
+  local_multi_version_lookup()
+  get_codeminer_metadata()
+
+  expect_false("is_latest" %in% names(get_lookup_metadata()))
+  expect_false("is_latest" %in% names(get_lookup_metadata(con = get_db_con())))
+})
+
+test_that("add_is_latest() compares versions within a relationship table", {
+  meta <- data.frame(
+    code_type = c("SNOMED CT", "SNOMED CT", "Read v3"),
+    relationship_version = c(
+      "uk_sct2mo_43.1.0_20260101000001Z",
+      "uk_sct2mo_42.4.0_20251001000001Z",
+      "v1"
+    )
+  )
+  expect_equal(
+    add_is_latest(meta, "relationship")$is_latest,
+    c(TRUE, FALSE, TRUE)
+  )
+})
+
+test_that("add_is_latest() treats each mapping direction as its own table", {
+  meta <- data.frame(
+    from_code_type = c("Read v3", "Read v3", "ICD-10"),
+    to_code_type = c("ICD-10", "ICD-10", "Read v3"),
+    map_version = c("v1.2", "v1.10", "v1.2")
+  )
+  expect_equal(
+    add_is_latest(meta, "mapping")$is_latest,
+    c(FALSE, TRUE, TRUE)
+  )
+})
+
+test_that("add_is_latest() handles metadata with no rows", {
+  purrr::walk(c("lookup", "relationship", "mapping"), \(type) {
+    cols <- unlist(version_meta_cols(type), use.names = FALSE)
+    meta <- as.data.frame(
+      rlang::set_names(purrr::map(cols, \(col) character()), cols)
+    )
+    expect_identical(add_is_latest(meta, type)$is_latest, logical())
+  })
+})

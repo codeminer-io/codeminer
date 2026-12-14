@@ -223,6 +223,21 @@ A database can hold several versions of a table, for example two SNOMED CT
 releases. Queries use the latest unless you choose another. See
 `vignette("configure-queries")`.
 
+## Adding a release to an existing database
+
+To add a release, call the same `add_*()` function with the new files or
+data and the new version. You don't rebuild the database.
+
+- The release is stored as a new table, with a new row in the metadata.
+- Existing tables and their metadata rows are left exactly as they were, so
+  a query that names an earlier version returns the same rows as before.
+- Nothing records which version is the latest. It is worked out from the
+  registered versions whenever it is needed, so the new release becomes
+  `"latest"` if its version sorts last. `get_codeminer_metadata()` shows
+  which one that is in its `is_latest` column.
+- A session that was already connected when the release was added should
+  reconnect before using it.
+
 # Rebuilding
 
 The database records the version of its format. If a new version of codeminer

@@ -362,6 +362,26 @@ metadata_keys <- function(meta, type) {
   }
 }
 
+#' Flag the latest registered version of each table
+#'
+#' Adds a logical `is_latest` column to a metadata data frame: `TRUE` on the
+#' row whose version the "latest" rule picks among the rows sharing its key,
+#' `FALSE` on the others. Computed from the rows given, so nothing is stored
+#' and the version options and this session's resolved versions play no part.
+#' @keywords internal
+#' @noRd
+add_is_latest <- function(meta, type) {
+  if (nrow(meta) == 0) {
+    meta$is_latest <- logical()
+    return(meta)
+  }
+  versions <- meta[[version_meta_cols(type)$version]]
+  keys <- metadata_keys(meta, type)
+  latest <- purrr::map_chr(split(versions, keys), select_latest_version)
+  meta$is_latest <- !is.na(versions) & versions == unname(latest[keys])
+  meta
+}
+
 #' Versions registered for one key, from the metadata cache
 #' @keywords internal
 #' @noRd

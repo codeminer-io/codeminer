@@ -9,7 +9,12 @@
 #' @param con Optional DBI connection. If `NULL` (default), uses the
 #'   workbench connection.
 #' @return If a single type is requested, a data frame. If multiple types are
-#'   requested, a named list of data frames.
+#'   requested, a named list of data frames. Each data frame has one row per
+#'   registered version of a table, as stored in the database, plus a logical
+#'   `is_latest` column. `is_latest` is `TRUE` on the version that `"latest"`
+#'   means for that code type (or `from` and `to` pair, for mappings) and
+#'   `FALSE` on its other versions. It is worked out each time from the
+#'   versions registered, and is not stored.
 #' @export
 #' @examples
 #' create_dummy_database()
@@ -40,6 +45,7 @@ get_codeminer_metadata <- function(
   if ("relationship" %in% type) {
     result$relationship <- get_relationship_metadata(con)
   }
+  result <- purrr::imap(result, add_is_latest)
 
   if (length(result) == 1L) {
     return(result[[1L]])

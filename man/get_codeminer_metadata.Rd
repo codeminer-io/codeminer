@@ -19,7 +19,12 @@ workbench connection.}
 }
 \value{
 If a single type is requested, a data frame. If multiple types are
-requested, a named list of data frames.
+requested, a named list of data frames. Each data frame has one row per
+registered version of a table, as stored in the database, plus a logical
+\code{is_latest} column. \code{is_latest} is \code{TRUE} on the version that \code{"latest"}
+means for that code type (or \code{from} and \code{to} pair, for mappings) and
+\code{FALSE} on its other versions. It is worked out each time from the
+versions registered, and is not stored.
 }
 \description{
 Returns metadata about the lookup, mapping, and relationship tables in the
