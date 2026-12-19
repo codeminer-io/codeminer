@@ -127,6 +127,13 @@ A search over more than `codeminer.max_leaf_rows` matches is refused with class
 `codeminer_chunk_match_limit_exceeded`, so a broad pattern fails quickly
 rather than running for minutes.
 
+Each slice is bounded by DuckDB's `rowid`, so chunked queries work on a single
+`.duckdb` file and on a folder of `.duckdb` files. In a folder, tables are
+exposed through views, where `rowid` cannot be addressed, so the slice is read
+from the table inside its attached file. A folder of parquet files has no
+`rowid`, and the chunked functions refuse it with class
+`codeminer_chunking_unsupported`.
+
 # Dummy Data
 
 ## SNOMED CT

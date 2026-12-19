@@ -603,10 +603,9 @@ codes_present_in_lookup <- function(codes, code_type, lookup_version, con) {
 #'   the scan to `rowid >= from & rowid < to` on the underlying table, applied
 #'   before any other filter so DuckDB can row-group-prune rather than
 #'   scanning the whole table. Used by the `*_CHUNK()` functions to bound work
-#'   per call; `NULL` (default) scans the whole table as before. Only
-#'   supported when the "main" database is `duckdb_file`-backed (see
-#'   `backend_kind()`) - `rowid` is not addressable through the views the
-#'   other two backend shapes use.
+#'   per call; `NULL` (default) scans the whole table as before. Not
+#'   supported when the "main" database is a folder of parquet files (see
+#'   `backend_kind()`), which have no `rowid`.
 #' @param call The calling environment. Passed to [codeminer_abort].
 #'
 #' @return A lazy `dplyr::tbl()` with standardised columns (`code`,
@@ -646,13 +645,14 @@ get_lookup_table <- function(
   }
 
   tbl_name <- this_meta$lookup_table_name
-  tbl <- dplyr::tbl(con, tbl_name)
 
-  if (!is.null(rowid_range)) {
-    assert_chunking_supported(call = call)
+  if (is.null(rowid_range)) {
+    tbl <- dplyr::tbl(con, tbl_name)
+  } else {
     from <- as.integer(rowid_range[[1]])
     to <- as.integer(rowid_range[[2]])
-    tbl <- dplyr::filter(tbl, .data$rowid >= .env$from, .data$rowid < .env$to)
+    tbl <- chunk_scan_tbl(con, tbl_name, call = call) |>
+      dplyr::filter(.data$rowid >= .env$from, .data$rowid < .env$to)
   }
 
   # Apply col_filters BEFORE column renaming (filter on original column names)
@@ -714,31 +714,43 @@ get_lookup_table <- function(
   return(tbl)
 }
 
-# Chunked reads bound the scan via the `rowid` pseudo-column, which is only
-# addressable against a real base table. `duckdb_folder`/`parquet_folder`
-# expose data tables as views (see `backend.R`), where `rowid` fails with a
-# clean Binder Error rather than silently returning wrong data - so this
-# checks the shape upfront and aborts with a clear message instead of letting
-# that DuckDB error surface directly.
+# Chunked reads bound the scan via the `rowid` pseudo-column, which only a
+# real DuckDB table has. A `duckdb_file` database exposes its tables directly.
+# A `duckdb_folder` exposes each one through a view over its attached file
+# (see `backend.R`), and `rowid` cannot be addressed through a view, so the
+# scan has to start from the table inside that file. A `parquet_folder` has no
+# `rowid` at all.
+chunk_backend_kind <- function() {
+  main_path <- .codeminer_env$db_path
+  if (is.null(main_path)) "duckdb_file" else backend_kind(main_path)
+}
+
 assert_chunking_supported <- function(call = rlang::caller_env()) {
-  main_path <- .codeminer_env$db_paths$main
-  if (is.null(main_path)) {
-    return(invisible(TRUE))
-  }
-  kind <- backend_kind(main_path)
-  if (!identical(kind, "duckdb_file")) {
+  if (identical(chunk_backend_kind(), "parquet_folder")) {
     codeminer_abort(
       c(
-        "Chunked queries require a {.val duckdb_file}-backed database, not {.val {kind}}.",
-        "i" = paste0(
-          "The {.arg rowid}-based chunking mechanism only works against a real base table, ",
-          "not the views {.val duckdb_folder}/{.val parquet_folder} expose."
-        )
+        "Chunked queries are not supported on a database stored as a folder of parquet files.",
+        "i" = "They bound each scan by {.field rowid}, which parquet files do not have.",
+        "i" = "Use the unchunked function, or a database built with {.code build_database(format = \"duckdb\")}."
       ),
+      class = "codeminer_chunking_unsupported",
       call = call
     )
   }
   invisible(TRUE)
+}
+
+# The lazy table a `rowid` filter can be applied to (see above).
+chunk_scan_tbl <- function(con, tbl_name, call = rlang::caller_env()) {
+  assert_chunking_supported(call = call)
+  if (identical(chunk_backend_kind(), "duckdb_folder")) {
+    # Through src_dbi(): duckdb's own tbl() method takes only a bare name.
+    return(dplyr::tbl(
+      dbplyr::src_dbi(con),
+      dbplyr::in_catalog(backend_data_alias(tbl_name), "main", tbl_name)
+    ))
+  }
+  dplyr::tbl(con, tbl_name)
 }
 
 # Shared guard for the `*_CHUNK()` functions' row-count ceiling, mirroring

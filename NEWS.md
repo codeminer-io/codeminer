@@ -1,5 +1,12 @@
 # codeminer 0.2.0
 
+* `DESCRIPTION_CHUNK()`, `CODES_LIKE_CHUNK()` and `CODES_ALL_CHUNK()` now work
+  on a database stored as a folder of `.duckdb` files. They failed there with
+  a DuckDB error about a missing `rowid` column, because a folder database
+  exposes each table through a view. On a folder of parquet files, which have
+  no `rowid`, they now stop with a clear error of class
+  `codeminer_chunking_unsupported`; the check meant to do this never ran.
+
 * `get_codeminer_metadata()` now says which version of each table is the
   latest. Each data frame it returns has a new logical column, `is_latest`,
   that is `TRUE` on the version `"latest"` means for that code type (or `from`
