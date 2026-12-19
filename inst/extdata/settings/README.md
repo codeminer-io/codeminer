@@ -12,6 +12,7 @@ Schema for the format. See `vignette("settings-files")` for the format itself.
 | `null-column.json` | SNOMED CT lookup filtered on `active_concept` only; `moduleId_concept` is not filtered |
 | `absent.json` | Empty settings: every table on its latest version and default filters |
 | `absent-table.json` | An empty `relationship` object: every relationship table keeps its defaults |
+| `empty-table.json` | An empty entry for the SNOMED CT lookup table: none of its columns is filtered. This differs from `absent-table.json`, where the table has no entry and keeps its defaults |
 | `one-value.json` | `"1"` and `["1"]` both read as the array `["1"]` |
 | `empty-array.json` | `active_concept` is `[]` (no rows kept), which differs from `null` |
 | `large-identifier.json` | The identifier `"999000011000001104"` is kept exactly, as a string |
@@ -24,3 +25,6 @@ Schema for the format. See `vignette("settings-files")` for the format itself.
 | `format-version-2.json` | Refused: a newer format version |
 | `bom.json` | Starts with a UTF-8 byte-order mark, which is ignored; otherwise as `null-whole.json` |
 | `not-settings.json` | Refused: not a settings file |
+
+The `written` folder holds example files for testing a program that writes
+settings files. See its `README.md`.

@@ -16,6 +16,50 @@ clear_settings_options <- function(.envir = parent.frame()) {
   )
 }
 
+# The example files for writers, and the options that produce each on the dummy
+# database. `written/README.md` describes the same settings.
+written_cases <- list(
+  "defaults.json" = list(),
+  "column-unfiltered.json" = list(
+    codeminer.col_filters = list(
+      mapping = list(
+        "Read v3 > ICD-10" = list(mapping_status = "E", refine_flag = NA)
+      )
+    )
+  ),
+  "table-columns-unfiltered.json" = list(
+    codeminer.col_filters = list(
+      mapping = list("Read v2 > ICD-10" = list(icd10_code_def = NA))
+    )
+  ),
+  "table-unfiltered-pinned.json" = list(
+    codeminer.map_version = c("Read v2 > ICD-10" = "UKB v4"),
+    codeminer.col_filters = list(mapping = list("Read v3 > ICD-10" = NA))
+  )
+)
+
+written_fixture <- function(name) {
+  fixture(file.path("written", name))
+}
+
+# A file's text with the provenance values that change from one file to the
+# next replaced, and line endings as the writer produces them (a checkout may
+# convert those of the example files)
+mask_provenance <- function(text) {
+  varying <- c(
+    "written_at",
+    "codeminer_version",
+    "source",
+    "built_at",
+    "built_with_codeminer_version",
+    "schema_version"
+  )
+  pattern <- paste0('"(', paste(varying, collapse = "|"), ')": "[^"]*"')
+  text |>
+    stringr::str_remove_all("\r") |>
+    stringr::str_replace_all(pattern, '"\\1": "<varies>"')
+}
+
 # --- Reading the fixtures -------------------------------------------------------------
 
 test_that("null becomes NA at the whole, table and column levels", {
@@ -39,6 +83,27 @@ test_that("absent and null mean different things", {
   absent <- settings_of("absent-table.json")$col_filters
   expect_identical(absent$relationship, rlang::set_names(list(), character()))
   expect_null(absent$relationship[["SNOMED CT"]])
+})
+
+test_that("an empty table entry is kept, and leaves its columns unfiltered", {
+  # An empty table type has no entry for the table, which keeps its defaults
+  expect_identical(
+    settings_of("empty-table.json")$col_filters,
+    list(lookup = list("SNOMED CT" = rlang::set_names(list(), character())))
+  )
+
+  local_multi_version_lookup()
+  clear_settings_options()
+  path <- withr::local_tempfile(fileext = ".json")
+  text <- read_settings_text(fixture("empty-table.json")) |>
+    stringr::str_replace(stringr::fixed("SNOMED CT"), "mv")
+  write_settings_text(text, path)
+  use_codeminer_settings(path)
+  written <- withr::local_tempfile(fileext = ".json")
+  write_codeminer_settings(written)
+  x <- read_codeminer_settings(written)
+  expect_identical(x$resolved$col_filters$lookup$mv, list(module = NA))
+  expect_match(read_settings_text(written), '"mv": {}', fixed = TRUE)
 })
 
 test_that("one value and an array of one are the same", {
@@ -161,6 +226,7 @@ test_that("the fixtures follow the JSON Schema", {
     "null-column.json",
     "absent.json",
     "absent-table.json",
+    "empty-table.json",
     "one-value.json",
     "empty-array.json",
     "large-identifier.json",
@@ -171,6 +237,12 @@ test_that("the fixtures follow the JSON Schema", {
   )
   purrr::walk(valid, \(name) {
     expect_true(validator(read_settings_text(fixture(name))), label = name)
+  })
+  purrr::walk(names(written_cases), \(name) {
+    expect_true(
+      validator(read_settings_text(written_fixture(name))),
+      label = name
+    )
   })
   invalid <- c(
     "number-large.json",
@@ -241,6 +313,52 @@ test_that("a session on the defaults writes empty settings", {
     list(lookup = list(mv = list(module = c("m1", "m3"))))
   )
   expect_match(read_settings_text(path), '"settings": \\{\\}')
+})
+
+test_that("the writer produces the example files for writers exactly", {
+  local_build_temp_dummy_database()
+  expect_setequal(
+    dir(fixture("written"), pattern = "\\.json$"),
+    names(written_cases)
+  )
+  purrr::iwalk(written_cases, \(options, name) {
+    clear_settings_options()
+    withr::local_options(options)
+    path <- withr::local_tempfile(fileext = ".json")
+    write_codeminer_settings(path)
+    expect_identical(
+      mask_provenance(read_settings_text(path)),
+      mask_provenance(read_settings_text(written_fixture(name))),
+      label = paste("the file written for", name)
+    )
+    # Only provenance values are masked
+    expect_identical(
+      read_codeminer_settings(path)[c("settings", "resolved")],
+      read_codeminer_settings(written_fixture(name))[c("settings", "resolved")]
+    )
+  })
+})
+
+test_that("the schema published on the website is the package's schema", {
+  # The website serves a copy at the schema's `$id`. The copy is not part of
+  # the built package, so this runs from the package source only.
+  published <- test_path(
+    "..",
+    "..",
+    "pkgdown",
+    "assets",
+    "codeminer-settings.schema.json"
+  )
+  skip_if_not(file.exists(published), "not run from the package source")
+  schema <- fixture("codeminer-settings.schema.json")
+  expect_identical(
+    unname(tools::md5sum(published)),
+    unname(tools::md5sum(schema))
+  )
+  expect_identical(
+    jsonlite::read_json(schema)[["$id"]],
+    "https://codeminer-io.github.io/codeminer/codeminer-settings.schema.json"
+  )
 })
 
 test_that("files are sorted, end in a newline and hold no paths", {
