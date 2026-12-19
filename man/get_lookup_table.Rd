@@ -40,10 +40,9 @@ from \code{type}/\code{lookup_version}.}
 the scan to \code{rowid >= from & rowid < to} on the underlying table, applied
 before any other filter so DuckDB can row-group-prune rather than
 scanning the whole table. Used by the \verb{*_CHUNK()} functions to bound work
-per call; \code{NULL} (default) scans the whole table as before. Only
-supported when the "main" database is \code{duckdb_file}-backed (see
-\code{backend_kind()}) - \code{rowid} is not addressable through the views the
-other two backend shapes use.}
+per call; \code{NULL} (default) scans the whole table as before. Not
+supported when the "main" database is a folder of parquet files (see
+\code{backend_kind()}), which have no \code{rowid}.}
 
 \item{call}{The calling environment. Passed to \link{codeminer_abort}.}
 }
