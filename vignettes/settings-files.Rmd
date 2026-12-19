@@ -245,8 +245,55 @@ it, and assigning `NULL` to a list element deletes the element, which turns
 "don't filter" into "use the defaults". `read_codeminer_settings()` converts
 `null` to `NA` explicitly.
 
+## Writing a file
+
+A reader accepts more than one spelling of the same settings, so writers follow
+these rules to produce the same file for the same settings:
+
+* In `settings`, leave out a table that is on the latest version and its
+  default filters.
+* In `settings`, leave an unfiltered column out of its table's entry. A table
+  whose columns are all unfiltered is written as `{}`.
+* Write `null` for a table only when the table is unfiltered as a whole (`NA`
+  for the table in R).
+* In `resolved`, name every table's version, and give each filtered table's
+  entry in full: every column the table can be filtered on, with `null` for a
+  column that is not filtered.
+
+For example, filtering the Read v3 to ICD-10 mapping on `mapping_status` and
+leaving `refine_flag` unfiltered writes this entry in `settings`:
+
+```json
+"Read v3 > ICD-10": {
+  "mapping_status": ["E"]
+}
+```
+
+and this one in `resolved`:
+
+```json
+"Read v3 > ICD-10": {
+  "block_num": null,
+  "element_num": null,
+  "mapping_status": ["E"],
+  "refine_flag": null
+}
+```
+
+`resolved` spells out `null` so that a reader can tell the two kinds of missing
+column apart. A column written as `null` was left unfiltered on purpose. A
+column that `resolved` does not list was not there when the file was written:
+the database started filtering it later, and `use_codeminer_settings()` warns
+about it.
+
+## Examples and schema
+
 The package includes a JSON Schema for the format, and an example file for each
-of these cases, so other programs can test against the same files:
+of the cases a reader must handle, so other programs can test against the same
+files. The `written` folder holds the exact file `write_codeminer_settings()`
+produces for a few settings on the dummy database, for testing a program that
+writes files. The schema is also published at
+<https://codeminer-io.github.io/codeminer/codeminer-settings.schema.json>.
 
 ```{r fixtures}
 dir(system.file("extdata", "settings", package = "codeminer"))
