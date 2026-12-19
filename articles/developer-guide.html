@@ -457,6 +457,13 @@ is refused with class <code>codeminer_max_leaf_rows_exceeded</code>, and
 a slice with too many matches with
 <code>codeminer_chunk_match_limit_exceeded</code>, so a broad pattern
 fails quickly rather than running for minutes.</p>
+<p>Each slice is bounded by DuckDB’s <code>rowid</code>, so chunked
+queries work on a single <code>.duckdb</code> file and on a folder of
+<code>.duckdb</code> files. In a folder, tables are exposed through
+views, where <code>rowid</code> cannot be addressed, so the slice is
+read from the table inside its attached file. A folder of parquet files
+has no <code>rowid</code>, and the chunked functions refuse it with
+class <code>codeminer_chunking_unsupported</code>.</p>
 </div>
 <div class="section level2">
 <h2 id="dummy-data">Dummy Data<a class="anchor" aria-label="anchor" href="#dummy-data"></a>

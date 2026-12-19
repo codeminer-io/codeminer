@@ -119,10 +119,9 @@ from <code>type</code>/<code>lookup_version</code>.</p></dd>
 the scan to <code>rowid &gt;= from &amp; rowid &lt; to</code> on the underlying table, applied
 before any other filter so DuckDB can row-group-prune rather than
 scanning the whole table. Used by the <code>*_CHUNK()</code> functions to bound work
-per call; <code>NULL</code> (default) scans the whole table as before. Only
-supported when the "main" database is <code>duckdb_file</code>-backed (see
-<code>backend_kind()</code>) - <code>rowid</code> is not addressable through the views the
-other two backend shapes use.</p></dd>
+per call; <code>NULL</code> (default) scans the whole table as before. Not
+supported when the "main" database is a folder of parquet files (see
+<code>backend_kind()</code>), which have no <code>rowid</code>.</p></dd>
 
 
 <dt id="arg-call">call<a class="anchor" aria-label="anchor" href="#arg-call"></a></dt>
@@ -161,7 +160,7 @@ returned by <code><a href="CODES.html">CODES()</a></code> and <code><a href="DES
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="fu"><a href="create_dummy_database.html">create_dummy_database</a></span><span class="op">(</span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Dummy database ready to use!</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> To reconnect to your previous database:</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   `Sys.setenv(CODEMINER_DB_PATH = "/tmp/RtmprDrM3y/file1d4361aaa8dc.duckdb")`</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>   `Sys.setenv(CODEMINER_DB_PATH = "/tmp/RtmpbcjPdw/file19bb64d76046.duckdb")`</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span>   `codeminer_connect()`</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Get the full ICD-10 lookup table</span></span></span>

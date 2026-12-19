@@ -66,10 +66,9 @@ get_lookup_table(
   `rowid >= from & rowid < to` on the underlying table, applied before
   any other filter so DuckDB can row-group-prune rather than scanning
   the whole table. Used by the `*_CHUNK()` functions to bound work per
-  call; `NULL` (default) scans the whole table as before. Only supported
-  when the "main" database is `duckdb_file`-backed (see
-  `backend_kind()`) - `rowid` is not addressable through the views the
-  other two backend shapes use.
+  call; `NULL` (default) scans the whole table as before. Not supported
+  when the "main" database is a folder of parquet files (see
+  `backend_kind()`), which have no `rowid`.
 
 - call:
 
@@ -115,7 +114,7 @@ Other Clinical code lookups and mappings:
 create_dummy_database()
 #> ✔ Dummy database ready to use!
 #> ℹ To reconnect to your previous database:
-#>   `Sys.setenv(CODEMINER_DB_PATH = "/tmp/RtmprDrM3y/file1d4361aaa8dc.duckdb")`
+#>   `Sys.setenv(CODEMINER_DB_PATH = "/tmp/RtmpbcjPdw/file19bb64d76046.duckdb")`
 #>   `codeminer_connect()`
 
 # Get the full ICD-10 lookup table
