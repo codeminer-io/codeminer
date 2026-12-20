@@ -1272,7 +1272,9 @@ config_app_server <- function(
     )
     shiny::observeEvent(input$load, {
       file <- input$load
-      loaded <- config_notify(read_codeminer_settings(file$datapath))
+      loaded <- config_notify(
+        read_settings_file(file$datapath, name = file$name)
+      )
       if (is.null(loaded)) {
         return()
       }

@@ -967,3 +967,41 @@ test_that("Apply warns once about a filter value that is not registered", {
   # Reading the options afterwards does not warn again either
   expect_no_warning(option_col_filters())
 })
+
+test_that("Load names the file chosen when it cannot be read", {
+  local_multi_version_lookup()
+  tables <- config_app_tables()
+  local_shown_notifications()
+  refuse <- function(text) {
+    path <- withr::local_tempfile(fileext = ".json")
+    writeLines(text, path, sep = "")
+    shown <<- list()
+    shiny::testServer(config_app_server(tables), {
+      session$flushReact()
+      session$setInputs(
+        load = data.frame(name = "my settings.json", datapath = path)
+      )
+    })
+    expect_length(shown, 1)
+    expect_identical(shown[[1]]$type, "error")
+    # Not the temporary copy the upload is read from
+    expect_no_match(shown[[1]]$text, basename(path), fixed = TRUE)
+    expect_no_match(shown[[1]]$text, "Rtmp")
+    shown[[1]]$text
+  }
+  expect_match(
+    refuse("hello, this is not json"),
+    paste0(
+      "^.my settings.json. is not a valid codeminer settings file.\\s+",
+      ". It is not valid JSON."
+    )
+  )
+  expect_match(refuse(""), "my settings.json.*It is empty")
+  expect_match(refuse('{"format": "other"}'), "my settings.json.*format")
+  expect_match(
+    refuse(
+      '{"format": "codeminer_settings", "format_version": 9, "settings": {}}'
+    ),
+    "my settings.json. uses settings format version 9"
+  )
+})

@@ -133,15 +133,7 @@ write_codeminer_settings <- function(
 #' @export
 read_codeminer_settings <- function(path) {
   check_settings_path(path)
-  if (!file.exists(path)) {
-    codeminer_abort(
-      "{.file {path}} does not exist.",
-      class = "codeminer_settings_invalid"
-    )
-  }
-  settings <- parse_settings_json(read_settings_text(path), path)
-  settings$path <- path
-  settings
+  read_settings_file(path)
 }
 
 #' @rdname codeminer_settings_file
@@ -1147,21 +1139,48 @@ write_settings_text <- function(text, path) {
 
 # --- Reading JSON ----------------------------------------------------------------------
 
+#' Read and check a settings file
+#'
+#' @param name What to call the file in an error. A file uploaded to the app
+#'   is read from a temporary copy, whose path would mean nothing to the
+#'   user, so the app gives the name of the file they chose.
+#' @return As `read_codeminer_settings()`.
+#' @keywords internal
+#' @noRd
+read_settings_file <- function(path, name = path) {
+  if (!file.exists(path)) {
+    codeminer_abort(
+      "{.file {name}} does not exist.",
+      class = "codeminer_settings_invalid"
+    )
+  }
+  settings <- parse_settings_json(read_settings_text(path, name), name)
+  settings$path <- path
+  settings
+}
+
 #' A file's text as UTF-8, without a byte-order mark
 #' @keywords internal
 #' @noRd
-read_settings_text <- function(path) {
+read_settings_text <- function(path, name = path) {
   bytes <- readBin(path, "raw", n = file.size(path))
   if (
     length(bytes) >= 3 && identical(bytes[1:3], as.raw(c(0xef, 0xbb, 0xbf)))
   ) {
     bytes <- bytes[-(1:3)]
   }
+  if (any(bytes == as.raw(0))) {
+    # A binary file; `rawToChar()` would refuse it less clearly
+    codeminer_abort(
+      "{.file {name}} is not a text file.",
+      class = "codeminer_settings_invalid"
+    )
+  }
   text <- rawToChar(bytes)
   Encoding(text) <- "UTF-8"
   if (!validUTF8(text)) {
     codeminer_abort(
-      "{.file {path}} is not valid UTF-8.",
+      "{.file {name}} is not valid UTF-8.",
       class = "codeminer_settings_invalid"
     )
   }
@@ -1185,9 +1204,22 @@ parse_settings_json <- function(text, path = "<text>") {
       .envir = .envir
     )
   }
+  if (!nzchar(trimws(text))) {
+    abort("x" = "It is empty.")
+  }
   doc <- tryCatch(
     jsonlite::parse_json(text, simplifyVector = FALSE),
-    error = function(e) abort("x" = cli_literal(conditionMessage(e)))
+    error = function(e) {
+      # The parser's message goes on to quote the text and point into it,
+      # which does not survive being reflowed: its first line says enough
+      detail <- stringr::str_split_1(conditionMessage(e), "\n")[[1]] |>
+        stringr::str_squish() |>
+        stringr::str_remove("\\.$")
+      abort(
+        "x" = "It is not valid JSON.",
+        "i" = paste0("The JSON parser reported: ", cli_literal(detail), ".")
+      )
+    }
   )
   if (!is_json_object(doc)) {
     abort("x" = "It must be a JSON object.")

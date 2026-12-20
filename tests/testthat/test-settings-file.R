@@ -1197,3 +1197,100 @@ test_that("using a file sets unregistered filter values as written", {
     class = "codeminer_settings_unmatched"
   )
 })
+
+# --- Files that cannot be read ---------------------------------------------------
+
+test_that("a file that is not JSON, or is empty, is refused plainly", {
+  path <- withr::local_tempfile(fileext = ".json")
+  message_for <- function(text) {
+    writeLines(text, path, sep = "")
+    error <- expect_error(
+      read_codeminer_settings(path),
+      class = "codeminer_settings_invalid"
+    )
+    cli::ansi_strip(conditionMessage(error))
+  }
+  not_json <- message_for("hello, this is not json")
+  expect_match(not_json, "is not a valid codeminer settings file")
+  expect_match(not_json, "It is not valid JSON\\.")
+  expect_match(
+    not_json,
+    "The JSON parser reported: lexical error: invalid char in json text\\.$"
+  )
+  # Not the parser's pointer into the text
+  expect_no_match(not_json, "right here")
+  expect_no_match(not_json, "---")
+
+  cut_off <- message_for('{"format": "codeminer_settings", "format_ver')
+  expect_match(cut_off, "It is not valid JSON\\.")
+  expect_match(
+    cut_off,
+    "The JSON parser reported: parse error: premature EOF\\.$"
+  )
+  expect_no_match(cut_off, "right here")
+
+  expect_match(message_for(""), "It is empty\\.$")
+  expect_match(message_for(" \n\t\n"), "It is empty\\.$")
+  expect_no_match(message_for(""), "parse")
+
+  # Braces in the text are not read as cli markup
+  expect_match(message_for("{.nope {x}}"), "It is not valid JSON\\.")
+
+  writeBin(as.raw(c(0, 1, 2, 255, 0, 7)), path)
+  expect_error(
+    read_codeminer_settings(path),
+    "is not a text file",
+    class = "codeminer_settings_invalid"
+  )
+  # JSON that is not a settings file says what is wrong, as before
+  expect_match(message_for("[1, 2]"), "It must be a JSON object")
+})
+
+test_that("a file can be named as something other than its path", {
+  path <- withr::local_tempfile(fileext = ".json")
+  message_for <- function(text, class = "codeminer_settings_invalid") {
+    writeLines(text, path, sep = "")
+    error <- expect_error(
+      read_settings_file(path, name = "chosen.json"),
+      class = class
+    )
+    cli::ansi_strip(conditionMessage(error))
+  }
+  messages <- c(
+    message_for("nope"),
+    message_for(""),
+    message_for('{"format": "other"}'),
+    message_for(
+      '{"format": "codeminer_settings", "format_version": 9, "settings": {}}',
+      class = "codeminer_settings_too_new"
+    ),
+    message_for(
+      '{"format": "codeminer_settings", "format_version": 1,
+        "settings": {"lookup_version": null}}'
+    )
+  )
+  expect_match(messages, "chosen.json", fixed = TRUE)
+  expect_no_match(messages, basename(path), fixed = TRUE)
+  writeBin(as.raw(c(0xff, 0xfe, 0x41)), path)
+  expect_error(
+    read_settings_file(path, name = "chosen.json"),
+    "chosen.json. is not valid UTF-8",
+    class = "codeminer_settings_invalid"
+  )
+  expect_error(
+    read_settings_file(withr::local_tempfile(), name = "chosen.json"),
+    "chosen.json. does not exist",
+    class = "codeminer_settings_invalid"
+  )
+
+  # The result still records where it was read from, and the exported
+  # function names the path it was given
+  writeLines(
+    '{"format": "codeminer_settings", "format_version": 1, "settings": {}}',
+    path
+  )
+  expect_identical(read_settings_file(path, name = "chosen.json")$path, path)
+  expect_identical(read_codeminer_settings(path)$path, path)
+  writeLines("nope", path)
+  expect_error(read_codeminer_settings(path), basename(path), fixed = TRUE)
+})

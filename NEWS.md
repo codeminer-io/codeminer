@@ -19,6 +19,13 @@
   could after loading a file, and still can when the session's options name
   one as the app opens.
 
+* A settings file that cannot be read is reported more plainly. A file that is
+  not JSON is said to be "not valid JSON", with the first line of the parser's
+  message rather than all of it, an empty file is said to be empty, and a
+  binary file is said not to be a text file. In `codeminer_config_app()`, the
+  message names the file chosen, not the temporary copy it was read from. The
+  condition classes are unchanged.
+
 * `use_codeminer_settings()` no longer reports that a table is on its latest
   version when the file gives it a version the database does not register.
   That version is set as written, so a query of the table errors, as the
