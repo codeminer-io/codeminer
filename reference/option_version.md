@@ -32,14 +32,15 @@ this key.
 |----|----|
 | Value | Meaning |
 | unset, or `"latest"` | the latest registered version for every key |
-| one unnamed string | that version for every key |
 | a named character vector (or named list) | per key; keys it does not name resolve to latest |
 
 Keys are code types, or `"from > to"` pairs for mappings (spacing around
-`>` is normalised, and a pair matches in either direction). The query
-functions call this where the key is known, after the code type has been
-settled. It is exported so other front ends can apply the same options
-the same way.
+`>` is normalised, and a pair matches in either direction). A version
+must name the table it applies to: version names come from each source's
+release, so one version rarely exists for every table, and an unnamed
+string other than `"latest"` is an error. The query functions call this
+where the key is known, after the code type has been settled. It is
+exported so other front ends can apply the same options the same way.
 
 "Latest" means the version whose string contains the largest number
 (falling back to alphabetical order when a version has no digits). The
@@ -48,13 +49,13 @@ chosen and the result is cached for the session;
 [`codeminer_status()`](https://codeminer-io.github.io/codeminer/reference/codeminer_status.md)
 lists both the options in force and those resolved versions.
 
-A malformed option (not character, unnamed with more than one element,
-`NA` or empty strings, a mapping key without exactly one `>`) aborts
-with class `codeminer_version_option_invalid` at the first query that
-reads it. A key or version that matches no registered table warns once
-per option value, class `codeminer_version_option_unmatched`; the query
-then uses the latest version (unknown key) or errors (unknown version
-for a known key). See
+A malformed option (not character, a version without a name, `NA` or
+empty strings, a mapping key without exactly one `>`) aborts with class
+`codeminer_version_option_invalid` at the first query that reads it. A
+key or version that matches no registered table warns once per option
+value, class `codeminer_version_option_unmatched`; the query then uses
+the latest version (unknown key) or errors (unknown version for a known
+key). See
 [`vignette("configure-queries")`](https://codeminer-io.github.io/codeminer/articles/configure-queries.md).
 
 ## See also

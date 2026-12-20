@@ -37,8 +37,8 @@ DESCRIPTION(
 
   character. Version of the lookup table to use. Default `"latest"`: the
   `codeminer.lookup_version` option's entry for this code type where
-  set, else the latest registered version. The option takes one version
-  string for every code type or a named vector per code type; see
+  set, else the latest registered version. The option takes a named
+  vector with a version per code type; see
   [`option_version()`](https://codeminer-io.github.io/codeminer/reference/option_version.md)
   and
   [`vignette("configure-queries")`](https://codeminer-io.github.io/codeminer/articles/configure-queries.md).
@@ -69,7 +69,7 @@ A `codeminer_codelist` with codes that match the description.
 create_dummy_database()
 #> ✔ Dummy database ready to use!
 #> ℹ To reconnect to your previous database:
-#>   `Sys.setenv(CODEMINER_DB_PATH = "/tmp/RtmpIT2vph/file1a3a94455b8.duckdb")`
+#>   `Sys.setenv(CODEMINER_DB_PATH = "/tmp/RtmpiSZcYH/file19c4642f63f2.duckdb")`
 #>   `codeminer_connect()`
 
 # lookup ICD10 code descriptions matching 'cyst'

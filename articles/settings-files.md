@@ -60,7 +60,7 @@ settings
 #>   col_filters:
 #>     mapping Read v3 > ICD-10: mapping_status: E
 #> Resolved: versions for 21 tables (applied with `pinned = TRUE`)
-#> Written 2026-12-20T22:47:46Z from file14ec1193e6477.duckdb with codeminer 0.2.0
+#> Written 2026-12-20T23:18:15Z from file14e573721ab47.duckdb with codeminer 0.2.0
 ```
 
 [`use_codeminer_settings()`](https://codeminer-io.github.io/codeminer/reference/codeminer_settings_file.md)
@@ -152,7 +152,7 @@ writeLines('{"format": "codeminer_settings", "format_version": 1,
   "settings": {"col_filters": {"lookup": {"ICD-10": ["E"]}}}}', bad)
 use_codeminer_settings(bad)
 #> Error:
-#> ! /tmp/RtmpAf6ixe/file14ec123622f1b.json is not a valid codeminer
+#> ! /tmp/RtmpJTLvIV/file14e5744f67e81.json is not a valid codeminer
 #>   settings file.
 #> ✖ settings$col_filters$lookup$ICD-10 must be an object or `null`.
 ```
@@ -241,9 +241,11 @@ Any program can read and write settings files. This is format version 1.
 - `settings` is required. `resolved`, `description` and `provenance` are
   optional, and a reader ignores unknown fields with a warning.
 - Each layer may hold `lookup_version`, `relationship_version`,
-  `map_version` and `col_filters`. A version is one string for every
-  table, or an object keyed by code type (`"from > to"` for mappings,
-  matched in either direction).
+  `map_version` and `col_filters`. Versions are an object keyed by code
+  type (`"from > to"` for mappings, matched in either direction), so
+  each version names the table it applies to. A version string on its
+  own, such as `"lookup_version": "UKB v4"`, is refused. The one string
+  accepted is `"latest"`, which means the same as leaving the field out.
 - `col_filters` is keyed by table type, then by code type or
   `"from > to"`, then by column. A table’s entry replaces its default
   filters as a whole.
@@ -291,6 +293,8 @@ follow these rules to produce the same file for the same settings:
   [`{}`](https://rdrr.io/r/base/Paren.html).
 - Write `null` for a table only when the table is unfiltered as a whole
   (`NA` for the table in R).
+- Write versions as an object keyed by table, in both layers. Leave a
+  version field out rather than write `"latest"`.
 - In `resolved`, name every table’s version, and give each filtered
   table’s entry in full: every column the table can be filtered on, with
   `null` for a column that is not filtered.
@@ -338,12 +342,13 @@ dir(system.file("extdata", "settings", package = "codeminer"))
 #>  [1] "absent-table.json"              "absent.json"                   
 #>  [3] "bom.json"                       "codeminer-settings.schema.json"
 #>  [5] "empty-array.json"               "empty-table.json"              
-#>  [7] "every-key.json"                 "example.json"                  
-#>  [9] "format-version-2.json"          "keys.json"                     
-#> [11] "large-identifier.json"          "not-settings.json"             
+#>  [7] "example.json"                   "format-version-2.json"         
+#>  [9] "keys.json"                      "large-identifier.json"         
+#> [11] "latest-version.json"            "not-settings.json"             
 #> [13] "null-column.json"               "null-table.json"               
 #> [15] "null-whole.json"                "number-large.json"             
 #> [17] "number-small.json"              "one-value.json"                
 #> [19] "README.md"                      "unknown-field.json"            
-#> [21] "unregistered.json"              "written"
+#> [21] "unnamed-version.json"           "unregistered.json"             
+#> [23] "written"
 ```

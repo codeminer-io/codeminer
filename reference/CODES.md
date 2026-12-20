@@ -57,8 +57,8 @@ CODES_LIKE(
 
   character. Version of the lookup table to use. Default `"latest"`: the
   `codeminer.lookup_version` option's entry for this code type where
-  set, else the latest registered version. The option takes one version
-  string for every code type or a named vector per code type; see
+  set, else the latest registered version. The option takes a named
+  vector with a version per code type; see
   [`option_version()`](https://codeminer-io.github.io/codeminer/reference/option_version.md)
   and
   [`vignette("configure-queries")`](https://codeminer-io.github.io/codeminer/articles/configure-queries.md).

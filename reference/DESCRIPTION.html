@@ -91,9 +91,9 @@ lookup tables. This can also be configured through the
 <dd><p>character. Version of the lookup table to use.
 Default <code>"latest"</code>: the <code>codeminer.lookup_version</code> option's entry for
 this code type where set, else the latest registered version. The option
-takes one version string for every code type or a named vector per code
-type; see <code><a href="option_version.html">option_version()</a></code> and <code><a href="../articles/configure-queries.html">vignette("configure-queries")</a></code>. An
-explicit version always wins.</p></dd>
+takes a named vector with a version per code type; see
+<code><a href="option_version.html">option_version()</a></code> and <code><a href="../articles/configure-queries.html">vignette("configure-queries")</a></code>. An explicit
+version always wins.</p></dd>
 
 
 <dt id="arg-ignore-case">ignore_case<a class="anchor" aria-label="anchor" href="#arg-ignore-case"></a></dt>
@@ -120,7 +120,7 @@ preferred descriptions.</p></dd>
 <span class="r-in"><span><span class="fu"><a href="create_dummy_database.html">create_dummy_database</a></span><span class="op">(</span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Dummy database ready to use!</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> To reconnect to your previous database:</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   `Sys.setenv(CODEMINER_DB_PATH = "/tmp/RtmpIT2vph/file1a3a94455b8.duckdb")`</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>   `Sys.setenv(CODEMINER_DB_PATH = "/tmp/RtmpiSZcYH/file19c4642f63f2.duckdb")`</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span>   `codeminer_connect()`</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># lookup ICD10 code descriptions matching 'cyst'</span></span></span>

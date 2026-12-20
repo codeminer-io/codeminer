@@ -90,11 +90,10 @@ building filter UIs. It cannot be passed back as <code>col_filters</code>.</p></
 
 <dt id="arg-lookup-version-relationship-version-map-version">lookup_version, relationship_version, map_version<a class="anchor" aria-label="anchor" href="#arg-lookup-version-relationship-version-map-version"></a></dt>
 <dd><p>The table versions to
-read, in the same forms as the version options: <code>"latest"</code> (the default,
-meaning the option's entry, else the latest version), one version string
-for every key, or a named character vector keyed by code type (or
-<code>"from &gt; to"</code> for <code>map_version</code>). A key whose chosen version is not
-registered is left out with a warning.</p></dd>
+read: <code>"latest"</code> (the default, meaning the option's entry, else the
+latest version), a named character vector keyed by code type (or
+<code>"from &gt; to"</code> for <code>map_version</code>), or one version string for every key.
+A key whose chosen version is not registered is left out with a warning.</p></dd>
 
 </dl></div>
     <div class="section level2">

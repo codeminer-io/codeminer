@@ -89,8 +89,11 @@ for this key.</p>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
 
-<table class="table table"><tr><td>Value</td><td>Meaning</td></tr><tr><td>unset, or <code>"latest"</code></td><td>the latest registered version for every key</td></tr><tr><td>one unnamed string</td><td>that version for every key</td></tr><tr><td>a named character vector (or named list)</td><td>per key; keys it does not name resolve to latest</td></tr></table><p>Keys are code types, or <code>"from &gt; to"</code> pairs for mappings (spacing around
-<code>&gt;</code> is normalised, and a pair matches in either direction). The query
+<table class="table table"><tr><td>Value</td><td>Meaning</td></tr><tr><td>unset, or <code>"latest"</code></td><td>the latest registered version for every key</td></tr><tr><td>a named character vector (or named list)</td><td>per key; keys it does not name resolve to latest</td></tr></table><p>Keys are code types, or <code>"from &gt; to"</code> pairs for mappings (spacing around
+<code>&gt;</code> is normalised, and a pair matches in either direction). A version must
+name the table it applies to: version names come from each source's
+release, so one version rarely exists for every table, and an unnamed
+string other than <code>"latest"</code> is an error. The query
 functions call this where the key is known, after the code type has been
 settled. It is exported so other front ends can apply the same options
 the same way.</p>
@@ -99,9 +102,9 @@ the same way.</p>
 first time it is resolved for a key, a message says which version was
 chosen and the result is cached for the session; <code><a href="codeminer_status.html">codeminer_status()</a></code>
 lists both the options in force and those resolved versions.</p>
-<p>A malformed option (not character, unnamed with more than one element,
-<code>NA</code> or empty strings, a mapping key without exactly one <code>&gt;</code>) aborts with
-class <code>codeminer_version_option_invalid</code> at the first query that reads it.
+<p>A malformed option (not character, a version without a name, <code>NA</code> or
+empty strings, a mapping key without exactly one <code>&gt;</code>) aborts with class
+<code>codeminer_version_option_invalid</code> at the first query that reads it.
 A key or version that matches no registered table warns once per option
 value, class <code>codeminer_version_option_unmatched</code>; the query then uses
 the latest version (unknown key) or errors (unknown version for a known

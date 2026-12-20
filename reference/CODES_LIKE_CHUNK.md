@@ -88,8 +88,8 @@ CODES_LIKE_CHUNK(
 
   character. Version of the lookup table to use. Default `"latest"`: the
   `codeminer.lookup_version` option's entry for this code type where
-  set, else the latest registered version. The option takes one version
-  string for every code type or a named vector per code type; see
+  set, else the latest registered version. The option takes a named
+  vector with a version per code type; see
   [`option_version()`](https://codeminer-io.github.io/codeminer/reference/option_version.md)
   and
   [`vignette("configure-queries")`](https://codeminer-io.github.io/codeminer/articles/configure-queries.md).
@@ -131,7 +131,7 @@ Other Clinical code lookups and mappings:
 create_dummy_database()
 #> ✔ Dummy database ready to use!
 #> ℹ To reconnect to your previous database:
-#>   `Sys.setenv(CODEMINER_DB_PATH = "/tmp/RtmpIT2vph/file1a3a59cd7881.duckdb")`
+#>   `Sys.setenv(CODEMINER_DB_PATH = "/tmp/RtmpiSZcYH/file19c473bc66b5.duckdb")`
 #>   `codeminer_connect()`
 chunk <- CODES_LIKE_CHUNK("^E1", type = "ICD-10", batch_size = 100)
 #> ℹ Using "UKB v4" as the latest lookup version for "ICD-10".

@@ -133,7 +133,7 @@ without changing the session:</p>
 <span><span class="co">#&gt;   col_filters:</span></span>
 <span><span class="co">#&gt;     mapping Read v3 &gt; ICD-10: mapping_status: E</span></span>
 <span><span class="co">#&gt; Resolved: versions for 21 tables (applied with `pinned = TRUE`)</span></span>
-<span><span class="co">#&gt; Written 2026-12-20T22:47:46Z from file14ec1193e6477.duckdb with codeminer 0.2.0</span></span></code></pre></div>
+<span><span class="co">#&gt; Written 2026-12-20T23:18:15Z from file14e573721ab47.duckdb with codeminer 0.2.0</span></span></code></pre></div>
 <p><code><a href="../reference/codeminer_settings_file.html">use_codeminer_settings()</a></code> sets the options from a file.
 Put it in a recipe’s setup block:</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
@@ -217,7 +217,7 @@ the session keeps its settings:</p>
 <span><span class="st">  "settings": {"col_filters": {"lookup": {"ICD-10": ["E"]}}}}'</span>, <span class="va">bad</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/codeminer_settings_file.html">use_codeminer_settings</a></span><span class="op">(</span><span class="va">bad</span><span class="op">)</span></span>
 <span><span class="co">#&gt; <span style="color: #BBBB00; font-weight: bold;">Error</span><span style="font-weight: bold;">:</span></span></span>
-<span><span class="co">#&gt; <span style="color: #BBBB00;">!</span> <span style="color: #0000BB;">/tmp/RtmpAf6ixe/file14ec123622f1b.json</span> is not a valid codeminer</span></span>
+<span><span class="co">#&gt; <span style="color: #BBBB00;">!</span> <span style="color: #0000BB;">/tmp/RtmpJTLvIV/file14e5744f67e81.json</span> is not a valid codeminer</span></span>
 <span><span class="co">#&gt;   settings file.</span></span>
 <span><span class="co">#&gt; <span style="color: #BB0000;">✖</span> <span style="color: #00BB00;">settings$col_filters$lookup$ICD-10</span> must be an object or `null`.</span></span></code></pre></div>
 <p>Entries the database does not register (a code type, a version or a
@@ -298,9 +298,12 @@ against another build of the database.</p>
 reader ignores unknown fields with a warning.</li>
 <li>Each layer may hold <code>lookup_version</code>,
 <code>relationship_version</code>, <code>map_version</code> and
-<code>col_filters</code>. A version is one string for every table, or an
-object keyed by code type (<code>"from &gt; to"</code> for mappings,
-matched in either direction).</li>
+<code>col_filters</code>. Versions are an object keyed by code type
+(<code>"from &gt; to"</code> for mappings, matched in either direction),
+so each version names the table it applies to. A version string on its
+own, such as <code>"lookup_version": "UKB v4"</code>, is refused. The
+one string accepted is <code>"latest"</code>, which means the same as
+leaving the field out.</li>
 <li>
 <code>col_filters</code> is keyed by table type, then by code type
 or <code>"from &gt; to"</code>, then by column. A table’s entry replaces
@@ -391,6 +394,8 @@ table’s entry. A table whose columns are all unfiltered is written as
 <code><a href="https://rdrr.io/r/base/Paren.html" class="external-link">{}</a></code>.</li>
 <li>Write <code>null</code> for a table only when the table is
 unfiltered as a whole (<code>NA</code> for the table in R).</li>
+<li>Write versions as an object keyed by table, in both layers. Leave a
+version field out rather than write <code>"latest"</code>.</li>
 <li>In <code>resolved</code>, name every table’s version, and give each
 filtered table’s entry in full: every column the table can be filtered
 on, with <code>null</code> for a column that is not filtered.</li>
@@ -429,14 +434,15 @@ The schema is also published at <a href="https://codeminer-io.github.io/codemine
 <span><span class="co">#&gt;  [1] "absent-table.json"              "absent.json"                   </span></span>
 <span><span class="co">#&gt;  [3] "bom.json"                       "codeminer-settings.schema.json"</span></span>
 <span><span class="co">#&gt;  [5] "empty-array.json"               "empty-table.json"              </span></span>
-<span><span class="co">#&gt;  [7] "every-key.json"                 "example.json"                  </span></span>
-<span><span class="co">#&gt;  [9] "format-version-2.json"          "keys.json"                     </span></span>
-<span><span class="co">#&gt; [11] "large-identifier.json"          "not-settings.json"             </span></span>
+<span><span class="co">#&gt;  [7] "example.json"                   "format-version-2.json"         </span></span>
+<span><span class="co">#&gt;  [9] "keys.json"                      "large-identifier.json"         </span></span>
+<span><span class="co">#&gt; [11] "latest-version.json"            "not-settings.json"             </span></span>
 <span><span class="co">#&gt; [13] "null-column.json"               "null-table.json"               </span></span>
 <span><span class="co">#&gt; [15] "null-whole.json"                "number-large.json"             </span></span>
 <span><span class="co">#&gt; [17] "number-small.json"              "one-value.json"                </span></span>
 <span><span class="co">#&gt; [19] "README.md"                      "unknown-field.json"            </span></span>
-<span><span class="co">#&gt; [21] "unregistered.json"              "written"</span></span></code></pre></div>
+<span><span class="co">#&gt; [21] "unnamed-version.json"           "unregistered.json"             </span></span>
+<span><span class="co">#&gt; [23] "written"</span></span></code></pre></div>
 </div>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

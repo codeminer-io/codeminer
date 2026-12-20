@@ -220,8 +220,8 @@ type</li>
 <td><code>codeminer.lookup_version</code></td>
 <td>unset</td>
 <td>
-<code>lookup_version</code>: one string for every code type, or a
-named vector per code type</td>
+<code>lookup_version</code>: a named vector with a version per code
+type</td>
 </tr>
 <tr class="even">
 <td><code>codeminer.relationship_version</code></td>
@@ -298,15 +298,25 @@ the latest version otherwise.</p>
 <span><span class="co">#&gt; [1] "latest"</span></span>
 <span><span class="fu"><a href="../reference/codeminer_status.html">codeminer_status</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Workbench active</span></span>
-<span><span class="co">#&gt;   Database: <span style="color: #0000BB;">/tmp/RtmpC9b5oc/file1262a1e46959a.duckdb</span></span></span>
+<span><span class="co">#&gt;   Database: <span style="color: #0000BB;">/tmp/Rtmpi1m8hG/file125bd9657300.duckdb</span></span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Option `codeminer.lookup_version`:</span></span>
 <span><span class="co">#&gt;   <span style="color: #0000BB;">"ICD-10"</span> = <span style="color: #0000BB;">"UKB v4"</span></span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span>codeminer.lookup_version <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
-<p>A single string sets the same version for every code type, which
-suits a database built from one release:</p>
+<p>A version in an option must name the table it applies to. Version
+names come from each source’s release, so one name rarely exists for
+every table, and an unnamed string other than <code>"latest"</code> is
+an error at the first query that reads the option:</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span>codeminer.lookup_version <span class="op">=</span> <span class="st">"UKB v4"</span>, codeminer.map_version <span class="op">=</span> <span class="st">"UKB v4"</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span>codeminer.lookup_version <span class="op">=</span> <span class="st">"UKB v4"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/CODES.html">CODES</a></span><span class="op">(</span><span class="st">"E10"</span>, type <span class="op">=</span> <span class="st">"ICD-10"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Error in `getOption()`:</span></span>
+<span><span class="co">#&gt; ! Invalid `codeminer.lookup_version` option.</span></span>
+<span><span class="co">#&gt; ✖ A version must name the table it applies to; got "UKB v4" without a name.</span></span>
+<span><span class="co">#&gt; ℹ For example, `c("ICD-10" = "UKB v4")`.</span></span></code></pre></div>
+<p>To put several tables on one version, name each of them:</p>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span>codeminer.lookup_version <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"ICD-10"</span> <span class="op">=</span> <span class="st">"UKB v4"</span>, <span class="st">"Read v3"</span> <span class="op">=</span> <span class="st">"UKB v4"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p>An explicit <code>lookup_version =</code> argument always wins over
 the option.</p>
 <div class="section level3">
@@ -329,7 +339,7 @@ database used in this vignette has no SNOMED CT, so the evaluated
 examples register a tiny table shaped like it, and each one is followed
 by the command to run against a real database. Discover a real
 database’s filters with:</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/get_col_filters.html">get_col_filters</a></span><span class="op">(</span><span class="st">"spec"</span><span class="op">)</span></span></code></pre></div>
 <p>On a database built from the UK SNOMED CT release that returns, among
 others:</p>
@@ -397,7 +407,7 @@ others</td>
 </tr>
 </tbody>
 </table>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># A lookup shaped like the SNOMED CT one: concepts and descriptions carry</span></span>
 <span><span class="co"># active flags, and each concept belongs to a module.</span></span>
 <span><span class="va">demo</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
@@ -441,7 +451,7 @@ others</td>
 see retired terms as well, un-filter <code>active_description</code>; to
 work with the UK drug extension only, narrow the module column. Both are
 table-keyed entries under <code>lookup</code>:</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Default: active descriptions</span></span>
 <span><span class="fu"><a href="../reference/CODES.html">CODES</a></span><span class="op">(</span><span class="st">"all"</span>, type <span class="op">=</span> <span class="st">"Demo SCT"</span>, preferred_description_only <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Using <span style="color: #0000BB;">"v0"</span> as the latest lookup version for <span style="color: #0000BB;">"Demo SCT"</span>.</span></span>
@@ -499,7 +509,7 @@ default includes every value, but when a table has several restrictive
 defaults start from <code><a href="../reference/get_col_filters.html">get_col_filters()</a></code> and amend it (see
 <code><a href="../articles/col_filters.html">vignette("col_filters")</a></code>, “Amending filters”).</p>
 <p>On a real database:</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Retired descriptions too</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span>codeminer.col_filters <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
 <span>  lookup <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="st">"SNOMED CT"</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>active_description <span class="op">=</span> <span class="cn">NA</span><span class="op">)</span><span class="op">)</span></span>
@@ -519,7 +529,7 @@ hides retired links: a product withdrawn years ago still appears in old
 records, and its “has active ingredient” relationship is inactive, so a
 prescription list built from ingredients misses it. Un-filter the
 relationship table, and only that table, for the whole script:</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">rel</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>  from <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"100"</span>, <span class="st">"200"</span>, <span class="st">"300"</span>, <span class="st">"100"</span><span class="op">)</span>,</span>
 <span>  to <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"D1"</span>, <span class="st">"D1"</span>, <span class="st">"D2"</span>, <span class="st">"DF1"</span><span class="op">)</span>,</span>
@@ -578,7 +588,7 @@ sees the same relationships. Don’t reach for
 <em>lookup</em> filters too, which returns retired descriptions as extra
 rows and changes the row count of every result.</p>
 <p>On a real database:</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span>codeminer.col_filters <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>relationship <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="st">"SNOMED CT"</span> <span class="op">=</span> <span class="cn">NA</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level3">
@@ -591,7 +601,7 @@ which types matter differs from one question to the next within the same
 recipe (ingredients for one part, dose forms for another).
 <code><a href="../reference/relationship_types.html">RELATIONSHIP_TYPES_TO()</a></code> lists the types that point at a
 code:</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/relationship_types.html">RELATIONSHIP_TYPES_TO</a></span><span class="op">(</span><span class="st">"DF1"</span>, type <span class="op">=</span> <span class="st">"Demo SCT"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; <span style="color: #0000BB;">&lt;codeminer_codelist&gt;</span>: 1 code</span></span>
 <span><span class="co">#&gt; Code type: <span style="color: #0000BB;">"Demo SCT"</span></span></span>
@@ -612,7 +622,7 @@ code:</p>
 <p>The <code>codeminer.col_filters</code> option set above is still in
 force, so these calls also use inactive relationships. Clear it when a
 recipe moves on:</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span>codeminer.col_filters <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level3">
@@ -623,7 +633,7 @@ v3 to ICD-10 map registers <code>mapping_status</code>, selecting exact,
 general and default mappings; SNOMED CT maps register
 <code>active</code>, selecting active rows. The key is the
 <code>"from &gt; to"</code> pair:</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="fu"><a href="../reference/MAP.html">MAP</a></span><span class="op">(</span><span class="st">"all"</span>, from <span class="op">=</span> <span class="st">"Read v3"</span>, to <span class="op">=</span> <span class="st">"ICD-10"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Using <span style="color: #0000BB;">"UKB v4"</span> as the latest mapping version for</span></span>
 <span><span class="co">#&gt; <span style="color: #0000BB;">"Read v3 &gt; ICD-10"</span>.</span></span>
@@ -638,7 +648,7 @@ general and default mappings; SNOMED CT maps register
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span>codeminer.col_filters <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
 <p>On a real database:</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span>codeminer.col_filters <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>mapping <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="st">"SNOMED CT &gt; ICD-10"</span> <span class="op">=</span> <span class="cn">NA</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 </div>
 </div>
@@ -675,7 +685,7 @@ option, so copy the name from here.</li>
 </h2>
 <p>A recipe’s setup block is the place for every setting that changes
 results:</p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/codeminer-io/codeminer" class="external-link">codeminer</a></span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span></span>
 <span>  codeminer.code_type <span class="op">=</span> <span class="st">"SNOMED CT"</span>,</span>
@@ -692,7 +702,7 @@ pinned to the version it uses now.</p>
 <p>For a project that shares settings between scripts, or with a
 colleague, save them to a settings file and use it in the setup block
 instead:</p>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/codeminer-io/codeminer" class="external-link">codeminer</a></span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/codeminer_settings_file.html">use_codeminer_settings</a></span><span class="op">(</span><span class="st">"settings.json"</span><span class="op">)</span></span></code></pre></div>
 <p><code>write_codeminer_settings("settings.json")</code> writes the
