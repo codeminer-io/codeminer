@@ -29,6 +29,15 @@
   `latest-version.json` is new. The `*_version` arguments of the query
   functions and of `get_col_filters()` are unchanged.
 
+* Loading a settings file into `codeminer_config_app()` now says what happens
+  to a version the database does not register. The warning said such a
+  version "errors at the query", which is true of `use_codeminer_settings()`
+  but not of the app: the app puts that table on its latest version in the
+  draft, so no query errors. The warning shown in the app now says so, and the
+  "Loaded ... into the draft" message names the tables put on the latest
+  version. The warning from `use_codeminer_settings()` and what either does
+  with the file are unchanged.
+
 * `vignette("settings-files")` now says what a program that writes a settings
   file should produce, in a new "Writing a file" section, and the package
   includes the exact files `write_codeminer_settings()` produces for a few

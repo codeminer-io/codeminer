@@ -569,6 +569,35 @@ config_notify <- function(expr) {
   )
 }
 
+#' The message shown once a settings file is loaded into the draft
+#'
+#' @param on_latest The tables put on their latest version because the
+#'   database does not register the version the file names for them.
+#' @keywords internal
+#' @noRd
+config_load_message <- function(file_name, on_latest = character()) {
+  fallback <- if (length(on_latest) > 0) {
+    # A long list would fill the notification, so name the first few only
+    shown <- utils::head(on_latest, 5)
+    more <- length(on_latest) - length(shown)
+    paste0(
+      " The database does not register the version the file names for ",
+      paste(shown, collapse = ", "),
+      if (more > 0) paste0(" and ", more, " more"),
+      ", so ",
+      if (length(on_latest) == 1) "it is" else "they are",
+      " on the latest version."
+    )
+  }
+  paste0(
+    "Loaded ",
+    file_name,
+    " into the draft.",
+    fallback,
+    " Apply it to use it in this session."
+  )
+}
+
 # --- Interface ----------------------------------------------------------------------
 
 config_type_labels <- c(
@@ -1188,16 +1217,17 @@ config_app_server <- function(
         return()
       }
       layer <- if (pinned) loaded$resolved else loaded$settings
-      config_notify(settings_check_tables(layer, tables))
+      config_notify(
+        settings_check_tables(layer, tables, unknown_version = "latest")
+      )
       records <- config_settings_records(tables, layer)
       purrr::walk(tables, \(table) {
         draft[[table$id]] <- records[[table$id]]
       })
       shiny::showNotification(
-        paste0(
-          "Loaded ",
+        config_load_message(
           file$name,
-          " into the draft. Apply it to use it in this session."
+          settings_unregistered_versions(layer, tables)
         ),
         type = "message"
       )

@@ -484,9 +484,22 @@ settings_warm_option_caches <- function() {
 #' against the specification of the version the settings select for that
 #' table. Columns a version registers no filter for are not checked, because
 #' a table can be filtered on any of its columns.
+#'
+#' @param unknown_version What the caller does with a version a table does
+#'   not register, which the warning's closing line describes: `"error"` if
+#'   the version is set as written, so a query of that table errors, or
+#'   `"latest"` if the table is put on its latest version instead, as
+#'   `config_settings_records()` does.
+#' @return The mismatches, one string each, invisibly.
 #' @keywords internal
 #' @noRd
-settings_check_tables <- function(settings, tables, warn = TRUE) {
+settings_check_tables <- function(
+  settings,
+  tables,
+  warn = TRUE,
+  unknown_version = c("error", "latest")
+) {
+  unknown_version <- rlang::arg_match(unknown_version)
   find_table <- function(type, key) {
     keys <- key
     if (identical(type, "mapping")) {
@@ -577,15 +590,49 @@ settings_check_tables <- function(settings, tables, warn = TRUE) {
       c(
         "!" = "Some settings do not match the database's registered tables:",
         rlang::set_names(cli_literal(bullets), rep("x", length(bullets))),
-        "i" = paste(
-          "An unknown table is ignored and an unknown version errors at the",
-          "query. An unknown value matches no rows."
-        )
+        "i" = settings_unmatched_outcome(unknown_version)
       ),
       class = "codeminer_settings_unmatched"
     )
   }
   invisible(bullets)
+}
+
+#' What happens to settings that do not match, for the warning's closing line
+#' @keywords internal
+#' @noRd
+settings_unmatched_outcome <- function(unknown_version) {
+  switch(
+    unknown_version,
+    error = paste(
+      "An unknown table is ignored and an unknown version errors at the",
+      "query. An unknown value matches no rows."
+    ),
+    latest = paste(
+      "An unknown table is ignored. A table with an unknown version is put",
+      "on the database's latest version, whatever the draft had before. An",
+      "unknown value matches no rows."
+    )
+  )
+}
+
+#' The tables whose version in a settings list they do not register
+#'
+#' These are the tables `config_settings_records()` puts on `"latest"`.
+#' @return Each table as `"key (type)"`.
+#' @keywords internal
+#' @noRd
+settings_unregistered_versions <- function(settings, tables) {
+  purrr::keep(tables, \(table) {
+    version <- version_for_key(
+      settings[[settings_version_field(table$type)]],
+      table$type,
+      table$key
+    )
+    !version %in% c("latest", table$versions)
+  }) |>
+    purrr::map_chr(\(table) paste0(table$key, " (", table$type, ")")) |>
+    unname()
 }
 
 #' Columns the database now filters by default that a file's entries leave out
