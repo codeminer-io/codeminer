@@ -60,7 +60,7 @@ relationship_table
 # Using a temporary database
 Sys.setenv(CODEMINER_DB_PATH = tempfile())
 build_database()
-#> Creating new database at /tmp/RtmpbcjPdw/file19bb3f5fce93
+#> Creating new database at /tmp/RtmpIaLYPo/file1a443609667d
 add_relationship_table(
   relationship_table,
   relationship_metadata(

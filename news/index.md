@@ -2,6 +2,20 @@
 
 ## codeminer 0.2.0
 
+- [`vignette("settings-files")`](https://codeminer-io.github.io/codeminer/articles/settings-files.md)
+  now says what a program that writes a settings file should produce, in
+  a new “Writing a file” section, and the package includes the exact
+  files
+  [`write_codeminer_settings()`](https://codeminer-io.github.io/codeminer/reference/codeminer_settings_file.md)
+  produces for a few settings on the dummy database, so other writers
+  can be tested against them
+  (`system.file("extdata", "settings", "written", package = "codeminer")`).
+  There is also a new reading example, `empty-table.json`, and the JSON
+  Schema is published on the package website at the address in its
+  `$id`. The format and the files
+  [`write_codeminer_settings()`](https://codeminer-io.github.io/codeminer/reference/codeminer_settings_file.md)
+  writes are unchanged.
+
 - [`DESCRIPTION_CHUNK()`](https://codeminer-io.github.io/codeminer/reference/DESCRIPTION_CHUNK.md),
   [`CODES_LIKE_CHUNK()`](https://codeminer-io.github.io/codeminer/reference/CODES_LIKE_CHUNK.md)
   and

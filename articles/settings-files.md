@@ -60,7 +60,7 @@ settings
 #>   col_filters:
 #>     mapping Read v3 > ICD-10: mapping_status: E
 #> Resolved: versions for 21 tables (applied with `pinned = TRUE`)
-#> Written 2026-12-19T06:39:08Z from file14e662aeb441e.duckdb with codeminer 0.2.0
+#> Written 2026-12-20T09:17:25Z from file14ecf495ab675.duckdb with codeminer 0.2.0
 ```
 
 [`use_codeminer_settings()`](https://codeminer-io.github.io/codeminer/reference/codeminer_settings_file.md)
@@ -152,7 +152,7 @@ writeLines('{"format": "codeminer_settings", "format_version": 1,
   "settings": {"col_filters": {"lookup": {"ICD-10": ["E"]}}}}', bad)
 use_codeminer_settings(bad)
 #> Error:
-#> ! /tmp/Rtmpv4DEu4/file14e665e29531e.json is not a valid codeminer
+#> ! /tmp/RtmpC3u28y/file14ecf1e2134b5.json is not a valid codeminer
 #>   settings file.
 #> ✖ settings$col_filters$lookup$ICD-10 must be an object or `null`.
 ```
@@ -279,21 +279,71 @@ the element, which turns “don’t filter” into “use the defaults”.
 [`read_codeminer_settings()`](https://codeminer-io.github.io/codeminer/reference/codeminer_settings_file.md)
 converts `null` to `NA` explicitly.
 
+### Writing a file
+
+A reader accepts more than one spelling of the same settings, so writers
+follow these rules to produce the same file for the same settings:
+
+- In `settings`, leave out a table that is on the latest version and its
+  default filters.
+- In `settings`, leave an unfiltered column out of its table’s entry. A
+  table whose columns are all unfiltered is written as
+  [`{}`](https://rdrr.io/r/base/Paren.html).
+- Write `null` for a table only when the table is unfiltered as a whole
+  (`NA` for the table in R).
+- In `resolved`, name every table’s version, and give each filtered
+  table’s entry in full: every column the table can be filtered on, with
+  `null` for a column that is not filtered.
+
+For example, filtering the Read v3 to ICD-10 mapping on `mapping_status`
+and leaving `refine_flag` unfiltered writes this entry in `settings`:
+
+``` json
+"Read v3 > ICD-10": {
+  "mapping_status": ["E"]
+}
+```
+
+and this one in `resolved`:
+
+``` json
+"Read v3 > ICD-10": {
+  "block_num": null,
+  "element_num": null,
+  "mapping_status": ["E"],
+  "refine_flag": null
+}
+```
+
+`resolved` spells out `null` so that a reader can tell the two kinds of
+missing column apart. A column written as `null` was left unfiltered on
+purpose. A column that `resolved` does not list was not there when the
+file was written: the database started filtering it later, and
+[`use_codeminer_settings()`](https://codeminer-io.github.io/codeminer/reference/codeminer_settings_file.md)
+warns about it.
+
+### Examples and schema
+
 The package includes a JSON Schema for the format, and an example file
-for each of these cases, so other programs can test against the same
-files:
+for each of the cases a reader must handle, so other programs can test
+against the same files. The `written` folder holds the exact file
+[`write_codeminer_settings()`](https://codeminer-io.github.io/codeminer/reference/codeminer_settings_file.md)
+produces for a few settings on the dummy database, for testing a program
+that writes files. The schema is also published at
+<https://codeminer-io.github.io/codeminer/codeminer-settings.schema.json>.
 
 ``` r
 
 dir(system.file("extdata", "settings", package = "codeminer"))
 #>  [1] "absent-table.json"              "absent.json"                   
 #>  [3] "bom.json"                       "codeminer-settings.schema.json"
-#>  [5] "empty-array.json"               "every-key.json"                
-#>  [7] "example.json"                   "format-version-2.json"         
-#>  [9] "keys.json"                      "large-identifier.json"         
-#> [11] "not-settings.json"              "null-column.json"              
-#> [13] "null-table.json"                "null-whole.json"               
-#> [15] "number-large.json"              "number-small.json"             
-#> [17] "one-value.json"                 "README.md"                     
-#> [19] "unknown-field.json"             "unregistered.json"
+#>  [5] "empty-array.json"               "empty-table.json"              
+#>  [7] "every-key.json"                 "example.json"                  
+#>  [9] "format-version-2.json"          "keys.json"                     
+#> [11] "large-identifier.json"          "not-settings.json"             
+#> [13] "null-column.json"               "null-table.json"               
+#> [15] "null-whole.json"                "number-large.json"             
+#> [17] "number-small.json"              "one-value.json"                
+#> [19] "README.md"                      "unknown-field.json"            
+#> [21] "unregistered.json"              "written"
 ```

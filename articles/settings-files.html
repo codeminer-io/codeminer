@@ -133,7 +133,7 @@ without changing the session:</p>
 <span><span class="co">#&gt;   col_filters:</span></span>
 <span><span class="co">#&gt;     mapping Read v3 &gt; ICD-10: mapping_status: E</span></span>
 <span><span class="co">#&gt; Resolved: versions for 21 tables (applied with `pinned = TRUE`)</span></span>
-<span><span class="co">#&gt; Written 2026-12-19T06:39:08Z from file14e662aeb441e.duckdb with codeminer 0.2.0</span></span></code></pre></div>
+<span><span class="co">#&gt; Written 2026-12-20T09:17:25Z from file14ecf495ab675.duckdb with codeminer 0.2.0</span></span></code></pre></div>
 <p><code><a href="../reference/codeminer_settings_file.html">use_codeminer_settings()</a></code> sets the options from a file.
 Put it in a recipe’s setup block:</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
@@ -217,7 +217,7 @@ the session keeps its settings:</p>
 <span><span class="st">  "settings": {"col_filters": {"lookup": {"ICD-10": ["E"]}}}}'</span>, <span class="va">bad</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/codeminer_settings_file.html">use_codeminer_settings</a></span><span class="op">(</span><span class="va">bad</span><span class="op">)</span></span>
 <span><span class="co">#&gt; <span style="color: #BBBB00; font-weight: bold;">Error</span><span style="font-weight: bold;">:</span></span></span>
-<span><span class="co">#&gt; <span style="color: #BBBB00;">!</span> <span style="color: #0000BB;">/tmp/Rtmpv4DEu4/file14e665e29531e.json</span> is not a valid codeminer</span></span>
+<span><span class="co">#&gt; <span style="color: #BBBB00;">!</span> <span style="color: #0000BB;">/tmp/RtmpC3u28y/file14ecf1e2134b5.json</span> is not a valid codeminer</span></span>
 <span><span class="co">#&gt;   settings file.</span></span>
 <span><span class="co">#&gt; <span style="color: #BB0000;">✖</span> <span style="color: #00BB00;">settings$col_filters$lookup$ICD-10</span> must be an object or `null`.</span></span></code></pre></div>
 <p>Entries the database does not register (a code type, a version or a
@@ -377,21 +377,67 @@ assigning <code>NULL</code> to a list element deletes the element, which
 turns “don’t filter” into “use the defaults”.
 <code><a href="../reference/codeminer_settings_file.html">read_codeminer_settings()</a></code> converts <code>null</code> to
 <code>NA</code> explicitly.</p>
+<div class="section level3">
+<h3 id="writing-a-file">Writing a file<a class="anchor" aria-label="anchor" href="#writing-a-file"></a>
+</h3>
+<p>A reader accepts more than one spelling of the same settings, so
+writers follow these rules to produce the same file for the same
+settings:</p>
+<ul>
+<li>In <code>settings</code>, leave out a table that is on the latest
+version and its default filters.</li>
+<li>In <code>settings</code>, leave an unfiltered column out of its
+table’s entry. A table whose columns are all unfiltered is written as
+<code><a href="https://rdrr.io/r/base/Paren.html" class="external-link">{}</a></code>.</li>
+<li>Write <code>null</code> for a table only when the table is
+unfiltered as a whole (<code>NA</code> for the table in R).</li>
+<li>In <code>resolved</code>, name every table’s version, and give each
+filtered table’s entry in full: every column the table can be filtered
+on, with <code>null</code> for a column that is not filtered.</li>
+</ul>
+<p>For example, filtering the Read v3 to ICD-10 mapping on
+<code>mapping_status</code> and leaving <code>refine_flag</code>
+unfiltered writes this entry in <code>settings</code>:</p>
+<div class="sourceCode" id="cb11"><pre class="sourceCode json"><code class="sourceCode json"><span id="cb11-1"><a href="#cb11-1" tabindex="-1"></a><span class="st">"Read v3 &gt; ICD-10"</span><span class="er">:</span> <span class="fu">{</span></span>
+<span id="cb11-2"><a href="#cb11-2" tabindex="-1"></a>  <span class="dt">"mapping_status"</span><span class="fu">:</span> <span class="ot">[</span><span class="st">"E"</span><span class="ot">]</span></span>
+<span id="cb11-3"><a href="#cb11-3" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
+<p>and this one in <code>resolved</code>:</p>
+<div class="sourceCode" id="cb12"><pre class="sourceCode json"><code class="sourceCode json"><span id="cb12-1"><a href="#cb12-1" tabindex="-1"></a><span class="st">"Read v3 &gt; ICD-10"</span><span class="er">:</span> <span class="fu">{</span></span>
+<span id="cb12-2"><a href="#cb12-2" tabindex="-1"></a>  <span class="dt">"block_num"</span><span class="fu">:</span> <span class="kw">null</span><span class="fu">,</span></span>
+<span id="cb12-3"><a href="#cb12-3" tabindex="-1"></a>  <span class="dt">"element_num"</span><span class="fu">:</span> <span class="kw">null</span><span class="fu">,</span></span>
+<span id="cb12-4"><a href="#cb12-4" tabindex="-1"></a>  <span class="dt">"mapping_status"</span><span class="fu">:</span> <span class="ot">[</span><span class="st">"E"</span><span class="ot">]</span><span class="fu">,</span></span>
+<span id="cb12-5"><a href="#cb12-5" tabindex="-1"></a>  <span class="dt">"refine_flag"</span><span class="fu">:</span> <span class="kw">null</span></span>
+<span id="cb12-6"><a href="#cb12-6" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
+<p><code>resolved</code> spells out <code>null</code> so that a reader
+can tell the two kinds of missing column apart. A column written as
+<code>null</code> was left unfiltered on purpose. A column that
+<code>resolved</code> does not list was not there when the file was
+written: the database started filtering it later, and
+<code><a href="../reference/codeminer_settings_file.html">use_codeminer_settings()</a></code> warns about it.</p>
+</div>
+<div class="section level3">
+<h3 id="examples-and-schema">Examples and schema<a class="anchor" aria-label="anchor" href="#examples-and-schema"></a>
+</h3>
 <p>The package includes a JSON Schema for the format, and an example
-file for each of these cases, so other programs can test against the
-same files:</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+file for each of the cases a reader must handle, so other programs can
+test against the same files. The <code>written</code> folder holds the
+exact file <code><a href="../reference/codeminer_settings_file.html">write_codeminer_settings()</a></code> produces for a few
+settings on the dummy database, for testing a program that writes files.
+The schema is also published at <a href="https://codeminer-io.github.io/codeminer/codeminer-settings.schema.json" class="uri">https://codeminer-io.github.io/codeminer/codeminer-settings.schema.json</a>.</p>
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/list.files.html" class="external-link">dir</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"settings"</span>, package <span class="op">=</span> <span class="st">"codeminer"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;  [1] "absent-table.json"              "absent.json"                   </span></span>
 <span><span class="co">#&gt;  [3] "bom.json"                       "codeminer-settings.schema.json"</span></span>
-<span><span class="co">#&gt;  [5] "empty-array.json"               "every-key.json"                </span></span>
-<span><span class="co">#&gt;  [7] "example.json"                   "format-version-2.json"         </span></span>
-<span><span class="co">#&gt;  [9] "keys.json"                      "large-identifier.json"         </span></span>
-<span><span class="co">#&gt; [11] "not-settings.json"              "null-column.json"              </span></span>
-<span><span class="co">#&gt; [13] "null-table.json"                "null-whole.json"               </span></span>
-<span><span class="co">#&gt; [15] "number-large.json"              "number-small.json"             </span></span>
-<span><span class="co">#&gt; [17] "one-value.json"                 "README.md"                     </span></span>
-<span><span class="co">#&gt; [19] "unknown-field.json"             "unregistered.json"</span></span></code></pre></div>
+<span><span class="co">#&gt;  [5] "empty-array.json"               "empty-table.json"              </span></span>
+<span><span class="co">#&gt;  [7] "every-key.json"                 "example.json"                  </span></span>
+<span><span class="co">#&gt;  [9] "format-version-2.json"          "keys.json"                     </span></span>
+<span><span class="co">#&gt; [11] "large-identifier.json"          "not-settings.json"             </span></span>
+<span><span class="co">#&gt; [13] "null-column.json"               "null-table.json"               </span></span>
+<span><span class="co">#&gt; [15] "null-whole.json"                "number-large.json"             </span></span>
+<span><span class="co">#&gt; [17] "number-small.json"              "one-value.json"                </span></span>
+<span><span class="co">#&gt; [19] "README.md"                      "unknown-field.json"            </span></span>
+<span><span class="co">#&gt; [21] "unregistered.json"              "written"</span></span></code></pre></div>
+</div>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>
