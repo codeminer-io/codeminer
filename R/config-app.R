@@ -577,9 +577,13 @@ config_notify <- function(expr) {
 #' @noRd
 config_load_message <- function(file_name, on_latest = character()) {
   fallback <- if (length(on_latest) > 0) {
+    # A long list would fill the notification, so name the first few only
+    shown <- utils::head(on_latest, 5)
+    more <- length(on_latest) - length(shown)
     paste0(
       " The database does not register the version the file names for ",
-      paste(on_latest, collapse = ", "),
+      paste(shown, collapse = ", "),
+      if (more > 0) paste0(" and ", more, " more"),
       ", so ",
       if (length(on_latest) == 1) "it is" else "they are",
       " on the latest version."

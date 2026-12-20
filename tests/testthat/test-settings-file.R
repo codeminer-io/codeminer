@@ -588,7 +588,7 @@ test_that("the warning can say an unregistered version falls back to latest", {
   expect_match(warning, "has no version \"v9\"")
   expect_match(
     warning,
-    "a table with an unknown version is\\s+set to its latest version in the draft"
+    "A table with an unknown version is put\\s+on the database's latest version"
   )
   expect_match(warning, "An unknown table is ignored")
   expect_match(warning, "An unknown value matches no\\s+rows")

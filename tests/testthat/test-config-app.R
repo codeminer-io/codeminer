@@ -506,7 +506,7 @@ test_that("Load puts a table on latest when its version is not registered", {
 
   warning <- purrr::detect(shown, \(note) note$type == "warning")$text
   expect_match(warning, "\"mv\" has no version \"v9\"")
-  expect_match(warning, "set to its latest version in the draft")
+  expect_match(warning, "put on the database's latest version")
   expect_no_match(warning, "errors at the")
   loaded <- purrr::detect(shown, \(note) grepl("^Loaded", note$text))$text
   expect_identical(
@@ -527,6 +527,11 @@ test_that("the Load message names tables only when some fell back", {
   expect_match(
     config_load_message("s.json", c("a (lookup)", "b > c (mapping)")),
     "for a (lookup), b > c (mapping), so they are on the latest version.",
+    fixed = TRUE
+  )
+  expect_match(
+    config_load_message("s.json", paste0("t", 1:8, " (lookup)")),
+    "t5 (lookup) and 3 more, so they are",
     fixed = TRUE
   )
 })

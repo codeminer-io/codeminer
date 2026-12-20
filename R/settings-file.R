@@ -624,9 +624,9 @@ settings_unmatched_outcome <- function(unknown_version) {
       "query. An unknown value matches no rows."
     ),
     latest = paste(
-      "An unknown table is ignored, and a table with an unknown version is",
-      "set to its latest version in the draft. An unknown value matches no",
-      "rows."
+      "An unknown table is ignored. A table with an unknown version is put",
+      "on the database's latest version, whatever the draft had before. An",
+      "unknown value matches no rows."
     )
   )
 }
