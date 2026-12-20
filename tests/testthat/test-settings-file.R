@@ -521,6 +521,102 @@ test_that("unregistered entries warn when the file is used, not at the query", {
   expect_no_warning(option_col_filters())
 })
 
+test_that("the warning says what happens to unregistered entries when used", {
+  local_multi_version_lookup()
+  clear_settings_options()
+  use_file <- function(settings) {
+    path <- withr::local_tempfile(fileext = ".json")
+    writeLines(
+      paste0(
+        '{"format": "codeminer_settings", "format_version": 1, "settings": ',
+        settings,
+        "}"
+      ),
+      path
+    )
+    expect_warning(
+      use_codeminer_settings(path),
+      class = "codeminer_settings_unmatched"
+    )
+  }
+  mv_codes <- function() suppressMessages(CODES("all", type = "mv"))$code
+  path <- withr::local_tempfile(fileext = ".json")
+  writeLines(
+    '{"format": "codeminer_settings", "format_version": 1,
+      "settings": {"lookup_version": {"mv": "v9"}}}',
+    path
+  )
+  warning <- tryCatch(
+    use_codeminer_settings(path),
+    codeminer_settings_unmatched = function(w) conditionMessage(w)
+  )
+  expect_match(
+    warning,
+    "An unknown table is ignored and an unknown version errors at the\\s+query"
+  )
+  expect_match(warning, "An\\s+unknown value matches no rows")
+  expect_no_match(warning, "in the draft")
+
+  # An unknown version is set as written, and errors at the query
+  use_file('{"lookup_version": {"mv": "v9"}}')
+  expect_identical(getOption("codeminer.lookup_version"), c(mv = "v9"))
+  expect_error(mv_codes(), "No lookup metadata found for \"mv\" version \"v9\"")
+
+  # An unknown table is ignored
+  use_file('{"lookup_version": {"nope": "v1"}}')
+  expect_identical(mv_codes(), c("A", "C"))
+
+  # An unknown value matches no rows
+  use_file('{"col_filters": {"lookup": {"mv": {"module": ["m1", "m9"]}}}}')
+  expect_identical(mv_codes(), "A")
+  use_file('{"col_filters": {"lookup": {"mv": {"module": ["m9"]}}}}')
+  expect_identical(mv_codes(), character())
+})
+
+test_that("the warning can say an unregistered version falls back to latest", {
+  local_multi_version_lookup()
+  tables <- config_app_tables()
+  table <- purrr::detect(tables, \(table) table$key == "mv")
+  settings <- list(
+    lookup_version = c(mv = "v9", nope = "v1"),
+    col_filters = list(lookup = list(mv = list(module = c("m1", "m9"))))
+  )
+  warning <- tryCatch(
+    settings_check_tables(settings, tables, unknown_version = "latest"),
+    codeminer_settings_unmatched = function(w) conditionMessage(w)
+  )
+  expect_match(warning, "has no version \"v9\"")
+  expect_match(
+    warning,
+    "a table with an unknown version is\\s+set to its latest version in the draft"
+  )
+  expect_match(warning, "An unknown table is ignored")
+  expect_match(warning, "An unknown value matches no\\s+rows")
+  expect_no_match(warning, "errors at the")
+
+  # Which is what the records for those settings do
+  record <- config_settings_records(tables, settings)[[table$id]]
+  expect_identical(record$version, "latest")
+  expect_identical(config_resolve_version(table, record$version), "v2")
+  expect_identical(config_entry(table, record), list(module = c("m1", "m9")))
+  expect_identical(
+    settings_unregistered_versions(settings, tables),
+    "mv (lookup)"
+  )
+  expect_identical(
+    settings_unregistered_versions(list(lookup_version = c(mv = "v1")), tables),
+    character()
+  )
+
+  expect_identical(
+    suppressWarnings(
+      settings_check_tables(settings, tables, unknown_version = "latest")
+    ),
+    suppressWarnings(settings_check_tables(settings, tables))
+  )
+  expect_error(settings_check_tables(settings, tables, unknown_version = "x"))
+})
+
 test_that("filter values are checked against the version the file selects", {
   local_multi_version_lookup()
   clear_settings_options()
