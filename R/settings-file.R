@@ -828,14 +828,26 @@ settings_abort_strict <- function(mismatches, new_columns) {
 }
 
 #' Report tables that now resolve differently from the file's record
+#'
+#' "Now" is what `use_codeminer_settings()` set, so a version the database
+#' does not register counts as itself, not as the latest version. Such a
+#' table is reported only if the file's record names another version, and
+#' in the words of the warning `settings_check_tables()` gives. Its filters
+#' are not compared, because a query of it errors.
 #' @keywords internal
 #' @noRd
 settings_report_drift <- function(resolved, settings, tables) {
-  # Not what use_codeminer_settings() does with an unregistered version
   now <- settings_resolved(
     tables,
-    config_settings_records(tables, settings, unknown_version = "latest")
+    config_settings_records(tables, settings, unknown_version = "error")
   )
+  unregistered <- settings_unregistered_tables(
+    tables,
+    settings_table_versions(settings, tables, "error")
+  )
+  is_unregistered <- function(type, key) {
+    purrr::some(unregistered, \(table) table$type == type && table$key == key)
+  }
   changes <- purrr::imap(settings_version_types, \(type, field) {
     then <- resolved[[field]]
     purrr::imap_chr(then, \(version, key) {
@@ -851,7 +863,11 @@ settings_report_drift <- function(resolved, settings, tables) {
         version,
         "\" then, \"",
         current,
-        "\" now."
+        "\" now",
+        if (is_unregistered(type, key)) {
+          ", which is not registered, so it errors at the query"
+        },
+        "."
       )
     }) |>
       purrr::discard(is.na)
@@ -868,7 +884,7 @@ settings_report_drift <- function(resolved, settings, tables) {
         named_value(resolved[[field]], key),
         named_value(now[[field]], key)
       )
-      if (!same_version) {
+      if (!same_version || is_unregistered(type, key)) {
         return(NA_character_)
       }
       if (

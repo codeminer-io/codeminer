@@ -1,5 +1,16 @@
 # codeminer 0.2.0
 
+* `use_codeminer_settings()` no longer reports that a table is on its latest
+  version when the file gives it a version the database does not register.
+  That version is set as written, so a query of the table errors, as the
+  warning says, but the report of tables that "now resolve differently" read,
+  for example, `version "v9" then, "v2" now`. The report now compares the
+  file's record with what was set. A table is left out if the record names the
+  same unregistered version, since nothing changed and the warning covers it.
+  Otherwise the line says the version is not registered and errors at the
+  query. Its filters are not compared. `codeminer_config_app()`, which does put
+  such a table on its latest version, is unchanged.
+
 * Loading a settings file into `codeminer_config_app()` now says what happens
   to a version the database does not register. The warning said such a
   version "errors at the query", which is true of `use_codeminer_settings()`

@@ -689,6 +689,149 @@ test_that("tables that now resolve differently are reported", {
   expect_identical(getOption("codeminer.lookup_version"), c(mv = "v1"))
 })
 
+# A file whose two layers each give "mv" a version, or `NULL` for none
+write_version_file <- function(settings, resolved, .envir = parent.frame()) {
+  path <- withr::local_tempfile(fileext = ".json", .local_envir = .envir)
+  layer <- function(version) {
+    if (is.null(version)) {
+      "{}"
+    } else {
+      paste0('{"lookup_version": {"mv": "', version, '"}}')
+    }
+  }
+  writeLines(
+    paste0(
+      '{"format": "codeminer_settings", "format_version": 1, "settings": ',
+      layer(settings),
+      ', "resolved": ',
+      layer(resolved),
+      "}"
+    ),
+    path
+  )
+  path
+}
+
+# The drift report's bullets for "mv" when a file is used
+drift_report <- function(path, ...) {
+  messages <- character()
+  withCallingHandlers(
+    suppressWarnings(
+      use_codeminer_settings(path, ...),
+      classes = "codeminer_settings_unmatched"
+    ),
+    message = function(m) {
+      messages <<- c(messages, conditionMessage(m))
+      invokeRestart("muffleMessage")
+    }
+  )
+  lines <- unlist(strsplit(gsub("\n  ", " ", messages), "\n"))
+  sub("^\\S+ ", "", grep("mv \\(lookup\\)", lines, value = TRUE))
+}
+
+expect_mv_query_errors <- function() {
+  expect_error(
+    suppressMessages(CODES("all", type = "mv")),
+    "No lookup metadata found for \"mv\" version \"v9\""
+  )
+}
+
+test_that("the drift report never says an unregistered version is on latest", {
+  local_multi_version_lookup()
+  clear_settings_options()
+
+  # Unregistered in both layers: set as written, as it was then, so no drift
+  path <- write_version_file("v9", "v9")
+  expect_warning(
+    use_codeminer_settings(path),
+    "\"mv\" has no version \"v9\"",
+    class = "codeminer_settings_unmatched"
+  )
+  expect_identical(drift_report(path), character())
+  expect_identical(getOption("codeminer.lookup_version"), c(mv = "v9"))
+  expect_mv_query_errors()
+
+  # Unregistered in the settings only: the report agrees with the warning
+  purrr::walk(c("v1", "v2"), \(then) {
+    path <- write_version_file("v9", then)
+    expect_identical(
+      drift_report(path),
+      paste0(
+        "mv (lookup): version \"",
+        then,
+        "\" then, \"v9\" now, which is not registered, so it errors at the ",
+        "query."
+      )
+    )
+    expect_identical(getOption("codeminer.lookup_version"), c(mv = "v9"))
+    expect_mv_query_errors()
+  })
+
+  # Unregistered in the record only: what is set now is registered and used
+  path <- write_version_file("v1", "v9")
+  expect_identical(
+    drift_report(path),
+    "mv (lookup): version \"v9\" then, \"v1\" now."
+  )
+  expect_identical(suppressMessages(CODES("all", type = "mv"))$code, "B")
+  path <- write_version_file(NULL, "v9")
+  expect_identical(
+    drift_report(path),
+    "mv (lookup): version \"v9\" then, \"v2\" now."
+  )
+  expect_identical(
+    suppressMessages(CODES("all", type = "mv"))$code,
+    c("A", "C")
+  )
+
+  # Pinned, the record is set as written and there is no report
+  expect_identical(drift_report(path, pinned = TRUE), character())
+  expect_identical(getOption("codeminer.lookup_version"), c(mv = "v9"))
+  expect_mv_query_errors()
+})
+
+test_that("the filters of a table on an unregistered version are not compared", {
+  local_multi_version_lookup()
+  clear_settings_options()
+  path <- withr::local_tempfile(fileext = ".json")
+  layer <- function(module) {
+    paste0(
+      '{"lookup_version": {"mv": "v9"}, "col_filters": {"lookup": {"mv": ',
+      '{"module": ["',
+      module,
+      '"]}}}}'
+    )
+  }
+  writeLines(
+    paste0(
+      '{"format": "codeminer_settings", "format_version": 1, "settings": ',
+      layer("m1"),
+      ', "resolved": ',
+      layer("m2"),
+      "}"
+    ),
+    path
+  )
+  expect_identical(drift_report(path), character())
+  expect_mv_query_errors()
+})
+
+test_that("strict refuses an unregistered version before any drift report", {
+  local_multi_version_lookup()
+  clear_settings_options()
+  path <- write_version_file("v9", "v1")
+  expect_error(
+    expect_no_message(use_codeminer_settings(path, strict = TRUE)),
+    "\"mv\" has no version \"v9\"",
+    class = "codeminer_settings_unmatched"
+  )
+  expect_null(getOption("codeminer.lookup_version"))
+  expect_identical(
+    suppressMessages(CODES("all", type = "mv"))$code,
+    c("A", "C")
+  )
+})
+
 test_that("one function says what settings select and what is registered", {
   local_multi_version_lookup()
   tables <- config_app_tables()
