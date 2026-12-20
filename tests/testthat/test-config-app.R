@@ -464,6 +464,78 @@ test_that("Load reads a file into the draft without applying it", {
   })
 })
 
+test_that("Load puts a table on latest when its version is not registered", {
+  local_multi_version_lookup()
+  tables <- config_app_tables()
+  table <- mv_table(tables)
+  id <- table$id
+  path <- withr::local_tempfile(fileext = ".json")
+  writeLines(
+    '{"format": "codeminer_settings", "format_version": 1,
+      "settings": {"lookup_version": {"mv": "v9"}}}',
+    path
+  )
+  upload <- data.frame(name = "settings.json", datapath = path)
+  shown <- list()
+  local_mocked_bindings(
+    showNotification = function(ui, ..., type = "default") {
+      shown[[length(shown) + 1]] <<- list(text = ui, type = type)
+      invisible("id")
+    },
+    .package = "shiny"
+  )
+
+  shiny::testServer(config_app_server(tables), {
+    session$flushReact()
+    set_input(session, paste0(id, "_version"), "v1")
+    session$setInputs(load = upload)
+    expect_identical(draft[[id]]$version, "latest")
+    expect_identical(
+      parse_settings_json(output$settings_json)$resolved$lookup_version,
+      c(mv = "v2")
+    )
+
+    # Applying it sets no version, so a query uses the latest and does not error
+    session$setInputs(apply = 1)
+    expect_null(getOption("codeminer.lookup_version"))
+    expect_identical(
+      suppressMessages(CODES("all", type = "mv"))$code,
+      c("A", "C")
+    )
+  })
+
+  warning <- purrr::detect(shown, \(note) note$type == "warning")$text
+  expect_match(warning, "\"mv\" has no version \"v9\"")
+  expect_match(warning, "put on the database's latest version")
+  expect_no_match(warning, "errors at the")
+  loaded <- purrr::detect(shown, \(note) grepl("^Loaded", note$text))$text
+  expect_identical(
+    loaded,
+    paste(
+      "Loaded settings.json into the draft. The database does not register",
+      "the version the file names for mv (lookup), so it is on the latest",
+      "version. Apply it to use it in this session."
+    )
+  )
+})
+
+test_that("the Load message names tables only when some fell back", {
+  expect_identical(
+    config_load_message("s.json"),
+    "Loaded s.json into the draft. Apply it to use it in this session."
+  )
+  expect_match(
+    config_load_message("s.json", c("a (lookup)", "b > c (mapping)")),
+    "for a (lookup), b > c (mapping), so they are on the latest version.",
+    fixed = TRUE
+  )
+  expect_match(
+    config_load_message("s.json", paste0("t", 1:8, " (lookup)")),
+    "t5 (lookup) and 3 more, so they are",
+    fixed = TRUE
+  )
+})
+
 test_that("the app records the database build in saved files", {
   local_multi_version_lookup()
   captured <- NULL
