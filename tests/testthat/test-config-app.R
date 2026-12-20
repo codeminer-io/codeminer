@@ -625,9 +625,13 @@ settings_upload <- function(json, .envir = parent.frame()) {
 local_shown_notifications <- function(.envir = parent.frame()) {
   assign("shown", list(), envir = .envir)
   local_mocked_bindings(
-    showNotification = function(ui, ..., type = "default") {
+    showNotification = function(ui, ..., duration = 5, type = "default") {
       shown <- get("shown", envir = .envir)
-      shown[[length(shown) + 1]] <- list(text = ui, type = type)
+      shown[[length(shown) + 1]] <- list(
+        text = ui,
+        type = type,
+        duration = duration
+      )
       assign("shown", shown, envir = .envir)
       invisible("id")
     },
@@ -639,6 +643,34 @@ local_shown_notifications <- function(.envir = parent.frame()) {
 notes_of_type <- function(shown, type) {
   purrr::keep(shown, \(note) note$type == type) |> purrr::map_chr("text")
 }
+
+test_that("the Loaded message stays up only when it reports a change", {
+  local_build_temp_dummy_database()
+  withr::local_options(codeminer.col_filters = NULL)
+  tables <- config_app_tables()
+  local_shown_notifications()
+  loaded_duration <- function(json) {
+    shown <<- list()
+    upload <- settings_upload(json)
+    shiny::testServer(config_app_server(tables), {
+      session$flushReact()
+      session$setInputs(load = upload)
+    })
+    purrr::detect(shown, \(note) grepl("^Loaded", note$text))$duration
+  }
+
+  expect_null(loaded_duration(
+    '"settings": {"col_filters": {"mapping": {"Read v2 > ICD-10":
+      {"icd10_code_def": ["1", "99"]}}}}'
+  ))
+  expect_identical(
+    loaded_duration(
+      '"settings": {"col_filters": {"mapping": {"Read v2 > ICD-10":
+        {"icd10_code_def": ["1"]}}}}'
+    ),
+    5
+  )
+})
 
 test_that("Load leaves out a filter value the database does not register", {
   local_build_temp_dummy_database()

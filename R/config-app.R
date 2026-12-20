@@ -1307,13 +1307,13 @@ config_app_server <- function(
       purrr::walk(tables, \(table) {
         draft[[table$id]] <- records[[table$id]]
       })
+      on_latest <- settings_unregistered_versions(layer, tables)
+      dropped <- settings_unregistered_values(layer, tables)
       shiny::showNotification(
-        config_load_message(
-          file$name,
-          settings_unregistered_versions(layer, tables),
-          settings_unregistered_values(layer, tables)
-        ),
-        type = "message"
+        config_load_message(file$name, on_latest, dropped),
+        type = "message",
+        # What was changed on the way in stays until it has been read
+        duration = if (length(on_latest) + length(dropped) > 0) NULL else 5
       )
     })
 
