@@ -56,9 +56,9 @@
       }
     },
     "versions": {
-      "description": "One version for every table, or versions keyed by code type (\"from > to\" for mappings).",
+      "description": "Versions keyed by code type (\"from > to\" for mappings), so each version names the table it applies to. The string \"latest\" means the same as leaving the key out; any other string is refused.",
       "oneOf": [
-        { "type": "string", "minLength": 1 },
+        { "const": "latest" },
         {
           "type": "object",
           "minProperties": 1,

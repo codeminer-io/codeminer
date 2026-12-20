@@ -165,18 +165,12 @@ local_unset_version_options <- function(.env = parent.frame()) {
   )
 }
 
-test_that("option_version() resolves unset, scalar and named options", {
+test_that("option_version() resolves unset, latest and named options", {
   local_build_temp_database()
   local_unset_version_options()
 
   expect_identical(option_version("lookup", "ICD-10"), "latest")
   expect_identical(option_version("lookup", NULL), "latest")
-
-  # One string applies to every key
-  withr::with_options(list(codeminer.lookup_version = "UKB v4"), {
-    expect_identical(option_version("lookup", "ICD-10"), "UKB v4")
-    expect_identical(option_version("lookup", "Read v3"), "UKB v4")
-  })
 
   # A named vector applies per key; other keys stay on latest
   withr::with_options(
@@ -193,10 +187,58 @@ test_that("option_version() resolves unset, scalar and named options", {
     expect_identical(option_version("relationship", "ICD-10"), "UKB v4")
   )
 
-  # "latest" is the same as unset
+  # "latest" is the same as unset, and the one value accepted unnamed
   withr::with_options(
     list(codeminer.lookup_version = "latest"),
     expect_identical(option_version("lookup", "ICD-10"), "latest")
+  )
+  withr::with_options(
+    list(codeminer.lookup_version = " latest "),
+    expect_identical(option_version("lookup", "ICD-10"), "latest")
+  )
+})
+
+test_that("an unnamed version option aborts and shows the keyed form", {
+  local_build_temp_database()
+  local_unset_version_options()
+
+  withr::with_options(list(codeminer.lookup_version = "UKB v4"), {
+    expect_error(
+      option_version("lookup", "ICD-10"),
+      "must name the table it applies to",
+      class = "codeminer_version_option_invalid"
+    )
+    expect_error(
+      option_version("lookup", "ICD-10"),
+      'c("ICD-10" = "UKB v4")',
+      fixed = TRUE
+    )
+  })
+  withr::with_options(
+    list(codeminer.relationship_version = "UKB v4"),
+    expect_error(
+      option_version("relationship", "ICD-10"),
+      "must name the table it applies to",
+      class = "codeminer_version_option_invalid"
+    )
+  )
+  withr::with_options(
+    list(codeminer.map_version = "UKB v4"),
+    expect_error(
+      option_version("mapping", "Read v3 > ICD-10"),
+      'c("Read v3 > ICD-10" = "UKB v4")',
+      fixed = TRUE,
+      class = "codeminer_version_option_invalid"
+    )
+  )
+  # More than one unnamed string is the same error
+  withr::with_options(
+    list(codeminer.lookup_version = c("UKB v4", "UKB v5")),
+    expect_error(
+      option_version("lookup", "ICD-10"),
+      "must name the table it applies to",
+      class = "codeminer_version_option_invalid"
+    )
   )
 })
 
@@ -317,9 +359,67 @@ test_that("the lookup version option selects per key; an explicit version wins",
     "PIN1" %in% CODES("all", type = "ICD-10", lookup_version = "UKB v5")$code
   )
 
-  # Scalar option applies to every key
+  # An unnamed option errors at the first query that reads it, and not at a
+  # query that names its version
   withr::local_options(codeminer.lookup_version = "UKB v4")
-  expect_false("PIN1" %in% CODES("all", type = "ICD-10")$code)
+  expect_error(
+    CODES("all", type = "ICD-10"),
+    class = "codeminer_version_option_invalid"
+  )
+  expect_true(
+    "PIN1" %in% CODES("all", type = "ICD-10", lookup_version = "UKB v5")$code
+  )
+
+  # "latest" names no version, so it is still accepted unnamed
+  withr::local_options(codeminer.lookup_version = "latest")
+  expect_true("PIN1" %in% CODES("all", type = "ICD-10")$code)
+})
+
+test_that("an unnamed version argument still selects that call's table", {
+  suppressMessages(local_build_temp_dummy_database())
+  local_unset_version_options()
+  suppressMessages(add_lookup_table(
+    data.frame(code = c("PIN1", "E10"), description = c("p1", "pinned")),
+    lookup_metadata("ICD-10", lookup_version = "UKB v5")
+  ))
+
+  expect_identical(
+    CODES("E10", type = "ICD-10", lookup_version = "UKB v4")$description,
+    "Type 1 diabetes mellitus"
+  )
+  expect_identical(
+    CODES("E10", type = "ICD-10", lookup_version = "UKB v5")$description,
+    "pinned"
+  )
+  expect_identical(
+    DESCRIPTION("pinned", type = "ICD-10", lookup_version = "UKB v5")$code,
+    "E10"
+  )
+  expect_gt(
+    nrow(CHILDREN(
+      "E10",
+      type = "ICD-10",
+      lookup_version = "UKB v4",
+      relationship_version = "UKB v4"
+    )),
+    0
+  )
+  # In MAP() it reaches the target lookup only: "UKB v5" is registered for
+  # ICD-10 and not for Read v3
+  expect_no_error(suppressWarnings(
+    MAP(
+      "X40J4",
+      from = "Read v3",
+      to = "ICD-10",
+      map_version = "UKB v4",
+      lookup_version = "UKB v5"
+    )
+  ))
+  # get_col_filters() reads one unnamed version for every key
+  expect_named(
+    get_col_filters(map_version = "UKB v4")$mapping,
+    names(get_col_filters()$mapping)
+  )
 })
 
 test_that("relationship and mapping version options are used", {
@@ -387,14 +487,14 @@ test_that("codeminer_status() shows version options and resolved versions", {
 
   withr::local_options(
     codeminer.lookup_version = c("ICD-10" = "UKB v4"),
-    codeminer.map_version = "UKB v4"
+    codeminer.map_version = c("Read v3 > ICD-10" = "UKB v4")
   )
   get_metadata_for_lookup(get_db_con(), "Read v3", "latest")
 
   out <- paste(capture_messages(codeminer_status()), collapse = "\n")
   expect_match(out, "codeminer.lookup_version")
   expect_match(out, "ICD-10.*UKB v4")
-  expect_match(out, "codeminer.map_version.*UKB v4.*every key")
+  expect_match(out, "codeminer.map_version.*Read v3 > ICD-10.*UKB v4")
   expect_match(out, "Latest versions resolved")
   expect_match(out, "lookup.*Read v3.*UKB v4")
 

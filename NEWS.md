@@ -1,5 +1,34 @@
 # codeminer 0.2.0
 
+* Breaking change: a version in the `codeminer.lookup_version`,
+  `codeminer.relationship_version` and `codeminer.map_version` options, and in
+  the same fields of a settings file, must now name the table it applies to.
+  One unnamed string used to mean that version for every table, which only
+  works when every table registers a version of that name, and otherwise
+  failed at some later query. It is now an error of class
+  `codeminer_version_option_invalid` at the first query that reads the option,
+  and a settings file that holds one is refused with class
+  `codeminer_settings_invalid`. Name the table instead:
+
+  ```r
+  # Before
+  options(codeminer.lookup_version = "UKB v4")
+  # Now
+  options(codeminer.lookup_version = c("ICD-10" = "UKB v4"))
+  ```
+
+  ```json
+  "lookup_version": {"ICD-10": "UKB v4"}
+  ```
+
+  `"latest"` is still accepted on its own, and in a settings file reads as if
+  the field were left out. The settings file format stays at version 1; in the
+  JSON Schema each version field is now `"latest"` or an object keyed by
+  table. The example file `every-key.json` is replaced by
+  `unnamed-version.json`, an example of a file that is refused, and
+  `latest-version.json` is new. The `*_version` arguments of the query
+  functions and of `get_col_filters()` are unchanged.
+
 * Loading a settings file into `codeminer_config_app()` now says what happens
   to a version the database does not register. The warning said such a
   version "errors at the query", which is true of `use_codeminer_settings()`

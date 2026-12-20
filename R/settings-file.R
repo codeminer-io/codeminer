@@ -514,21 +514,6 @@ settings_check_tables <- function(
     if (is.null(value)) {
       return(character())
     }
-    of_type <- purrr::keep(tables, \(table) table$type == type)
-    if (is.null(names(value))) {
-      known <- unique(unlist(purrr::map(of_type, "versions")))
-      if (identical(value, "latest") || value %in% known) {
-        return(character())
-      }
-      return(paste0(
-        field,
-        ": no ",
-        type,
-        " table has version \"",
-        value,
-        "\"."
-      ))
-    }
     purrr::imap_chr(value, \(version, key) {
       table <- find_table(type, key)
       if (is.null(table)) {
@@ -910,9 +895,6 @@ settings_to_json_list <- function(settings) {
     if (is.null(value)) {
       return(NULL)
     }
-    if (is.null(names(value))) {
-      return(unname(value))
-    }
     as.list(value)
   })
   col_filters <- settings$col_filters
@@ -1151,10 +1133,35 @@ settings_from_json_list <- function(x, where, abort) {
   out
 }
 
+#' One version field of a settings file, as the option value it sets
+#'
+#' @return A named character vector, or `NULL` for the string `"latest"`,
+#'   which means the same as leaving the field out.
+#' @keywords internal
+#' @noRd
 version_from_json <- function(value, type, where, abort) {
+  if (rlang::is_string(value) && identical(trimws(value), "latest")) {
+    return(NULL)
+  }
   if (rlang::is_string(value)) {
-    version <- value
-  } else if (
+    key <- if (identical(type, "mapping")) "Read v3 > ICD-10" else "ICD-10"
+    # nolint next: object_usage_linter.
+    example <- paste0("{\"", key, "\": \"", value, "\"}")
+    # Rendered here, because the example's braces are not cli markup
+    abort(
+      "x" = cli_literal(cli::format_inline(
+        "{.field {where}} is the version {.val {value}} without the table ",
+        "it applies to."
+      )),
+      "i" = cli_literal(cli::format_inline(
+        "A version must name its table, in an object keyed by code type",
+        if (identical(type, "mapping")) " ({.val from > to})" else "",
+        ". For example, {.code {example}}."
+      )),
+      "i" = "Only {.val latest} can be given on its own."
+    )
+  }
+  if (
     is_json_object(value) &&
       length(value) > 0 &&
       all(purrr::map_lgl(value, rlang::is_string))
@@ -1163,8 +1170,8 @@ version_from_json <- function(value, type, where, abort) {
   } else {
     abort(
       "x" = paste0(
-        "{.field {where}} must be a version string or an object of version ",
-        "strings. Leave it out for the latest versions."
+        "{.field {where}} must be an object of version strings keyed by ",
+        "table, or {.val latest}. Leave it out for the latest versions."
       )
     )
   }
@@ -1303,9 +1310,6 @@ settings_summary_lines <- function(settings) {
     \(v, field) {
       if (is.null(v)) {
         return(NULL)
-      }
-      if (is.null(names(v))) {
-        return(paste0(field, ": ", v, " (every table)"))
       }
       paste0(field, ": ", paste0(names(v), " = ", v, collapse = ", "))
     }
