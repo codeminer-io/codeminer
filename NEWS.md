@@ -13,6 +13,12 @@
   result changes, and `use_codeminer_settings()` still sets the values as
   written (#229).
 
+* **Apply to session** in `codeminer_config_app()` no longer shows the warning
+  about column filters that do not match the registered tables twice. It was
+  shown twice whenever the draft held an unregistered filter value, as it
+  could after loading a file, and still can when the session's options name
+  one as the app opens.
+
 * `use_codeminer_settings()` no longer reports that a table is on its latest
   version when the file gives it a version the database does not register.
   That version is set as written, so a query of the table errors, as the

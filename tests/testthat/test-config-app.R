@@ -928,3 +928,42 @@ test_that("Load does not keep a column the version registers no filter for", {
   })
   expect_length(notes_of_type(shown, "warning"), 0)
 })
+
+test_that("Apply warns once about a filter value that is not registered", {
+  # A draft can still hold such a value: the session's own, when the app
+  # opens on options that name one
+  local_build_temp_dummy_database()
+  held <- list(icd10_code_def = c("1", "99"))
+  withr::local_options(
+    codeminer.col_filters = list(mapping = list("Read v2 > ICD-10" = held))
+  )
+  tables <- config_app_tables()
+  table <- purrr::detect(tables, \(table) table$key == "Read v2 > ICD-10")
+  other <- purrr::detect(tables, \(other) other$key == "Read v3 > ICD-10")
+  local_shown_notifications()
+  # Opening the app reads the options, which warns in the console
+  suppressWarnings(
+    shiny::testServer(config_app_server(tables), {
+      session$flushReact()
+      expect_identical(config_entry(table, draft[[table$id]]), held)
+      # Change another table, so the filters applied are not those just read
+      set_input(session, paste0(other$id, "_off"), TRUE)
+      shown <<- list()
+      session$setInputs(apply = 1)
+      expect_identical(
+        getOption("codeminer.col_filters")$mapping[["Read v2 > ICD-10"]],
+        held
+      )
+      expect_identical(
+        getOption("codeminer.col_filters")$mapping[[other$key]],
+        NA
+      )
+    })
+  )
+  warnings <- notes_of_type(shown, "warning")
+  expect_length(warnings, 1)
+  expect_match(warnings, "Some column filters do not match")
+  expect_match(warnings, "Value \"99\"")
+  # Reading the options afterwards does not warn again either
+  expect_no_warning(option_col_filters())
+})

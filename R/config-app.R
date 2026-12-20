@@ -454,7 +454,7 @@ config_apply <- function(draft) {
     validate_version_option(value, type)
   })
   col_filters <- if (length(draft$col_filters) > 0) draft$col_filters
-  if (!is.null(col_filters)) {
+  validated <- if (!is.null(col_filters)) {
     validate_col_filters_value(col_filters)
   }
   options(
@@ -463,6 +463,15 @@ config_apply <- function(draft) {
     codeminer.map_version = draft$versions$mapping,
     codeminer.col_filters = col_filters
   )
+  # The filters were validated just now, with a warning if they do not match
+  # the registered tables: prime the option's cache, so reading the option
+  # back does not give the same warning again
+  if (!is.null(col_filters)) {
+    .codeminer_env$option_col_filters <- list(
+      raw = col_filters,
+      validated = validated
+    )
+  }
   invisible()
 }
 
