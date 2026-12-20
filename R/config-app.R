@@ -357,26 +357,30 @@ config_switch_version <- function(table, record, version) {
 #' @keywords internal
 #' @noRd
 config_session_records <- function(tables) {
-  config_records_for(
-    tables,
-    \(table) option_version(table$type, table$key),
-    option_col_filters()
-  )
+  # A version option naming a version a table does not register is shown as
+  # the latest version
+  versions <- purrr::map(tables, \(table) {
+    table_version_choice(
+      table,
+      option_version(table$type, table$key),
+      unknown_version = "latest"
+    )
+  })
+  config_records_for(tables, versions, option_col_filters())
 }
 
 #' Each table's record from a version for each table and filters
 #'
-#' @param version_of A function giving a table's version, or `"latest"`.
+#' @param versions Each table's version, named as `tables` and each from
+#'   `table_version_choice()`, which decides what a version the table does
+#'   not register becomes.
 #' @param col_filters `NULL` (defaults), `NA` (nothing filtered), or a
 #'   validated type-layered filter list.
 #' @keywords internal
 #' @noRd
-config_records_for <- function(tables, version_of, col_filters) {
+config_records_for <- function(tables, versions, col_filters) {
   purrr::map(tables, \(table) {
-    version <- version_of(table)
-    if (!version %in% c("latest", table$versions)) {
-      version <- "latest"
-    }
+    version <- versions[[table$id]]$version
     entry <- if (is_col_filters_off(col_filters)) {
       NA
     } else {
@@ -1220,7 +1224,11 @@ config_app_server <- function(
       config_notify(
         settings_check_tables(layer, tables, unknown_version = "latest")
       )
-      records <- config_settings_records(tables, layer)
+      records <- config_settings_records(
+        tables,
+        layer,
+        unknown_version = "latest"
+      )
       purrr::walk(tables, \(table) {
         draft[[table$id]] <- records[[table$id]]
       })

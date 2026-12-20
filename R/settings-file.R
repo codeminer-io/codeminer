@@ -352,22 +352,82 @@ settings_resolved <- function(tables, records) {
   ))
 }
 
-#' Each table's record for a settings list
+#' The version a settings list selects for each table
 #'
-#' A version the settings name that a table does not register falls back to
-#' `"latest"`; `settings_check_tables()` reports it.
+#' The one place that works out, for a settings list and a database's tables,
+#' which version each table is given and whether the table registers it.
+#' Callers differ only in what they then do with a version that is not
+#' registered, which `unknown_version` says.
+#'
+#' @param unknown_version What the caller does with a version a table does
+#'   not register: `"error"` if it is set as written, so a query of that table
+#'   errors (as `use_codeminer_settings()` does), or `"latest"` if the table
+#'   is put on its latest version instead (as loading a file into
+#'   `codeminer_config_app()` does).
+#' @return A list named as `tables`, each from `table_version_choice()`.
 #' @keywords internal
 #' @noRd
-config_settings_records <- function(tables, settings) {
+settings_table_versions <- function(settings, tables, unknown_version) {
+  purrr::map(tables, \(table) {
+    named <- version_for_key(
+      settings[[settings_version_field(table$type)]],
+      table$type,
+      table$key
+    )
+    table_version_choice(table, named, unknown_version)
+  })
+}
+
+#' A version named for a table, whether it is registered, and what is used
+#'
+#' @param named The version named for the table, or `"latest"`.
+#' @param unknown_version As for `settings_table_versions()`.
+#' @return A list with `named`, `registered` (`"latest"` always is) and
+#'   `version`: `named`, unless it is not registered and `unknown_version` is
+#'   `"latest"`, when it is `"latest"`.
+#' @keywords internal
+#' @noRd
+table_version_choice <- function(table, named, unknown_version) {
+  unknown_version <- rlang::arg_match(unknown_version, c("error", "latest"))
+  registered <- is_registered_version(table, named)
+  list(
+    named = named,
+    registered = registered,
+    version = if (registered || unknown_version == "error") named else "latest"
+  )
+}
+
+#' Is a version `"latest"` or one the table registers?
+#' @keywords internal
+#' @noRd
+is_registered_version <- function(table, version) {
+  version %in% c("latest", table$versions)
+}
+
+#' The table a settings entry refers to, or `NULL`
+#'
+#' A mapping may be keyed in either direction.
+#' @keywords internal
+#' @noRd
+settings_find_table <- function(tables, type, key) {
+  keys <- key
+  if (identical(type, "mapping")) {
+    keys <- c(normalize_mapping_key(key), reverse_mapping_key(key))
+  }
+  purrr::detect(tables, \(table) table$type == type && table$key %in% keys)
+}
+
+#' Each table's record for a settings list
+#'
+#' @param unknown_version As for `settings_table_versions()`. With `"error"`
+#'   a table keeps a version it does not register, and its record has no
+#'   filters, because that version has no filter specification.
+#' @keywords internal
+#' @noRd
+config_settings_records <- function(tables, settings, unknown_version) {
   config_records_for(
     tables,
-    \(table) {
-      version_for_key(
-        settings[[settings_version_field(table$type)]],
-        table$type,
-        table$key
-      )
-    },
+    settings_table_versions(settings, tables, unknown_version),
     settings$col_filters
   )
 }
@@ -500,15 +560,10 @@ settings_check_tables <- function(
   unknown_version = c("error", "latest")
 ) {
   unknown_version <- rlang::arg_match(unknown_version)
-  find_table <- function(type, key) {
-    keys <- key
-    if (identical(type, "mapping")) {
-      keys <- c(normalize_mapping_key(key), reverse_mapping_key(key))
-    }
-    purrr::detect(tables, \(table) {
-      table$type == type && table$key %in% keys
-    })
-  }
+  find_table <- function(type, key) settings_find_table(tables, type, key)
+  # Filter values are checked against a registered version's specification:
+  # the latest, for a table whose version is not registered
+  spec_versions <- settings_table_versions(settings, tables, "latest")
   version_bullets <- purrr::imap(settings_version_types, \(type, field) {
     value <- settings[[field]]
     if (is.null(value)) {
@@ -518,7 +573,7 @@ settings_check_tables <- function(
       table <- find_table(type, key)
       if (is.null(table)) {
         paste0(field, ": no ", type, " table for \"", key, "\".")
-      } else if (!version %in% c("latest", table$versions)) {
+      } else if (!is_registered_version(table, version)) {
         paste0(
           field,
           ": \"",
@@ -548,14 +603,7 @@ settings_check_tables <- function(
         if (is_col_filters_off(entry)) {
           return(character())
         }
-        version <- version_for_key(
-          settings[[settings_version_field(type)]],
-          type,
-          key
-        )
-        if (!version %in% table$versions) {
-          version <- "latest"
-        }
+        version <- spec_versions[[table$id]]$version
         spec <- config_table_spec(table, version)
         purrr::imap(entry, \(values, col) {
           if (is_col_filters_off(values) || is.null(spec[[col]])) {
@@ -618,19 +666,24 @@ settings_unmatched_outcome <- function(unknown_version) {
 
 #' The tables whose version in a settings list they do not register
 #'
-#' These are the tables `config_settings_records()` puts on `"latest"`.
+#' @param choices Each table's version, from `settings_table_versions()`.
+#' @return The tables, as in `tables`.
+#' @keywords internal
+#' @noRd
+settings_unregistered_tables <- function(tables, choices) {
+  purrr::discard(tables, \(table) choices[[table$id]]$registered)
+}
+
+#' The names of the tables whose version in a settings list is not registered
+#'
+#' These are the tables `config_settings_records()` puts on `"latest"` when
+#' asked to.
 #' @return Each table as `"key (type)"`.
 #' @keywords internal
 #' @noRd
 settings_unregistered_versions <- function(settings, tables) {
-  purrr::keep(tables, \(table) {
-    version <- version_for_key(
-      settings[[settings_version_field(table$type)]],
-      table$type,
-      table$key
-    )
-    !version %in% c("latest", table$versions)
-  }) |>
+  choices <- settings_table_versions(settings, tables, "latest")
+  settings_unregistered_tables(tables, choices) |>
     purrr::map_chr(\(table) paste0(table$key, " (", table$type, ")")) |>
     unname()
 }
@@ -653,6 +706,9 @@ settings_new_columns <- function(settings, resolved, tables) {
   if (!is.list(col_filters)) {
     return(character())
   }
+  # As in `settings_check_tables()`, the latest version's specification
+  # stands in for that of a version that is not registered
+  spec_versions <- settings_table_versions(settings, tables, "latest")
   purrr::imap(col_filters, \(layer, type) {
     field <- settings_version_field(type)
     purrr::imap(layer, \(entry, key) {
@@ -663,9 +719,7 @@ settings_new_columns <- function(settings, resolved, tables) {
       if (identical(type, "mapping")) {
         keys <- c(normalize_mapping_key(key), reverse_mapping_key(key))
       }
-      table <- purrr::detect(tables, \(table) {
-        table$type == type && table$key %in% keys
-      })
+      table <- settings_find_table(tables, type, key)
       written_keys <- intersect(keys, names(resolved[[field]]))
       if (is.null(table) || length(written_keys) == 0) {
         # A table the file did not know about at all
@@ -682,10 +736,7 @@ settings_new_columns <- function(settings, resolved, tables) {
         return(character())
       }
       known <- union(names(entry), unlist(purrr::map(written_entry, names)))
-      version <- version_for_key(settings[[field]], type, key)
-      if (!version %in% table$versions) {
-        version <- "latest"
-      }
+      version <- spec_versions[[table$id]]$version
       spec <- config_table_spec(table, version)
       restrictive <- purrr::keep(spec, \(col_spec) {
         length(setdiff(col_spec$values, col_spec$defaults)) > 0
@@ -762,10 +813,26 @@ settings_abort_strict <- function(mismatches, new_columns) {
 }
 
 #' Report tables that now resolve differently from the file's record
+#'
+#' "Now" is what `use_codeminer_settings()` set, so a version the database
+#' does not register counts as itself, not as the latest version. Such a
+#' table is reported only if the file's record names another version, and
+#' in the words of the warning `settings_check_tables()` gives. Its filters
+#' are not compared, because a query of it errors.
 #' @keywords internal
 #' @noRd
 settings_report_drift <- function(resolved, settings, tables) {
-  now <- settings_resolved(tables, config_settings_records(tables, settings))
+  now <- settings_resolved(
+    tables,
+    config_settings_records(tables, settings, unknown_version = "error")
+  )
+  unregistered <- settings_unregistered_tables(
+    tables,
+    settings_table_versions(settings, tables, "error")
+  )
+  is_unregistered <- function(type, key) {
+    purrr::some(unregistered, \(table) table$type == type && table$key == key)
+  }
   changes <- purrr::imap(settings_version_types, \(type, field) {
     then <- resolved[[field]]
     purrr::imap_chr(then, \(version, key) {
@@ -781,7 +848,11 @@ settings_report_drift <- function(resolved, settings, tables) {
         version,
         "\" then, \"",
         current,
-        "\" now."
+        "\" now",
+        if (is_unregistered(type, key)) {
+          ", which is not registered, so it errors at the query"
+        },
+        "."
       )
     }) |>
       purrr::discard(is.na)
@@ -798,7 +869,7 @@ settings_report_drift <- function(resolved, settings, tables) {
         named_value(resolved[[field]], key),
         named_value(now[[field]], key)
       )
-      if (!same_version) {
+      if (!same_version || is_unregistered(type, key)) {
         return(NA_character_)
       }
       if (

@@ -519,6 +519,55 @@ test_that("Load puts a table on latest when its version is not registered", {
   )
 })
 
+test_that("Load puts an unregistered version on latest, pinned or not", {
+  local_multi_version_lookup()
+  tables <- config_app_tables()
+  id <- mv_table(tables)$id
+  path <- withr::local_tempfile(fileext = ".json")
+  writeLines(
+    '{"format": "codeminer_settings", "format_version": 1,
+      "settings": {"lookup_version": {"mv": "v9"}},
+      "resolved": {"lookup_version": {"mv": "v9"}}}',
+    path
+  )
+  upload <- data.frame(name = "settings.json", datapath = path)
+  shown <- list()
+  local_mocked_bindings(
+    showNotification = function(ui, ..., type = "default") {
+      shown[[length(shown) + 1]] <<- list(text = ui, type = type)
+      invisible("id")
+    },
+    .package = "shiny"
+  )
+
+  purrr::walk(c(FALSE, TRUE), \(pinned) {
+    shown <<- list()
+    shiny::testServer(config_app_server(tables), {
+      session$flushReact()
+      set_input(session, paste0(id, "_version"), "v1")
+      session$setInputs(load_pinned = pinned)
+      session$setInputs(load = upload)
+      expect_identical(draft[[id]]$version, "latest")
+      expect_identical(
+        parse_settings_json(output$settings_json)$resolved$lookup_version,
+        c(mv = "v2")
+      )
+      expect_match(output$options_command, "Nothing to set")
+    })
+    texts <- purrr::map_chr(shown, "text")
+    expect_match(texts, "put on the database's latest version", all = FALSE)
+    expect_match(
+      texts,
+      "for mv (lookup), so it is on the latest version",
+      fixed = TRUE,
+      all = FALSE
+    )
+    # The app compares nothing with the file's record
+    expect_no_match(texts, "then,")
+    expect_no_match(texts, "errors at the")
+  })
+})
+
 test_that("the Load message names tables only when some fell back", {
   expect_identical(
     config_load_message("s.json"),
