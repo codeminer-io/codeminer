@@ -21,9 +21,9 @@
 #' @param lookup_version character. Version of the lookup table to use.
 #'   Default `"latest"`: the `codeminer.lookup_version` option's entry for
 #'   this code type where set, else the latest registered version. The option
-#'   takes one version string for every code type or a named vector per code
-#'   type; see [option_version()] and `vignette("configure-queries")`. An
-#'   explicit version always wins.
+#'   takes a named vector with a version per code type; see
+#'   [option_version()] and `vignette("configure-queries")`. An explicit
+#'   version always wins.
 #' @param preferred_description_only logical. If `TRUE`, only returns the
 #'   preferred description for each code. Default: `TRUE`.
 #' @param col_filters Column filters for the tables this query touches. One

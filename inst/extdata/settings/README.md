@@ -19,7 +19,8 @@ Schema for the format. See `vignette("settings-files")` for the format itself.
 | `number-small.json` | The number `1` is read as `"1"`, with a warning |
 | `number-large.json` | Refused: a number too large to hold exactly |
 | `keys.json` | Keys with spaces and symbols; mapping keys normalise to `"ICD-10 > Read v3"` and `"Read v2 > ICD-10"` |
-| `every-key.json` | One lookup version for every code type |
+| `latest-version.json` | `lookup_version` is the string `"latest"`, which reads as if it were left out |
+| `unnamed-version.json` | Refused: `lookup_version` is a version string on its own. A version must name the table it applies to, as in `{"ICD-10": "UKB v4"}` |
 | `unregistered.json` | Valid format; a reader checking against a database warns about the unknown code type, version and value |
 | `unknown-field.json` | Read with warnings about `future_field` and `future_setting`, which are ignored |
 | `format-version-2.json` | Refused: a newer format version |

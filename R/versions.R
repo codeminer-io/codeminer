@@ -10,11 +10,13 @@
 #' | Value | Meaning |
 #' |---|---|
 #' | unset, or `"latest"` | the latest registered version for every key |
-#' | one unnamed string | that version for every key |
 #' | a named character vector (or named list) | per key; keys it does not name resolve to latest |
 #'
 #' Keys are code types, or `"from > to"` pairs for mappings (spacing around
-#' `>` is normalised, and a pair matches in either direction). The query
+#' `>` is normalised, and a pair matches in either direction). A version must
+#' name the table it applies to: version names come from each source's
+#' release, so one version rarely exists for every table, and an unnamed
+#' string other than `"latest"` is an error. The query
 #' functions call this where the key is known, after the code type has been
 #' settled. It is exported so other front ends can apply the same options
 #' the same way.
@@ -30,9 +32,9 @@
 #' @return A single version string, or `"latest"` when the option gives none
 #'   for this key.
 #' @details
-#' A malformed option (not character, unnamed with more than one element,
-#' `NA` or empty strings, a mapping key without exactly one `>`) aborts with
-#' class `codeminer_version_option_invalid` at the first query that reads it.
+#' A malformed option (not character, a version without a name, `NA` or
+#' empty strings, a mapping key without exactly one `>`) aborts with class
+#' `codeminer_version_option_invalid` at the first query that reads it.
 #' A key or version that matches no registered table warns once per option
 #' value, class `codeminer_version_option_unmatched`; the query then uses
 #' the latest version (unknown key) or errors (unknown version for a known
@@ -55,21 +57,12 @@ option_version <- function(type, key) {
 
 #' Look up one key in a validated version setting
 #'
-#' Shared by the version options and the version arguments of
-#' [get_col_filters()], which take the same forms.
-#'
-#' @param value `NULL`, one unnamed version string (every key), or a named
-#'   character vector, as returned by `validate_version_option()`.
+#' @param value `NULL` or a named character vector, as returned by
+#'   `validate_version_option()`.
 #' @return A version string, or `"latest"` when `value` gives none for `key`.
 #' @keywords internal
 #' @noRd
 version_for_key <- function(value, type, key) {
-  if (is.null(value)) {
-    return("latest")
-  }
-  if (is.null(names(value))) {
-    return(unname(value))
-  }
   keys <- key
   if (identical(type, "mapping")) {
     keys <- c(normalize_mapping_key(key), reverse_mapping_key(key))
@@ -108,9 +101,8 @@ version_meta_cols <- function(type) {
 #' re-validates. The check is skipped (and nothing cached) while no metadata
 #' is loaded.
 #'
-#' @return `NULL` when unset or `"latest"`, else a character vector: unnamed
-#'   length 1 (every key) or fully named (per key), trimmed and with mapping
-#'   keys normalised.
+#' @return `NULL` when unset or `"latest"`, else a fully named character
+#'   vector (per key), trimmed and with mapping keys normalised.
 #' @keywords internal
 #' @noRd
 option_versions <- function(type) {
@@ -151,21 +143,44 @@ clear_option_versions_cache <- function() {
   invisible()
 }
 
+#' Validate a version option, settings file entry or version argument
+#'
+#' @param x The value to check.
+#' @param name,noun What `x` is, for error messages.
+#' @param allow_unnamed Whether one unnamed version string is accepted, to
+#'   mean that version for every key. Only the version arguments of
+#'   [get_col_filters()] allow it; an option or a settings file must name the
+#'   table each version applies to.
+#' @return `NULL` for the single string `"latest"`, else a character vector,
+#'   trimmed and with mapping keys normalised: fully named, or one unnamed
+#'   string where `allow_unnamed` is `TRUE`.
+#' @keywords internal
+#' @noRd
 validate_version_option <- function(
   x,
   type,
   call = rlang::caller_env(),
   name = version_option_name(type),
-  noun = "option"
+  noun = "option",
+  allow_unnamed = FALSE
 ) {
+  example_key <- if (identical(type, "mapping")) {
+    "Read v3 > ICD-10"
+  } else {
+    "ICD-10"
+  }
   abort <- function(...) {
     codeminer_abort(
       c(
         "Invalid {.code {name}} {noun}.",
         ...,
         "i" = paste0(
-          "Use one version string for every key, or a named character ",
-          "vector keyed by code type",
+          if (allow_unnamed) {
+            "Use one version string for every key, or a named character vector"
+          } else {
+            "Use a named character vector"
+          },
+          " keyed by code type",
           if (identical(type, "mapping")) " ({.val from > to})" else "",
           ". See {.fun option_version}."
         )
@@ -196,18 +211,33 @@ validate_version_option <- function(
   x <- trimws(x)
 
   if (is.null(names(x))) {
-    if (length(x) != 1) {
+    if (identical(x, "latest")) {
+      return(NULL)
+    }
+    if (allow_unnamed && length(x) == 1) {
+      return(x)
+    }
+    if (allow_unnamed) {
       abort(
         "x" = "An unnamed value must be a single version string.",
         "i" = "Name the elements to set versions per key."
       )
     }
-    return(x)
+    # nolint next: object_usage_linter.
+    example <- paste0("c(\"", example_key, "\" = \"", x[[1]], "\")")
+    abort(
+      "x" = paste0(
+        "A version must name the table it applies to; got {.val {x}} ",
+        "without a name."
+      ),
+      "i" = "For example, {.code {example}}.",
+      "i" = "Only {.val latest} can be given without a name."
+    )
   }
 
   nms <- trimws(names(x))
   if (!all(nzchar(nms))) {
-    abort("x" = "Every element must be named when more than one is given.")
+    abort("x" = "Every element must be named.")
   }
   if (identical(type, "mapping")) {
     nms <- vapply(
@@ -252,40 +282,29 @@ check_version_option_registered <- function(option, type) {
   }
 
   bullets <- character()
-  if (is.null(names(option))) {
-    if (!option %in% meta[[cols$version]]) {
+  for (key in names(option)) {
+    rows <- rows_for(key)
+    version <- option[[key]]
+    if (!any(rows)) {
       bullets <- c(
         bullets,
         "x" = escape_cli(cli::format_inline(
-          "No {type} table has version {.val {option}}. Registered: {.val {unique(meta[[cols$version]])}}."
+          "No registered {type} table keyed {.val {key}}. Registered keys: {.val {unique(meta_keys)}}."
         ))
       )
-    }
-  } else {
-    for (key in names(option)) {
-      rows <- rows_for(key)
-      version <- option[[key]]
-      if (!any(rows)) {
-        bullets <- c(
-          bullets,
-          "x" = escape_cli(cli::format_inline(
-            "No registered {type} table keyed {.val {key}}. Registered keys: {.val {unique(meta_keys)}}."
-          ))
-        )
-      } else if (
-        !identical(version, "latest") &&
-          !version %in% meta[[cols$version]][rows]
-      ) {
-        bullets <- c(
-          bullets,
-          "x" = escape_cli(cli::format_inline(
-            paste0(
-              "No {type} table for {.val {key}} has version {.val {version}}. ",
-              "Registered: {.val {meta[[cols$version]][rows]}}."
-            )
-          ))
-        )
-      }
+    } else if (
+      !identical(version, "latest") &&
+        !version %in% meta[[cols$version]][rows]
+    ) {
+      bullets <- c(
+        bullets,
+        "x" = escape_cli(cli::format_inline(
+          paste0(
+            "No {type} table for {.val {key}} has version {.val {version}}. ",
+            "Registered: {.val {meta[[cols$version]][rows]}}."
+          )
+        ))
+      )
     }
   }
 
@@ -419,12 +438,18 @@ latest_version_for <- function(type, key) {
 
 #' The version a query would use for one key
 #'
-#' A concrete version from `value` (a validated version argument) wins, then
-#' the version option's entry, then latest, matching query-time resolution.
+#' A concrete version from `value` (a validated version argument of
+#' [get_col_filters()]) wins, then the version option's entry, then latest,
+#' matching query-time resolution. Unlike the options, the argument may be
+#' one unnamed string, which is that version for every key.
 #' @keywords internal
 #' @noRd
 resolve_table_version <- function(type, key, value = NULL) {
-  version <- version_for_key(value, type, key)
+  version <- if (!is.null(value) && is.null(names(value))) {
+    unname(value)
+  } else {
+    version_for_key(value, type, key)
+  }
   if (identical(version, "latest")) {
     version <- option_version(type, key)
   }
