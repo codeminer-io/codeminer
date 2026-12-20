@@ -687,11 +687,10 @@ apply_col_filters <- function(
 #'     defaults = ..., description = ..., value_labels = ...))`, useful for
 #'     building filter UIs. It cannot be passed back as `col_filters`.
 #' @param lookup_version,relationship_version,map_version The table versions to
-#'   read, in the same forms as the version options: `"latest"` (the default,
-#'   meaning the option's entry, else the latest version), one version string
-#'   for every key, or a named character vector keyed by code type (or
-#'   `"from > to"` for `map_version`). A key whose chosen version is not
-#'   registered is left out with a warning.
+#'   read: `"latest"` (the default, meaning the option's entry, else the
+#'   latest version), a named character vector keyed by code type (or
+#'   `"from > to"` for `map_version`), or one version string for every key.
+#'   A key whose chosen version is not registered is left out with a warning.
 #'
 #' @return A `codeminer_col_filters` object: a list with entries for
 #'   `lookup`, `mapping` and `relationship` (types with no filters are
@@ -745,7 +744,8 @@ get_col_filters <- function(
           value,
           type,
           name = arg_names[[type]],
-          noun = "argument"
+          noun = "argument",
+          allow_unnamed = TRUE
         )
       }
     })

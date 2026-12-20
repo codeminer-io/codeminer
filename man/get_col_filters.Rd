@@ -26,11 +26,10 @@ building filter UIs. It cannot be passed back as \code{col_filters}.
 }}
 
 \item{lookup_version, relationship_version, map_version}{The table versions to
-read, in the same forms as the version options: \code{"latest"} (the default,
-meaning the option's entry, else the latest version), one version string
-for every key, or a named character vector keyed by code type (or
-\code{"from > to"} for \code{map_version}). A key whose chosen version is not
-registered is left out with a warning.}
+read: \code{"latest"} (the default, meaning the option's entry, else the
+latest version), a named character vector keyed by code type (or
+\code{"from > to"} for \code{map_version}), or one version string for every key.
+A key whose chosen version is not registered is left out with a warning.}
 }
 \value{
 A \code{codeminer_col_filters} object: a list with entries for

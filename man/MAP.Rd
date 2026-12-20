@@ -32,9 +32,9 @@ lookup.}
 \item{lookup_version}{character. Version of the lookup table to use.
 Default \code{"latest"}: the \code{codeminer.lookup_version} option's entry for
 this code type where set, else the latest registered version. The option
-takes one version string for every code type or a named vector per code
-type; see \code{\link[=option_version]{option_version()}} and \code{vignette("configure-queries")}. An
-explicit version always wins.}
+takes a named vector with a version per code type; see
+\code{\link[=option_version]{option_version()}} and \code{vignette("configure-queries")}. An explicit
+version always wins.}
 
 \item{col_filters}{Column filters for the tables this query touches. One
 of:

@@ -25,13 +25,15 @@ accepts:
 \tabular{ll}{
    Value \tab Meaning \cr
    unset, or \code{"latest"} \tab the latest registered version for every key \cr
-   one unnamed string \tab that version for every key \cr
    a named character vector (or named list) \tab per key; keys it does not name resolve to latest \cr
 }
 
 
 Keys are code types, or \code{"from > to"} pairs for mappings (spacing around
-\code{>} is normalised, and a pair matches in either direction). The query
+\code{>} is normalised, and a pair matches in either direction). A version must
+name the table it applies to: version names come from each source's
+release, so one version rarely exists for every table, and an unnamed
+string other than \code{"latest"} is an error. The query
 functions call this where the key is known, after the code type has been
 settled. It is exported so other front ends can apply the same options
 the same way.
@@ -42,9 +44,9 @@ first time it is resolved for a key, a message says which version was
 chosen and the result is cached for the session; \code{codeminer_status()}
 lists both the options in force and those resolved versions.
 
-A malformed option (not character, unnamed with more than one element,
-\code{NA} or empty strings, a mapping key without exactly one \code{>}) aborts with
-class \code{codeminer_version_option_invalid} at the first query that reads it.
+A malformed option (not character, a version without a name, \code{NA} or
+empty strings, a mapping key without exactly one \code{>}) aborts with class
+\code{codeminer_version_option_invalid} at the first query that reads it.
 A key or version that matches no registered table warns once per option
 value, class \code{codeminer_version_option_unmatched}; the query then uses
 the latest version (unknown key) or errors (unknown version for a known
