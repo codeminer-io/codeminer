@@ -19,7 +19,11 @@
 #'   [write_codeminer_settings()]), which **Save draft** downloads. **Load**
 #'   reads a settings file into the draft, so nothing changes until you
 #'   apply it; with **Load pinned versions** on, it loads the versions and
-#'   filters every table used when the file was written.
+#'   filters every table used when the file was written. The draft holds
+#'   only what the database registers, so a table whose version in the file
+#'   is not registered is put on its latest version, and a filter value
+#'   that is not registered is left out. Both are reported when the file is
+#'   loaded. A left-out value matched no rows, so results are the same.
 #'
 #' Below them is a tab for each table type and, within it, a tab for each
 #' table, with its version and its registered filter values. `"latest"`
@@ -577,20 +581,56 @@ config_notify <- function(expr) {
 #'
 #' @param on_latest The tables put on their latest version because the
 #'   database does not register the version the file names for them.
+#' @param dropped The filter values left out because the database does not
+#'   register them, from `settings_unregistered_values()`.
 #' @keywords internal
 #' @noRd
-config_load_message <- function(file_name, on_latest = character()) {
+config_load_message <- function(
+  file_name,
+  on_latest = character(),
+  dropped = list()
+) {
+  it_is <- function(n) if (n == 1) "it is" else "they are"
   fallback <- if (length(on_latest) > 0) {
-    # A long list would fill the notification, so name the first few only
-    shown <- utils::head(on_latest, 5)
-    more <- length(on_latest) - length(shown)
     paste0(
       " The database does not register the version the file names for ",
-      paste(shown, collapse = ", "),
-      if (more > 0) paste0(" and ", more, " more"),
+      config_first_few(on_latest),
       ", so ",
-      if (length(on_latest) == 1) "it is" else "they are",
+      it_is(length(on_latest)),
       " on the latest version."
+    )
+  }
+  column_of <- function(found) {
+    paste0(found$column, " of ", found$table, " (", found$type, ")")
+  }
+  left_out <- if (length(dropped) > 0) {
+    n <- sum(purrr::map_int(dropped, \(found) length(found$values)))
+    values <- purrr::map_chr(dropped, \(found) {
+      paste0(
+        paste0("\"", found$values, "\"", collapse = ", "),
+        " for ",
+        column_of(found)
+      )
+    })
+    paste0(
+      " The database does not register the filter value",
+      if (n == 1) " " else "s ",
+      config_first_few(values),
+      ", so ",
+      it_is(n),
+      " left out."
+    )
+  }
+  emptied <- purrr::keep(dropped, \(found) found$emptied)
+  no_rows <- if (length(emptied) > 0) {
+    paste0(
+      " No value is left for ",
+      config_first_few(purrr::map_chr(emptied, column_of)),
+      if (length(emptied) == 1) {
+        ", so that filter keeps no rows."
+      } else {
+        ", so those filters keep no rows."
+      }
     )
   }
   paste0(
@@ -598,7 +638,23 @@ config_load_message <- function(file_name, on_latest = character()) {
     file_name,
     " into the draft.",
     fallback,
+    left_out,
+    no_rows,
     " Apply it to use it in this session."
+  )
+}
+
+#' The first few of a list of things, in words
+#'
+#' A long list would fill a notification, so the rest are counted.
+#' @keywords internal
+#' @noRd
+config_first_few <- function(x, n = 5) {
+  shown <- utils::head(x, n)
+  more <- length(x) - length(shown)
+  paste0(
+    paste(shown, collapse = ", "),
+    if (more > 0) paste0(" and ", more, " more")
   )
 }
 
@@ -1221,13 +1277,21 @@ config_app_server <- function(
         return()
       }
       layer <- if (pinned) loaded$resolved else loaded$settings
+      # The draft holds only what the app can show: a table is on a version
+      # it registers, with none but that version's registered filter values
       config_notify(
-        settings_check_tables(layer, tables, unknown_version = "latest")
+        settings_check_tables(
+          layer,
+          tables,
+          unknown_version = "latest",
+          unknown_value = "drop"
+        )
       )
       records <- config_settings_records(
         tables,
         layer,
-        unknown_version = "latest"
+        unknown_version = "latest",
+        unknown_value = "drop"
       )
       purrr::walk(tables, \(table) {
         draft[[table$id]] <- records[[table$id]]
@@ -1235,7 +1299,8 @@ config_app_server <- function(
       shiny::showNotification(
         config_load_message(
           file$name,
-          settings_unregistered_versions(layer, tables)
+          settings_unregistered_versions(layer, tables),
+          settings_unregistered_values(layer, tables)
         ),
         type = "message"
       )

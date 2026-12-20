@@ -51,7 +51,11 @@ defaults are listed above it and marked with a dot.
 \code{\link[=write_codeminer_settings]{write_codeminer_settings()}}), which \strong{Save draft} downloads. \strong{Load}
 reads a settings file into the draft, so nothing changes until you
 apply it; with \strong{Load pinned versions} on, it loads the versions and
-filters every table used when the file was written.
+filters every table used when the file was written. The draft holds
+only what the database registers, so a table whose version in the file
+is not registered is put on its latest version, and a filter value
+that is not registered is left out. Both are reported when the file is
+loaded. A left-out value matched no rows, so results are the same.
 }
 
 Below them is a tab for each table type and, within it, a tab for each

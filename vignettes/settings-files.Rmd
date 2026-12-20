@@ -92,7 +92,12 @@ options(old)
   filters every table used when the file was written (see below).
 
 A file that does not match the database is reported in the app, as it is by
-`use_codeminer_settings()`.
+`use_codeminer_settings()`. The app can only show what the database registers,
+so the draft differs from the file in two ways, both named when the file is
+loaded: a table whose version is not registered is put on its latest version,
+and a filter value that is not registered is left out. Such a value matches no
+rows, so leaving it out changes no result, and a column left with no value
+still keeps no rows. `use_codeminer_settings()` sets both as written.
 
 # Pinned or not
 

@@ -1,5 +1,18 @@
 # codeminer 0.2.0
 
+* Loading a settings file into `codeminer_config_app()` now leaves out filter
+  values the database does not register, and says so. Such a value used to
+  stay in the draft until its table was looked at, when it went without a
+  message, because the app only has tick boxes for registered values. The
+  settings applied, and the file **Save draft** wrote, so depended on which
+  tables had been opened. Now the warning shown at Load says an unknown value
+  is left out of the draft, and the "Loaded ... into the draft" message names
+  the values, and any column left with no value. That column keeps an empty
+  selection, so it still returns no rows, as the unregistered value did.
+  Values are checked against the version the draft ends up on. No query
+  result changes, and `use_codeminer_settings()` still sets the values as
+  written (#229).
+
 * `use_codeminer_settings()` no longer reports that a table is on its latest
   version when the file gives it a version the database does not register.
   That version is set as written, so a query of the table errors, as the

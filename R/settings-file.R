@@ -422,14 +422,118 @@ settings_find_table <- function(tables, type, key) {
 #' @param unknown_version As for `settings_table_versions()`. With `"error"`
 #'   a table keeps a version it does not register, and its record has no
 #'   filters, because that version has no filter specification.
+#' @param unknown_value As for `settings_col_filters()`.
 #' @keywords internal
 #' @noRd
-config_settings_records <- function(tables, settings, unknown_version) {
+config_settings_records <- function(
+  tables,
+  settings,
+  unknown_version,
+  unknown_value = c("keep", "drop")
+) {
   config_records_for(
     tables,
     settings_table_versions(settings, tables, unknown_version),
-    settings$col_filters
+    settings_col_filters(settings, tables, unknown_value)
   )
+}
+
+#' The filter values a settings list names that its tables do not register
+#'
+#' The one place that works out which filter values are not registered.
+#' Each value is checked against the specification of the version the
+#' settings select for its table: the latest, for a table whose version is
+#' not registered. Callers differ only in what they then do with such a
+#' value, which `unknown_value` says (see `settings_col_filters()`).
+#'
+#' A column the version registers no filter for is not examined, because a
+#' table can be filtered on any of its columns, and nor is an entry for a
+#' table the database does not have.
+#'
+#' @return A list with an element for each column naming such a value:
+#'   `type`, `key` (as the settings write it), `table` (the table's own
+#'   key), `column`, `values` (those not registered), `version` (the version
+#'   checked against) and `emptied` (whether the column names no other
+#'   value).
+#' @keywords internal
+#' @noRd
+settings_unregistered_values <- function(settings, tables) {
+  col_filters <- settings$col_filters
+  if (!is.list(col_filters)) {
+    return(list())
+  }
+  spec_versions <- settings_table_versions(settings, tables, "latest")
+  purrr::imap(col_filters, \(layer, type) {
+    purrr::imap(layer, \(entry, key) {
+      table <- settings_find_table(tables, type, key)
+      if (is.null(table) || is_col_filters_off(entry)) {
+        return(list())
+      }
+      version <- spec_versions[[table$id]]$version
+      spec <- config_table_spec(table, version)
+      purrr::imap(entry, \(values, col) {
+        if (is_col_filters_off(values) || is.null(spec[[col]])) {
+          return(NULL)
+        }
+        unknown <- setdiff(values, spec[[col]]$values)
+        if (length(unknown) == 0) {
+          return(NULL)
+        }
+        list(
+          type = type,
+          key = key,
+          table = table$key,
+          column = col,
+          values = unknown,
+          version = config_resolve_version(table, version),
+          emptied = all(values %in% unknown)
+        )
+      }) |>
+        purrr::compact() |>
+        unname()
+    }) |>
+      unname() |>
+      purrr::list_flatten()
+  }) |>
+    unname() |>
+    purrr::list_flatten()
+}
+
+#' A settings list's column filters, as a caller uses them
+#'
+#' @param unknown_value What the caller does with a filter value a table
+#'   does not register: `"keep"` if it is set as written, so it matches no
+#'   rows (as `use_codeminer_settings()` does), or `"drop"` if it is left
+#'   out (as loading a file into `codeminer_config_app()` does, because the
+#'   app can only show registered values). Dropping changes no result. A
+#'   column naming only such values keeps an empty selection, which also
+#'   matches no rows: it is not put back on its defaults or left unfiltered,
+#'   either of which would return rows the settings did not ask for.
+#' @return `settings$col_filters`, without the values that are not
+#'   registered if they are dropped.
+#' @keywords internal
+#' @noRd
+settings_col_filters <- function(
+  settings,
+  tables,
+  unknown_value = c("keep", "drop")
+) {
+  unknown_value <- rlang::arg_match(unknown_value)
+  col_filters <- settings$col_filters
+  if (unknown_value == "keep") {
+    return(col_filters)
+  }
+  settings_unregistered_values(settings, tables) |>
+    purrr::reduce(
+      \(filters, found) {
+        purrr::modify_in(
+          filters,
+          list(found$type, found$key, found$column),
+          \(values) setdiff(values, found$values)
+        )
+      },
+      .init = col_filters
+    )
 }
 
 # --- Tables, provenance and the database ----------------------------------------
@@ -550,6 +654,9 @@ settings_warm_option_caches <- function() {
 #'   the version is set as written, so a query of that table errors, or
 #'   `"latest"` if the table is put on its latest version instead, as
 #'   `config_settings_records()` does.
+#' @param unknown_value What the caller does with a filter value a table
+#'   does not register, which the closing line also describes: `"keep"` or
+#'   `"drop"`, as for `settings_col_filters()`.
 #' @return The mismatches, one string each, invisibly.
 #' @keywords internal
 #' @noRd
@@ -557,13 +664,13 @@ settings_check_tables <- function(
   settings,
   tables,
   warn = TRUE,
-  unknown_version = c("error", "latest")
+  unknown_version = c("error", "latest"),
+  unknown_value = c("keep", "drop")
 ) {
   unknown_version <- rlang::arg_match(unknown_version)
+  unknown_value <- rlang::arg_match(unknown_value)
   find_table <- function(type, key) settings_find_table(tables, type, key)
-  # Filter values are checked against a registered version's specification:
-  # the latest, for a table whose version is not registered
-  spec_versions <- settings_table_versions(settings, tables, "latest")
+  unregistered_values <- settings_unregistered_values(settings, tables)
   version_bullets <- purrr::imap(settings_version_types, \(type, field) {
     value <- settings[[field]]
     if (is.null(value)) {
@@ -615,32 +722,21 @@ settings_check_tables <- function(
         if (is.null(table)) {
           return(paste0("col_filters: no ", type, " table for \"", key, "\"."))
         }
-        if (is_col_filters_off(entry)) {
-          return(character())
-        }
-        version <- spec_versions[[table$id]]$version
-        spec <- config_table_spec(table, version)
-        purrr::imap(entry, \(values, col) {
-          if (is_col_filters_off(values) || is.null(spec[[col]])) {
-            return(character())
-          }
-          unknown <- setdiff(values, spec[[col]]$values)
-          if (length(unknown) == 0) {
-            return(character())
-          }
-          paste0(
-            "col_filters: \"",
-            key,
-            "\" column ",
-            col,
-            " has no registered value ",
-            paste0("\"", unknown, "\"", collapse = ", "),
-            " in version \"",
-            config_resolve_version(table, version),
-            "\"."
-          )
-        }) |>
-          purrr::list_c(ptype = character())
+        unregistered_values |>
+          purrr::keep(\(found) found$type == type && found$key == key) |>
+          purrr::map_chr(\(found) {
+            paste0(
+              "col_filters: \"",
+              key,
+              "\" column ",
+              found$column,
+              " has no registered value ",
+              paste0("\"", found$values, "\"", collapse = ", "),
+              " in version \"",
+              found$version,
+              "\"."
+            )
+          })
       }) |>
         purrr::list_c(ptype = character())
     }) |>
@@ -653,7 +749,7 @@ settings_check_tables <- function(
       c(
         "!" = "Some settings do not match the database's registered tables:",
         rlang::set_names(cli_literal(bullets), rep("x", length(bullets))),
-        "i" = settings_unmatched_outcome(unknown_version)
+        "i" = settings_unmatched_outcome(unknown_version, unknown_value)
       ),
       class = "codeminer_settings_unmatched"
     )
@@ -664,19 +760,27 @@ settings_check_tables <- function(
 #' What happens to settings that do not match, for the warning's closing line
 #' @keywords internal
 #' @noRd
-settings_unmatched_outcome <- function(unknown_version) {
-  switch(
+settings_unmatched_outcome <- function(unknown_version, unknown_value) {
+  versions <- switch(
     unknown_version,
     error = paste(
       "An unknown table is ignored and an unknown version errors at the",
-      "query. An unknown value matches no rows."
+      "query."
     ),
     latest = paste(
       "An unknown table is ignored. A table with an unknown version is put",
-      "on the database's latest version, whatever the draft had before. An",
-      "unknown value matches no rows."
+      "on the database's latest version, whatever the draft had before."
     )
   )
+  values <- switch(
+    unknown_value,
+    keep = "An unknown value matches no rows.",
+    drop = paste(
+      "An unknown value matches no rows, so it is left out of the draft. A",
+      "column left with no value still keeps no rows."
+    )
+  )
+  paste(versions, values)
 }
 
 #' The tables whose version in a settings list they do not register
