@@ -1,0 +1,69 @@
+{
+  "format": "codeminer_settings",
+  "format_version": 1,
+  "settings": {
+    "col_filters": {
+      "mapping": {
+        "Read v2 > ICD-10": {}
+      }
+    }
+  },
+  "resolved": {
+    "col_filters": {
+      "mapping": {
+        "Read v2 > ICD-10": {
+          "icd10_code_def": null
+        },
+        "Read v2 > Read v3": {
+          "IS_ASSURED": ["1"]
+        },
+        "Read v3 > ICD-10": {
+          "block_num": ["0"],
+          "element_num": ["0"],
+          "mapping_status": ["E", "G", "D"],
+          "refine_flag": ["C", "P"]
+        },
+        "Read v3 > Read v2": {
+          "IS_ASSURED": ["1"]
+        }
+      }
+    },
+    "lookup_version": {
+      "BNF": "UKB v4",
+      "DM+D": "UKB v4",
+      "ICD-10": "UKB v4",
+      "ICD-9": "UKB v4",
+      "Read v2": "UKB v4",
+      "Read v2 drugs": "UKB v4",
+      "Read v3": "UKB v4"
+    },
+    "map_version": {
+      "ICD-9 > ICD-10": "UKB v4",
+      "Read v2 > ICD-10": "UKB v4",
+      "Read v2 > ICD-9": "UKB v4",
+      "Read v2 > OPCS-4": "UKB v4",
+      "Read v2 > Read v3": "UKB v4",
+      "Read v2 drugs > BNF": "UKB v4",
+      "Read v3 > ICD-10": "UKB v4",
+      "Read v3 > ICD-9": "UKB v4",
+      "Read v3 > OPCS-4": "UKB v4",
+      "Read v3 > Read v2": "UKB v4"
+    },
+    "relationship_version": {
+      "BNF": "UKB v4",
+      "ICD-10": "UKB v4",
+      "ICD-9": "UKB v4",
+      "Read v2": "UKB v4"
+    }
+  },
+  "provenance": {
+    "codeminer_version": "0.2.0",
+    "database": {
+      "built_at": "2026-12-19T17:40:37Z",
+      "built_with_codeminer_version": "0.2.0",
+      "schema_version": "5"
+    },
+    "source": "codeminer-dummy.duckdb",
+    "written_at": "2026-12-19T17:40:40Z"
+  }
+}

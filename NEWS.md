@@ -1,5 +1,14 @@
 # codeminer 0.2.0
 
+* `vignette("settings-files")` now says what a program that writes a settings
+  file should produce, in a new "Writing a file" section, and the package
+  includes the exact files `write_codeminer_settings()` produces for a few
+  settings on the dummy database, so other writers can be tested against them
+  (`system.file("extdata", "settings", "written", package = "codeminer")`).
+  There is also a new reading example, `empty-table.json`, and the JSON Schema
+  is published on the package website at the address in its `$id`. The format
+  and the files `write_codeminer_settings()` writes are unchanged.
+
 * `DESCRIPTION_CHUNK()`, `CODES_LIKE_CHUNK()` and `CODES_ALL_CHUNK()` now work
   on a database stored as a folder of `.duckdb` files. They failed there with
   a DuckDB error about a missing `rowid` column, because a folder database
