@@ -193,13 +193,6 @@ codeminer_status <- function() {
           "Option {.code {name}}: invalid (queries will error)."
         ))
       )
-    } else if (is.null(names(option))) {
-      msgs <- c(
-        msgs,
-        "i" = escape_cli(cli::format_inline(
-          "Option {.code {name}}: {.val {option}} (every key)."
-        ))
-      )
     } else {
       msgs <- c(
         msgs,

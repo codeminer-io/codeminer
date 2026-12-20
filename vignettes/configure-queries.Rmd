@@ -86,7 +86,7 @@ The options a script can set, all read when a query runs:
 |---|---|---|
 | `codeminer.code_type` | unset | `type` on lookup and relationship queries (not `MAP()`) |
 | `codeminer.map_from`, `codeminer.map_to` | unset | `from` and `to` in `MAP()` |
-| `codeminer.lookup_version` | unset | `lookup_version`: one string for every code type, or a named vector per code type |
+| `codeminer.lookup_version` | unset | `lookup_version`: a named vector with a version per code type |
 | `codeminer.relationship_version` | unset | `relationship_version`, likewise |
 | `codeminer.map_version` | unset | `map_version` in `MAP()`, keyed `"from > to"` |
 | `codeminer.col_filters` | unset | `col_filters`, when a call leaves it at `"default"` |
@@ -124,11 +124,24 @@ codeminer_status()
 options(codeminer.lookup_version = NULL)
 ```
 
-A single string sets the same version for every code type, which suits a
-database built from one release:
+A version in an option must name the table it applies to. Version names come
+from each source's release, so one name rarely exists for every table, and an
+unnamed string other than `"latest"` is an error at the first query that reads
+the option:
 
 ```r
-options(codeminer.lookup_version = "UKB v4", codeminer.map_version = "UKB v4")
+options(codeminer.lookup_version = "UKB v4")
+CODES("E10", type = "ICD-10")
+#> Error in `getOption()`:
+#> ! Invalid `codeminer.lookup_version` option.
+#> ✖ A version must name the table it applies to; got "UKB v4" without a name.
+#> ℹ For example, `c("ICD-10" = "UKB v4")`.
+```
+
+To put several tables on one version, name each of them:
+
+```r
+options(codeminer.lookup_version = c("ICD-10" = "UKB v4", "Read v3" = "UKB v4"))
 ```
 
 An explicit `lookup_version = ` argument always wins over the option.

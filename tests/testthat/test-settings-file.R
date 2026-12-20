@@ -146,7 +146,73 @@ test_that("keys with spaces and symbols are kept, and mapping keys normalised", 
     c("ICD-10 > Read v3" = "UKB v4", "Read v2 > ICD-10" = "UKB v4")
   )
   expect_named(settings$col_filters$mapping, "ICD-10 > Read v3")
-  expect_identical(settings_of("every-key.json")$lookup_version, "UKB v4")
+})
+
+test_that("a version without its table is refused, and \"latest\" is not", {
+  expect_error(
+    read_codeminer_settings(fixture("unnamed-version.json")),
+    "without the table it applies to",
+    class = "codeminer_settings_invalid"
+  )
+  expect_error(
+    read_codeminer_settings(fixture("unnamed-version.json")),
+    '{"ICD-10": "UKB v4"}',
+    fixed = TRUE
+  )
+  bad <- withr::local_tempfile(fileext = ".json")
+  writeLines(
+    '{"format": "codeminer_settings", "format_version": 1,
+      "settings": {}, "resolved": {"map_version": "UKB v4"}}',
+    bad
+  )
+  expect_error(
+    read_codeminer_settings(bad),
+    '{"Read v3 > ICD-10": "UKB v4"}',
+    fixed = TRUE,
+    class = "codeminer_settings_invalid"
+  )
+  writeLines(
+    '{"format": "codeminer_settings", "format_version": 1,
+      "settings": {"lookup_version": ["UKB v4"]}}',
+    bad
+  )
+  expect_error(
+    read_codeminer_settings(bad),
+    class = "codeminer_settings_invalid"
+  )
+
+  # "latest" names no version: it reads as if the field were left out
+  expect_identical(
+    settings_of("latest-version.json"),
+    settings_of("absent.json")
+  )
+})
+
+test_that("a refused version leaves the session alone; \"latest\" clears it", {
+  local_multi_version_lookup()
+  clear_settings_options()
+  withr::local_options(codeminer.lookup_version = c(mv = "v1"))
+  expect_error(
+    use_codeminer_settings(fixture("unnamed-version.json")),
+    class = "codeminer_settings_invalid"
+  )
+  expect_identical(getOption("codeminer.lookup_version"), c(mv = "v1"))
+
+  use_codeminer_settings(fixture("latest-version.json"))
+  expect_null(getOption("codeminer.lookup_version"))
+  expect_identical(option_version("lookup", "mv"), "latest")
+})
+
+test_that("an unnamed version option is not written to a file", {
+  local_multi_version_lookup()
+  clear_settings_options()
+  withr::local_options(codeminer.lookup_version = "v1")
+  path <- withr::local_tempfile(fileext = ".json")
+  expect_error(
+    write_codeminer_settings(path),
+    "must name the table it applies to"
+  )
+  expect_false(file.exists(path))
 })
 
 test_that("unknown fields warn and a newer format is refused", {
@@ -231,7 +297,7 @@ test_that("the fixtures follow the JSON Schema", {
     "empty-array.json",
     "large-identifier.json",
     "keys.json",
-    "every-key.json",
+    "latest-version.json",
     "unregistered.json",
     "example.json"
   )
@@ -247,6 +313,7 @@ test_that("the fixtures follow the JSON Schema", {
   invalid <- c(
     "number-large.json",
     "format-version-2.json",
+    "unnamed-version.json",
     "not-settings.json"
   )
   purrr::walk(invalid, \(name) {
@@ -475,7 +542,7 @@ test_that("using a file replaces all four options and returns the old ones", {
   clear_settings_options()
   withr::local_options(
     codeminer.lookup_version = c(mv = "v1"),
-    codeminer.map_version = "UKB v4",
+    codeminer.map_version = c("A > B" = "UKB v4"),
     codeminer.col_filters = NA
   )
   old <- use_codeminer_settings(fixture("absent.json"))
