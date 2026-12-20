@@ -2,6 +2,18 @@
 
 ## codeminer 0.2.0
 
+- Loading a settings file into
+  [`codeminer_config_app()`](https://codeminer-io.github.io/codeminer/reference/codeminer_config_app.md)
+  now says what happens to a version the database does not register. The
+  warning said such a version “errors at the query”, which is true of
+  [`use_codeminer_settings()`](https://codeminer-io.github.io/codeminer/reference/codeminer_settings_file.md)
+  but not of the app: the app puts that table on its latest version in
+  the draft, so no query errors. The warning shown in the app now says
+  so, and the “Loaded … into the draft” message names the tables put on
+  the latest version. The warning from
+  [`use_codeminer_settings()`](https://codeminer-io.github.io/codeminer/reference/codeminer_settings_file.md)
+  and what either does with the file are unchanged.
+
 - [`vignette("settings-files")`](https://codeminer-io.github.io/codeminer/articles/settings-files.md)
   now says what a program that writes a settings file should produce, in
   a new “Writing a file” section, and the package includes the exact

@@ -131,7 +131,7 @@ Other Clinical code lookups and mappings:
 create_dummy_database()
 #> ✔ Dummy database ready to use!
 #> ℹ To reconnect to your previous database:
-#>   `Sys.setenv(CODEMINER_DB_PATH = "/tmp/RtmpIaLYPo/file1a44456e0c7e.duckdb")`
+#>   `Sys.setenv(CODEMINER_DB_PATH = "/tmp/RtmpIT2vph/file1a3a59cd7881.duckdb")`
 #>   `codeminer_connect()`
 chunk <- CODES_LIKE_CHUNK("^E1", type = "ICD-10", batch_size = 100)
 #> ℹ Using "UKB v4" as the latest lookup version for "ICD-10".

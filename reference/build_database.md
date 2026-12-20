@@ -41,7 +41,7 @@ build_database(overwrite = FALSE, format = c("duckdb", "parquet"))
 db_path <- tempfile(fileext = ".duckdb")
 Sys.setenv(CODEMINER_DB_PATH = db_path)
 build_database()
-#> Creating new database at /tmp/RtmpIaLYPo/file1a442a5b79c3.duckdb
+#> Creating new database at /tmp/RtmpIT2vph/file1a3a72ca950c.duckdb
 file.exists(db_path)
 #> [1] TRUE
 ```
