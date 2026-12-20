@@ -595,7 +595,11 @@ test_that("the warning can say an unregistered version falls back to latest", {
   expect_no_match(warning, "errors at the")
 
   # Which is what the records for those settings do
-  record <- config_settings_records(tables, settings)[[table$id]]
+  record <- config_settings_records(
+    tables,
+    settings,
+    unknown_version = "latest"
+  )[[table$id]]
   expect_identical(record$version, "latest")
   expect_identical(config_resolve_version(table, record$version), "v2")
   expect_identical(config_entry(table, record), list(module = c("m1", "m9")))
@@ -683,6 +687,52 @@ test_that("tables that now resolve differently are reported", {
   )
   expect_no_message(use_codeminer_settings(path, pinned = TRUE))
   expect_identical(getOption("codeminer.lookup_version"), c(mv = "v1"))
+})
+
+test_that("one function says what settings select and what is registered", {
+  local_multi_version_lookup()
+  tables <- config_app_tables()
+  table <- purrr::detect(tables, \(table) table$key == "mv")
+  choice <- function(version, unknown_version) {
+    settings <- list(lookup_version = c(mv = version))
+    settings_table_versions(settings, tables, unknown_version)[[table$id]]
+  }
+
+  # The two callers differ only in what an unregistered version becomes
+  expect_identical(
+    choice("v9", "error"),
+    list(named = "v9", registered = FALSE, version = "v9")
+  )
+  expect_identical(
+    choice("v9", "latest"),
+    list(named = "v9", registered = FALSE, version = "latest")
+  )
+  purrr::walk(c("v1", "latest"), \(version) {
+    expect_identical(choice(version, "error"), choice(version, "latest"))
+    expect_true(choice(version, "error")$registered)
+    expect_identical(choice(version, "error")$version, version)
+  })
+  expect_identical(
+    settings_table_versions(list(), tables, "error")[[table$id]],
+    list(named = "latest", registered = TRUE, version = "latest")
+  )
+  expect_error(choice("v9", "x"))
+  expect_error(settings_table_versions(list(), tables))
+
+  # And the records follow it
+  settings <- list(
+    lookup_version = c(mv = "v9"),
+    col_filters = list(lookup = list(mv = list(module = "m1")))
+  )
+  as_written <- config_settings_records(tables, settings, "error")[[table$id]]
+  expect_identical(as_written$version, "v9")
+  expect_identical(
+    settings_resolved(tables, list(as_written) |> rlang::set_names(table$id)),
+    list(lookup_version = c(mv = "v9"))
+  )
+  on_latest <- config_settings_records(tables, settings, "latest")[[table$id]]
+  expect_identical(on_latest$version, "latest")
+  expect_identical(config_entry(table, on_latest), list(module = "m1"))
 })
 
 add_v3_with_status <- function() {
