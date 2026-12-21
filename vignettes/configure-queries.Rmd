@@ -358,6 +358,11 @@ nrow(MAP("all", from = "Read v3", to = "ICD-10"))
 options(codeminer.col_filters = NULL)
 ```
 
+A filter belongs to one table. Where a pair has a table registered in each
+direction, as Read v2 and Read v3 do, `"Read v2 > Read v3"` filters only that
+table, and `"Read v3 > Read v2"` needs an entry of its own. This differs from
+a version, where one `map_version` entry covers both directions.
+
 On a real database:
 
 ```r

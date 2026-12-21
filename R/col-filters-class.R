@@ -227,8 +227,9 @@ registered_col_filter_keys <- function(type) {
 #' errors at the query instead).
 #'
 #' @param type One of "lookup", "relationship", or "mapping".
-#' @param key A code type, or a normalised `"from > to"` pair (either
-#'   direction matches for mappings).
+#' @param key A code type, or a normalised `"from > to"` pair (for mappings,
+#'   the table registered in that direction, else the one registered the
+#'   other way round).
 #' @return A single metadata row (data frame), or `NULL` when not found.
 #' @keywords internal
 #' @noRd
@@ -242,10 +243,11 @@ registered_meta_row_for_key <- function(type, key) {
     if (length(parts) != 2) {
       return(NULL)
     }
-    meta[
-      (meta$from_code_type == parts[1] & meta$to_code_type == parts[2]) |
-        (meta$from_code_type == parts[2] & meta$to_code_type == parts[1]),
-    ]
+    # The table registered in the key's own direction, else the other way
+    # round: the two are separate tables and can differ in their columns.
+    forward <- meta$from_code_type == parts[1] & meta$to_code_type == parts[2]
+    reverse <- meta$from_code_type == parts[2] & meta$to_code_type == parts[1]
+    meta[if (any(forward)) forward else reverse, ]
   } else {
     meta[meta$code_type == key, ]
   }

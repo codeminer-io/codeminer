@@ -397,12 +397,16 @@ config_session_records <- function(tables) {
 #' @keywords internal
 #' @noRd
 config_records_for <- function(tables, versions, col_filters) {
+  keys_by_type <- split(
+    purrr::map_chr(tables, "key"),
+    purrr::map_chr(tables, "type")
+  )
   purrr::map(tables, \(table) {
     version <- versions[[table$id]]$version
     entry <- if (is_col_filters_off(col_filters)) {
       NA
     } else {
-      config_option_entry(col_filters, table)
+      config_option_entry(col_filters, table, keys_by_type[[table$type]])
     }
     if (!is.null(entry) && !is_col_filters_off(entry)) {
       # A column the entry leaves out is unfiltered
@@ -417,16 +421,12 @@ config_records_for <- function(tables, versions, col_filters) {
 
 #' A table's entry in a validated `codeminer.col_filters` option, or `NULL`
 #'
-#' A mapping entry may be keyed in either direction.
+#' @param keys The keys of every table of `table`'s type, for
+#'   `col_filter_entry_for()`.
 #' @keywords internal
 #' @noRd
-config_option_entry <- function(option, table) {
-  entries <- option[[table$type]]
-  entry <- entries[[table$key]]
-  if (is.null(entry) && identical(table$type, "mapping")) {
-    entry <- entries[[reverse_mapping_key(table$key)]]
-  }
-  entry
+config_option_entry <- function(option, table, keys) {
+  col_filter_entry_for(option[[table$type]], table$type, table$key, keys)
 }
 
 #' The draft's version option values and column filters
