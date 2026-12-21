@@ -1,5 +1,15 @@
 # codeminer 0.2.0
 
+* `codeminer_config_app()` now says in plain words what Load takes from a
+  settings file. The "Load pinned versions" switch is replaced by two
+  choices, each with a description: **Changes only (as set)**, the default,
+  and **Exact copy (pinned)**. They are `pinned = FALSE` and `pinned = TRUE`
+  in `use_codeminer_settings()`. A line beneath says that both replace the
+  whole draft. Loading a file with no `resolved` record as an exact copy now
+  explains why it cannot, and what to do. The app's other messages say "the
+  database does not have" a version or value where they said it "does not
+  register" one (#235).
+
 * `use_codeminer_settings()` now warns, where it used to give a message, when
   a file applied with `pinned = FALSE` leaves a table on a different version
   or different filters from those the file recorded when it was written. A

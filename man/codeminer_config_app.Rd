@@ -50,8 +50,13 @@ defaults are listed above it and marked with a dot.
 \item \strong{Settings file}: the draft as a settings file (see
 \code{\link[=write_codeminer_settings]{write_codeminer_settings()}}), which \strong{Save draft} downloads. \strong{Load}
 reads a settings file into the draft, so nothing changes until you
-apply it; with \strong{Load pinned versions} on, it loads the versions and
-filters every table used when the file was written. The draft holds
+apply it. Choose first what Load takes from the file: \strong{Changes only
+(as set)}, the default, takes what the file's author changed and puts
+every other table on this database's latest version and default
+filters; \strong{Exact copy (pinned)} takes every table as it was when the
+file was written, which reproduces the author's results. These are
+\code{pinned = FALSE} and \code{pinned = TRUE} in \code{\link[=use_codeminer_settings]{use_codeminer_settings()}}. Both
+replace the whole draft. The draft holds
 only what the database registers, so a table whose version in the file
 is not registered is put on its latest version, a filter value that is
 not registered is left out, and so is a filter on a column the table
