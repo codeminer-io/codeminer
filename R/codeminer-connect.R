@@ -28,12 +28,24 @@ codeminer_connect <- function(main = NULL) {
   # would silently attach a new, empty database at a literal "~/..." location.
   main <- path.expand(main)
 
-  if (!main_was_explicit) {
+  # A default path with nothing at it still connects, so that a database can
+  # be built there. Say so, or it reads as though a database was found.
+  exists_at_main <- backend_database_exists(main)
+  if (!main_was_explicit && exists_at_main) {
     codeminer_inform(c(
       "i" = "Using database at {.file {main}}",
       "i" = paste(
         "Set {.envvar CODEMINER_DB_PATH} or use",
         "{.fun codeminer_connect} to change this."
+      )
+    ))
+  } else if (!main_was_explicit) {
+    codeminer_inform(c(
+      "!" = "No database at {.file {main}} yet, so none is attached.",
+      "i" = paste(
+        "Build one there with {.fun build_database}, or set",
+        "{.envvar CODEMINER_DB_PATH} or use {.fun codeminer_connect}",
+        "to use an existing one."
       )
     ))
   }
@@ -80,7 +92,6 @@ codeminer_connect <- function(main = NULL) {
   # Attach main (read-only). A backend may be either a `.duckdb` file or
   # a `parquet_folder` directory; `backend_kind()` picks the right path
   # mechanically.
-  exists_at_main <- backend_database_exists(main)
   if (main_was_explicit && !exists_at_main) {
     codeminer_abort(c(
       "Database not found at {.file {main}}.",

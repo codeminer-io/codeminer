@@ -1037,3 +1037,20 @@ test_that("Load names the file chosen when it cannot be read", {
     "my settings.json. uses settings format version 9"
   )
 })
+
+test_that("codeminer_config_app() says when no database is attached", {
+  path <- withr::local_tempfile(fileext = ".duckdb")
+  withr::local_envvar(CODEMINER_DB_PATH = path)
+  withr::defer(codeminer_disconnect())
+  expect_message(codeminer_connect(), "No database at .* yet")
+
+  error <- expect_error(
+    codeminer_config_app(launch = FALSE),
+    class = "codeminer_config_app_no_database"
+  )
+  expect_match(
+    conditionMessage(error),
+    basename(path),
+    fixed = TRUE
+  )
+})
