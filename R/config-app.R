@@ -374,14 +374,16 @@ config_switch_version <- function(table, record, version) {
 #' so it needs only the tables, not a database connection.
 #' @keywords internal
 #' @noRd
-config_session_records <- function(tables) {
-  # A version option naming a version a table does not register is shown as
-  # the latest version
+config_session_records <- function(
+  tables,
+  unknown_version = c("latest", "error")
+) {
+  unknown_version <- rlang::arg_match(unknown_version)
   versions <- purrr::map(tables, \(table) {
     table_version_choice(
       table,
       option_version(table$type, table$key),
-      unknown_version = "latest"
+      unknown_version = unknown_version
     )
   })
   config_records_for(tables, versions, option_col_filters())
@@ -533,6 +535,46 @@ config_session_command <- function(tables, records) {
     )
   )
   paste0("options(\n", paste(unname(args), collapse = ",\n"), "\n)")
+}
+
+#' The app's line on how the session's settings stand
+#'
+#' @param records The session's records as they are, from
+#'   `config_session_records(unknown_version = "error")`.
+#' @return One string: the tables that differ from the database defaults,
+#'   and the tables on a version the database does not register.
+#' @keywords internal
+#' @noRd
+config_session_note <- function(tables, records) {
+  label <- function(table) paste0(table$key, " (", table$type, ")")
+  differs <- purrr::keep(tables, \(table) {
+    config_differs_from_defaults(table, records[[table$id]])
+  })
+  if (length(differs) == 0) {
+    return("The session uses the database defaults for every table.")
+  }
+  note <- paste0(
+    "\u2022 The session differs from the database defaults for: ",
+    paste(purrr::map_chr(differs, label), collapse = ", "),
+    "."
+  )
+  unregistered <- purrr::discard(tables, \(table) {
+    is_registered_version(table, records[[table$id]]$version)
+  })
+  if (length(unregistered) == 0) {
+    return(note)
+  }
+  held <- purrr::map_chr(unregistered, \(table) {
+    paste0(label(table), " on \"", records[[table$id]]$version, "\"")
+  })
+  paste0(
+    note,
+    " The session holds a version the database does not register for: ",
+    paste(held, collapse = ", "),
+    ". Queries of ",
+    if (length(held) == 1) "that table" else "those tables",
+    " error until you choose a version here and apply it."
+  )
 }
 
 #' Does a table's session record differ from the database defaults?
@@ -1092,8 +1134,14 @@ config_app_server <- function(
   database = NULL
 ) {
   function(input, output, session) {
+    # The session as it is, and as the app can show it: a table whose version
+    # option names a version it does not register is drawn on its latest
+    # version, so for that table the draft starts out as a change.
     initial <- config_session_records(tables)
-    session_records <- shiny::reactiveVal(initial)
+    session_records <- shiny::reactiveVal(
+      config_session_records(tables, unknown_version = "error")
+    )
+    session_shown <- shiny::reactiveVal(initial)
     draft <- do.call(shiny::reactiveValues, initial)
 
     if (standalone) {
@@ -1189,7 +1237,7 @@ config_app_server <- function(
       )
       shiny::observeEvent(
         input[[paste0(id, "_reset_session")]],
-        draft[[id]] <- session_records()[[id]],
+        draft[[id]] <- session_shown()[[id]],
         ignoreInit = TRUE
       )
       shiny::observeEvent(
@@ -1246,7 +1294,7 @@ config_app_server <- function(
     # Resets change the draft only
     shiny::observeEvent(input$reset_session, {
       purrr::walk(tables, \(table) {
-        draft[[table$id]] <- session_records()[[table$id]]
+        draft[[table$id]] <- session_shown()[[table$id]]
       })
     })
     shiny::observeEvent(input$reset_defaults, {
@@ -1335,18 +1383,7 @@ config_app_server <- function(
       config_session_command(tables, session_records())
     })
     output$session_note <- shiny::renderText({
-      differs <- purrr::keep(tables, \(table) session_differs()[[table$id]])
-      if (length(differs) == 0) {
-        return("The session uses the database defaults for every table.")
-      }
-      labels <- purrr::map_chr(differs, \(table) {
-        paste0(table$key, " (", table$type, ")")
-      })
-      paste0(
-        "\u2022 The session differs from the database defaults for: ",
-        paste(labels, collapse = ", "),
-        "."
-      )
+      config_session_note(tables, session_records())
     })
 
     apply_draft <- function() {
@@ -1357,7 +1394,10 @@ config_app_server <- function(
       if (isTRUE(done)) {
         records <- config_notify(config_session_records(tables))
         if (!is.null(records)) {
+          # What was applied came from the draft, which holds only registered
+          # versions, so the session is now as the app shows it
           session_records(records)
+          session_shown(records)
         }
         shiny::showNotification("Applied to this session.", type = "message")
       }

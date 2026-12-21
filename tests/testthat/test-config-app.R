@@ -289,6 +289,45 @@ test_that("tables whose session differs from the defaults are marked", {
   })
 })
 
+test_that("a session on an unregistered version is shown as it is", {
+  local_multi_version_lookup()
+  withr::local_options(codeminer.lookup_version = c(mv = "v9"))
+  # The option's own notice, given once when it is first read
+  expect_warning(
+    option_versions("lookup"),
+    class = "codeminer_version_option_unmatched"
+  )
+  tables <- config_app_tables()
+  id <- mv_table(tables)$id
+
+  shiny::testServer(config_app_server(tables), {
+    session$flushReact()
+    # The draft can only be on a registered version, so it starts as a change
+    expect_identical(draft[[id]]$version, "latest")
+    expect_identical(output[[paste0(id, "_changed")]], " (changed)")
+    expect_match(output$session_command, "mv = \"v9\"", fixed = TRUE)
+    expect_match(
+      output$session_note,
+      paste(
+        "does not register for: mv (lookup) on \"v9\". Queries of that",
+        "table error until you choose a version here and apply it."
+      ),
+      fixed = TRUE
+    )
+
+    # Resetting to the session cannot put the draft on that version
+    set_input(session, paste0(id, "_version"), "v1")
+    set_input(session, "reset_session", 1)
+    expect_identical(draft[[id]]$version, "latest")
+
+    # Applying puts the session on a registered version, and the note goes
+    set_input(session, "apply", 1)
+    expect_null(getOption("codeminer.lookup_version"))
+    expect_identical(output[[paste0(id, "_changed")]], "")
+    expect_match(output$session_note, "uses the database defaults")
+  })
+})
+
 test_that("the app can list tables from metadata passed in", {
   local_multi_version_lookup()
   metadata <- get_codeminer_metadata()
