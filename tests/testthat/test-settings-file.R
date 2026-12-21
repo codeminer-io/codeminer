@@ -750,10 +750,13 @@ test_that("tables that now resolve differently are reported", {
     path
   )
 
-  expect_message(
+  # A warning, so that it is not missed in a script
+  expect_warning(
     use_codeminer_settings(path),
-    "\"v1\" then, \"v2\" now"
+    "\"v1\" then, \"v2\" now",
+    class = "codeminer_settings_drift"
   )
+  expect_no_warning(use_codeminer_settings(path, pinned = TRUE))
   expect_no_message(use_codeminer_settings(path, pinned = TRUE))
   expect_identical(getOption("codeminer.lookup_version"), c(mv = "v1"))
 })
@@ -789,9 +792,9 @@ drift_report <- function(path, ...) {
       use_codeminer_settings(path, ...),
       classes = "codeminer_settings_unmatched"
     ),
-    message = function(m) {
-      messages <<- c(messages, conditionMessage(m))
-      invokeRestart("muffleMessage")
+    codeminer_settings_drift = function(w) {
+      messages <<- c(messages, conditionMessage(w))
+      invokeRestart("muffleWarning")
     }
   )
   lines <- unlist(strsplit(gsub("\n  ", " ", messages), "\n"))
@@ -885,9 +888,9 @@ test_that("the drift report does not offer pinned for an unregistered version", 
     messages <- character()
     withCallingHandlers(
       use_codeminer_settings(path),
-      message = function(m) {
-        messages <<- c(messages, conditionMessage(m))
-        invokeRestart("muffleMessage")
+      codeminer_settings_drift = function(w) {
+        messages <<- c(messages, conditionMessage(w))
+        invokeRestart("muffleWarning")
       }
     )
     gsub("\\s+", " ", paste(messages, collapse = " "))
@@ -902,11 +905,14 @@ test_that("the drift report does not offer pinned for an unregistered version", 
     "does not register for: mv (lookup). i `pinned = TRUE` would set that version",
     fixed = TRUE
   )
-  expect_no_match(withdrawn, "to apply the settings as they were")
+  expect_no_match(withdrawn, "to apply the settings exactly as they were")
 
   # Written on a version still registered: pinning is the way back
   kept <- report(write_version_file(NULL, "v1"))
-  expect_match(kept, "Use `pinned = TRUE` to apply the settings as they were")
+  expect_match(
+    kept,
+    "Use `pinned = TRUE` to apply the settings exactly as they were"
+  )
 })
 
 test_that("the drift report never says an unregistered version is on latest", {
@@ -1096,10 +1102,15 @@ test_that("columns the database now filters by default are reported", {
   # A new release filters a column the file did not know about
   add_v3_with_status()
 
+  # The new release is also a change of version, reported in its own warning
   expect_warning(
-    use_codeminer_settings(path),
-    "\"mv\" \\(lookup\\): status, filtered by default to \"on\"",
-    class = "codeminer_settings_new_filters"
+    expect_warning(
+      use_codeminer_settings(path),
+      "\"mv\" \\(lookup\\): status, filtered by default to \"on\"",
+      class = "codeminer_settings_new_filters"
+    ),
+    "version \"v2\" then, \"v3\" now",
+    class = "codeminer_settings_drift"
   )
 
   # Pinned to v2, which has no status column
