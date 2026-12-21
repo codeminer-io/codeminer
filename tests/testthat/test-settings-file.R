@@ -582,7 +582,8 @@ test_that("unregistered entries warn when the file is used, not at the query", {
   )
   expect_match(warning, "has no version \"v9\"")
   expect_match(warning, "no lookup table for \"nope\"")
-  expect_match(warning, "m9")
+  # "mv" stays on "v9", which has no registered values to check "m9" against
+  expect_no_match(warning, "m9")
   # The option readers do not warn again
   expect_no_warning(option_versions("lookup"))
   expect_no_warning(option_col_filters())
@@ -679,12 +680,19 @@ test_that("the warning can say an unregistered version falls back to latest", {
     character()
   )
 
-  expect_identical(
-    suppressWarnings(
-      settings_check_tables(settings, tables, unknown_version = "latest")
-    ),
-    suppressWarnings(settings_check_tables(settings, tables))
+  # Only a table put on its latest version has its values checked
+  on_latest <- suppressWarnings(
+    settings_check_tables(settings, tables, unknown_version = "latest")
   )
+  as_written <- suppressWarnings(settings_check_tables(settings, tables))
+  expect_identical(
+    unname(setdiff(on_latest, as_written)),
+    paste(
+      "col_filters: \"mv\" column module has no registered value \"m9\"",
+      "in version \"v2\"."
+    )
+  )
+  expect_length(setdiff(as_written, on_latest), 0)
   expect_error(settings_check_tables(settings, tables, unknown_version = "x"))
 })
 
@@ -793,7 +801,7 @@ drift_report <- function(path, ...) {
     }
   )
   lines <- unlist(strsplit(gsub("\n  ", " ", messages), "\n"))
-  sub("^\\S+ ", "", grep("mv \\(lookup\\)", lines, value = TRUE))
+  sub("^\\S+ ", "", grep("mv \\(lookup\\): ", lines, value = TRUE))
 }
 
 expect_mv_query_errors <- function() {
@@ -802,6 +810,110 @@ expect_mv_query_errors <- function() {
     "No lookup metadata found for \"mv\" version \"v9\""
   )
 }
+
+test_that("a file written from a session on an unregistered version says so", {
+  local_multi_version_lookup()
+  clear_settings_options()
+  withr::local_options(
+    codeminer.lookup_version = c(mv = "v9"),
+    codeminer.col_filters = list(lookup = list(mv = list(module = "m1")))
+  )
+  # The option's own notice, given once when it is first read
+  expect_warning(
+    option_versions("lookup"),
+    class = "codeminer_version_option_unmatched"
+  )
+  expect_mv_query_errors()
+
+  path <- withr::local_tempfile(fileext = ".json")
+  expect_warning(
+    write_codeminer_settings(path),
+    "mv (lookup): version \"v9\" (registered: \"v2\", \"v1\")",
+    fixed = TRUE,
+    class = "codeminer_settings_unmatched"
+  )
+  file <- read_codeminer_settings(path)
+  # The record of what was in force is the version held, and no filters:
+  # not the latest version and its filters, which no query used
+  expect_identical(file$settings$lookup_version, c(mv = "v9"))
+  expect_identical(file$resolved$lookup_version, c(mv = "v9"))
+  expect_null(file$resolved$col_filters)
+})
+
+test_that("a file written from a session on registered versions does not warn", {
+  local_multi_version_lookup()
+  clear_settings_options()
+  withr::local_options(codeminer.lookup_version = c(mv = "v1"))
+  path <- withr::local_tempfile(fileext = ".json")
+  expect_no_warning(write_codeminer_settings(path))
+})
+
+test_that("values are not checked against another version than the one set", {
+  local_multi_version_lookup()
+  clear_settings_options()
+  tables <- config_app_tables()
+  settings <- list(
+    lookup_version = c(mv = "v9"),
+    col_filters = list(lookup = list(mv = list(module = "zz")))
+  )
+  version_bullet <- paste(
+    "lookup_version: \"mv\" has no version \"v9\"",
+    "(registered: \"v2\", \"v1\")."
+  )
+
+  # Set as written, the table stays on "v9", which has no values to check
+  expect_identical(
+    unname(settings_check_tables(settings, tables, warn = FALSE)),
+    version_bullet
+  )
+  # Put on its latest version, its values are checked against that version
+  expect_identical(
+    unname(settings_check_tables(
+      settings,
+      tables,
+      warn = FALSE,
+      unknown_version = "latest"
+    )),
+    c(
+      version_bullet,
+      paste(
+        "col_filters: \"mv\" column module has no registered value \"zz\"",
+        "in version \"v2\"."
+      )
+    )
+  )
+})
+
+test_that("the drift report does not offer pinned for an unregistered version", {
+  local_multi_version_lookup()
+  clear_settings_options()
+  report <- function(path) {
+    messages <- character()
+    withCallingHandlers(
+      use_codeminer_settings(path),
+      message = function(m) {
+        messages <<- c(messages, conditionMessage(m))
+        invokeRestart("muffleMessage")
+      }
+    )
+    gsub("\\s+", " ", paste(messages, collapse = " "))
+  }
+
+  # Written on a version since withdrawn: pinning would set a version that
+  # errors
+  withdrawn <- report(write_version_file(NULL, "v9"))
+  expect_match(withdrawn, "version \"v9\" then, \"v2\" now", fixed = TRUE)
+  expect_match(
+    withdrawn,
+    "does not register for: mv (lookup). i `pinned = TRUE` would set that version",
+    fixed = TRUE
+  )
+  expect_no_match(withdrawn, "to apply the settings as they were")
+
+  # Written on a version still registered: pinning is the way back
+  kept <- report(write_version_file(NULL, "v1"))
+  expect_match(kept, "Use `pinned = TRUE` to apply the settings as they were")
+})
 
 test_that("the drift report never says an unregistered version is on latest", {
   local_multi_version_lookup()

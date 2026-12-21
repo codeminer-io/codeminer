@@ -39,6 +39,11 @@
 #' file's `resolved` record to tell a new column from one the file leaves
 #' unfiltered on purpose.
 #'
+#' `write_codeminer_settings()` records the session as it is. If a version
+#' option names a version the database does not register, queries of that
+#' table error, and the file says so: its `resolved` record holds that version
+#' and no filters for the table, and writing warns.
+#'
 #' With `strict = TRUE`, any of these mismatches is an error and nothing is
 #' set. The file's `provenance` is for people: it is never checked, but
 #' `use_codeminer_settings()` says when the file was written against another
@@ -115,10 +120,11 @@ write_codeminer_settings <- function(
   }
   context <- settings_context(metadata, source, database, required = TRUE)
   settings <- settings_from_options()
-  resolved <- settings_resolved(
-    context$tables,
-    config_session_records(context$tables)
-  )
+  # The session as it is: a table whose version option names a version the
+  # database does not register is recorded on that version, not on the latest
+  records <- config_session_records(context$tables, unknown_version = "error")
+  settings_warn_unregistered(context$tables, records)
+  resolved <- settings_resolved(context$tables, records)
   json <- settings_json(
     settings,
     resolved,
@@ -294,6 +300,45 @@ settings_from_options <- function() {
     )
   }
   purrr::compact(c(versions, list(col_filters = col_filters)))
+}
+
+#' Warn that a file being written records versions that are not registered
+#'
+#' @param records The session's records, from
+#'   `config_session_records(unknown_version = "error")`.
+#' @keywords internal
+#' @noRd
+settings_warn_unregistered <- function(tables, records) {
+  unregistered <- purrr::discard(tables, \(table) {
+    is_registered_version(table, records[[table$id]]$version)
+  })
+  if (length(unregistered) == 0) {
+    return(invisible())
+  }
+  bullets <- purrr::map_chr(unregistered, \(table) {
+    paste0(
+      table$key,
+      " (",
+      table$type,
+      "): version \"",
+      records[[table$id]]$version,
+      "\" (registered: ",
+      paste0("\"", table$versions, "\"", collapse = ", "),
+      ")."
+    )
+  })
+  codeminer_warn(
+    c(
+      "!" = "The session holds a version the database does not register:",
+      rlang::set_names(cli_literal(bullets), rep("x", length(bullets))),
+      "i" = paste(
+        "The file records each as it is set, with no filters, because a",
+        "query of that table errors."
+      )
+    ),
+    class = "codeminer_settings_unmatched"
+  )
+  invisible()
 }
 
 #' Settings from the app's draft
@@ -670,6 +715,14 @@ settings_check_tables <- function(
   unknown_value <- rlang::arg_match(unknown_value)
   find_table <- function(type, key) settings_find_table(tables, type, key)
   unregistered_values <- settings_unregistered_values(settings, tables)
+  if (unknown_version == "error") {
+    # A table kept on a version it does not register has no specification to
+    # check values against, and its version is reported above
+    choices <- settings_table_versions(settings, tables, "error")
+    unregistered_values <- purrr::keep(unregistered_values, \(found) {
+      choices[[find_table(found$type, found$key)$id]]$registered
+    })
+  }
   version_bullets <- purrr::imap(settings_version_types, \(type, field) {
     value <- settings[[field]]
     if (is.null(value)) {
@@ -988,10 +1041,25 @@ settings_report_drift <- function(resolved, settings, tables) {
 
   bullets <- c(changes, filter_changes)
   if (length(bullets) > 0) {
+    # Pinning is no way back to a version the database does not register
+    lost <- settings_unregistered_versions(resolved, tables)
+    advice <- if (length(lost) == 0) {
+      "Use {.code pinned = TRUE} to apply the settings as they were."
+    } else {
+      c(
+        paste0(
+          "The file was written with a version this database does not ",
+          "register for: ",
+          cli_literal(paste(lost, collapse = ", ")),
+          "."
+        ),
+        "{.code pinned = TRUE} would set that version, which errors at the query."
+      )
+    }
     codeminer_inform(c(
       "i" = "Some tables now resolve differently from when the file was written:",
       rlang::set_names(cli_literal(bullets), rep("*", length(bullets))),
-      "i" = "Use {.code pinned = TRUE} to apply the settings as they were."
+      rlang::set_names(advice, rep("i", length(advice)))
     ))
   }
   invisible(bullets)

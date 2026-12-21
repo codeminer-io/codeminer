@@ -106,6 +106,11 @@ filtered. \code{use_codeminer_settings()} warns about these columns, using the
 file's \code{resolved} record to tell a new column from one the file leaves
 unfiltered on purpose.
 
+\code{write_codeminer_settings()} records the session as it is. If a version
+option names a version the database does not register, queries of that
+table error, and the file says so: its \code{resolved} record holds that version
+and no filters for the table, and writing warns.
+
 With \code{strict = TRUE}, any of these mismatches is an error and nothing is
 set. The file's \code{provenance} is for people: it is never checked, but
 \code{use_codeminer_settings()} says when the file was written against another
