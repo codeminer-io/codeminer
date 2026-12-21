@@ -709,12 +709,12 @@ config_load_message <- function(
   not_filtered <- if (length(columns) > 0) {
     n <- length(columns)
     paste0(
-      " The database registers no filter for column",
+      " The app cannot show the file's filter on column",
       if (n == 1) " " else "s ",
       config_first_few(purrr::map_chr(columns, column_of)),
       ", so ",
-      it_is(n),
-      " left out and not filtered on."
+      if (n == 1) "it was" else "they were",
+      " left out and results may differ from the file's."
     )
   }
   paste0(

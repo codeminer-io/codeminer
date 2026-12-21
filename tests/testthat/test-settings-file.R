@@ -580,8 +580,8 @@ test_that("unregistered entries warn when the file is used, not at the query", {
     use_codeminer_settings(path),
     codeminer_settings_unmatched = function(w) conditionMessage(w)
   )
-  expect_match(warning, "has no version \"v9\"")
-  expect_match(warning, "no lookup table for \"nope\"")
+  expect_match(warning, "the database has no version \"v9\"")
+  expect_match(warning, "no lookup table called \"nope\"")
   # "mv" stays on "v9", which has no registered values to check "m9" against
   expect_no_match(warning, "m9")
   # The option readers do not warn again
@@ -618,12 +618,9 @@ test_that("the warning says what happens to unregistered entries when used", {
     use_codeminer_settings(path),
     codeminer_settings_unmatched = function(w) conditionMessage(w)
   )
-  expect_match(
-    warning,
-    "An unknown table is ignored and an unknown version errors at the\\s+query"
-  )
-  expect_match(warning, "An\\s+unknown value matches no rows")
-  expect_no_match(warning, "in the draft")
+  expect_match(warning, "does not fully match the database:")
+  expect_match(warning, "queries of this\\s+table\\s+will\\s+error")
+  expect_no_match(warning, "the app")
 
   # An unknown version is set as written, and errors at the query
   use_file('{"lookup_version": {"mv": "v9"}}')
@@ -653,13 +650,10 @@ test_that("the warning can say an unregistered version falls back to latest", {
     settings_check_tables(settings, tables, unknown_version = "latest"),
     codeminer_settings_unmatched = function(w) conditionMessage(w)
   )
-  expect_match(warning, "has no version \"v9\"")
-  expect_match(
-    warning,
-    "A table with an unknown version is put\\s+on the database's latest version"
-  )
-  expect_match(warning, "An unknown table is ignored")
-  expect_match(warning, "An unknown value matches no\\s+rows")
+  expect_match(warning, "the database has no version \"v9\"")
+  expect_match(warning, "The latest\\s+version\\s+is\\s+used\\s+instead")
+  expect_match(warning, "Its settings\\s+are\\s+ignored")
+  expect_match(warning, "It matches no\\s+rows")
   expect_no_match(warning, "errors at the")
 
   # Which is what the records for those settings do
@@ -688,8 +682,8 @@ test_that("the warning can say an unregistered version falls back to latest", {
   expect_identical(
     unname(setdiff(on_latest, as_written)),
     paste(
-      "col_filters: \"mv\" column module has no registered value \"m9\"",
-      "in version \"v2\"."
+      "mv (lookup), column module: the database has no value \"m9\" in",
+      "version \"v2\"."
     )
   )
   expect_length(setdiff(as_written, on_latest), 0)
@@ -857,8 +851,8 @@ test_that("values are not checked against another version than the one set", {
     col_filters = list(lookup = list(mv = list(module = "zz")))
   )
   version_bullet <- paste(
-    "lookup_version: \"mv\" has no version \"v9\"",
-    "(registered: \"v2\", \"v1\")."
+    "mv (lookup): the database has no version \"v9\"",
+    "(it has \"v2\", \"v1\")."
   )
 
   # Set as written, the table stays on "v9", which has no values to check
@@ -877,8 +871,8 @@ test_that("values are not checked against another version than the one set", {
     c(
       version_bullet,
       paste(
-        "col_filters: \"mv\" column module has no registered value \"zz\"",
-        "in version \"v2\"."
+        "mv (lookup), column module: the database has no value \"zz\" in",
+        "version \"v2\"."
       )
     )
   )
@@ -923,7 +917,7 @@ test_that("the drift report never says an unregistered version is on latest", {
   path <- write_version_file("v9", "v9")
   expect_warning(
     use_codeminer_settings(path),
-    "\"mv\" has no version \"v9\"",
+    "the database has no version \"v9\"",
     class = "codeminer_settings_unmatched"
   )
   expect_identical(drift_report(path), character())
@@ -1001,7 +995,7 @@ test_that("strict refuses an unregistered version before any drift report", {
   path <- write_version_file("v9", "v1")
   expect_error(
     expect_no_message(use_codeminer_settings(path, strict = TRUE)),
-    "\"mv\" has no version \"v9\"",
+    "the database has no version \"v9\"",
     class = "codeminer_settings_unmatched"
   )
   expect_null(getOption("codeminer.lookup_version"))
@@ -1140,7 +1134,7 @@ test_that("strict refuses mismatches and sets nothing", {
   )
   expect_error(
     use_codeminer_settings(bad, strict = TRUE),
-    "\"mv\" has no version \"v9\"",
+    "the database has no version \"v9\"",
     class = "codeminer_settings_unmatched"
   )
   expect_null(getOption("codeminer.lookup_version"))
@@ -1314,7 +1308,7 @@ test_that("columns with no registered filter are found, and reported if dropped"
   expect_identical(settings_unregistered_columns(off, tables), list())
 
   # Set as written, such a column is a filter like any other, so no mismatch
-  no_table <- "col_filters: no lookup table for \"nope\"."
+  no_table <- "The database has no lookup table called \"nope\"."
   expect_identical(
     unname(settings_check_tables(settings, tables, warn = FALSE)),
     no_table
@@ -1330,8 +1324,8 @@ test_that("columns with no registered filter are found, and reported if dropped"
     c(
       no_table,
       paste(
-        "col_filters: \"mv\" column description has no registered filter",
-        "in version \"v1\"."
+        "mv (lookup): the file filters on column description, which the app",
+        "cannot show."
       )
     )
   )
@@ -1395,34 +1389,7 @@ test_that("a column's values are put in the order its table registers them", {
   )
 })
 
-test_that("the warning's closing line says what is done with a value", {
-  expect_identical(
-    settings_unmatched_outcome("error", "keep"),
-    paste(
-      "An unknown table is ignored and an unknown version errors at the",
-      "query. An unknown value matches no rows."
-    )
-  )
-  expect_identical(
-    settings_unmatched_outcome("latest", "keep"),
-    paste(
-      "An unknown table is ignored. A table with an unknown version is put",
-      "on the database's latest version, whatever the draft had before. An",
-      "unknown value matches no rows."
-    )
-  )
-  expect_identical(
-    settings_unmatched_outcome("latest", "drop"),
-    paste(
-      "An unknown table is ignored. A table with an unknown version is put",
-      "on the database's latest version, whatever the draft had before. An",
-      "unknown value matches no rows, so it is left out of the draft. A",
-      "column left with no value still keeps no rows. A column with no",
-      "registered filter is left out of the draft, so the table is not",
-      "filtered on it."
-    )
-  )
-
+test_that("each line of the warning says what is done about a value", {
   local_multi_version_lookup()
   tables <- config_app_tables()
   settings <- list(
@@ -1434,12 +1401,26 @@ test_that("the warning's closing line says what is done with a value", {
       codeminer_settings_unmatched = function(w) conditionMessage(w)
     )
   }
-  expect_match(warning_for(), "An unknown value matches no rows\\.$")
+  expect_match(warning_for(), "It matches no rows\\.$")
   expect_no_match(warning_for(), "left out")
   expect_match(
     warning_for(unknown_version = "latest", unknown_value = "drop"),
-    "so it is left\\s+out of\\s+the\\s+draft"
+    "It was left out, which changes\\s+no\\s+results\\.$"
   )
+  # A column given no other value returns no rows, kept or left out
+  only_unknown <- list(
+    col_filters = list(lookup = list(mv = list(module = "m9")))
+  )
+  purrr::walk(c("keep", "drop"), \(unknown_value) {
+    expect_warning(
+      settings_check_tables(
+        only_unknown,
+        tables,
+        unknown_value = unknown_value
+      ),
+      "No other value was given, so this\\s+filter\\s+returns\\s+no\\s+rows"
+    )
+  })
   # The mismatches found are the same whatever is done with them
   expect_identical(
     suppressWarnings(settings_check_tables(settings, tables)),
@@ -1449,7 +1430,7 @@ test_that("the warning's closing line says what is done with a value", {
   )
   expect_identical(
     suppressWarnings(settings_check_tables(settings, tables)),
-    "col_filters: \"mv\" column module has no registered value \"m9\" in version \"v2\"."
+    "mv (lookup), column module: the database has no value \"m9\" in version \"v2\"."
   )
   expect_error(settings_check_tables(settings, tables, unknown_value = "x"))
 })
@@ -1467,14 +1448,9 @@ test_that("using a file sets unregistered filter values as written", {
     use_codeminer_settings(path),
     codeminer_settings_unmatched = function(w) conditionMessage(w)
   )
-  expect_match(
-    warning,
-    paste0(
-      "An unknown table is ignored and an unknown version errors at the\\s+",
-      "query. An\\s+unknown value matches no rows\\.$"
-    )
-  )
-  expect_no_match(warning, "draft")
+  expect_match(warning, "the database has no\\s+value\\s+\"m9\"")
+  expect_match(warning, "It matches no rows\\.$")
+  expect_no_match(warning, "the app")
   suppressWarnings(use_codeminer_settings(path))
   expect_identical(
     getOption("codeminer.col_filters"),
