@@ -688,9 +688,10 @@ apply_col_filters <- function(
 #'     building filter UIs. It cannot be passed back as `col_filters`.
 #' @param lookup_version,relationship_version,map_version The table versions to
 #'   read: `"latest"` (the default, meaning the option's entry, else the
-#'   latest version), a named character vector keyed by code type (or
-#'   `"from > to"` for `map_version`), or one version string for every key.
-#'   A key whose chosen version is not registered is left out with a warning.
+#'   latest version), or a named character vector keyed by code type (or
+#'   `"from > to"` for `map_version`). A version must name the table it
+#'   applies to, as in the options (see [option_version()]). A key whose
+#'   chosen version is not registered is left out with a warning.
 #'
 #' @return A `codeminer_col_filters` object: a list with entries for
 #'   `lookup`, `mapping` and `relationship` (types with no filters are
@@ -733,22 +734,26 @@ get_col_filters <- function(
     relationship = "relationship_version",
     mapping = "map_version"
   )
+  # Checked one by one, not inside purrr, so the error a caller catches has
+  # the class of the check and names this function.
+  call <- rlang::current_env()
+  check_version <- function(value, type) {
+    if (identical(value, "latest")) {
+      return(NULL)
+    }
+    validate_version_option(
+      value,
+      type,
+      call = call,
+      name = arg_names[[type]],
+      noun = "argument"
+    )
+  }
   version_args <- list(
-    lookup = lookup_version,
-    relationship = relationship_version,
-    mapping = map_version
-  ) |>
-    purrr::imap(\(value, type) {
-      if (!identical(value, "latest")) {
-        validate_version_option(
-          value,
-          type,
-          name = arg_names[[type]],
-          noun = "argument",
-          allow_unnamed = TRUE
-        )
-      }
-    })
+    lookup = check_version(lookup_version, "lookup"),
+    relationship = check_version(relationship_version, "relationship"),
+    mapping = check_version(map_version, "mapping")
+  )
 
   per_type <- c("lookup", "mapping", "relationship") |>
     rlang::set_names() |>

@@ -1579,15 +1579,28 @@ test_that("get_col_filters follows the version option and the argument", {
     c("m1", "m2")
   )
 
-  # An explicit argument wins over the option, in either form
+  # An explicit argument wins over the option
   expect_identical(
     get_col_filters(lookup_version = c(mv = "v2"))$lookup$mv$module,
     c("m1", "m3")
   )
-  expect_identical(
-    get_col_filters(lookup_version = "v2")$lookup$mv$module,
-    c("m1", "m3")
+})
+
+test_that("get_col_filters refuses a version that does not name its table", {
+  local_multi_version_lookup()
+  error <- expect_error(
+    get_col_filters(lookup_version = "v2"),
+    class = "codeminer_version_option_invalid"
   )
+  # The class is on the condition itself, so a handler for it catches it
+  expect_s3_class(error, "codeminer_version_option_invalid")
+  expect_match(conditionMessage(error), "lookup_version", fixed = TRUE)
+  expect_match(conditionMessage(error), 'c("ICD-10" = "v2")', fixed = TRUE)
+  expect_error(
+    get_col_filters(map_version = "v2"),
+    class = "codeminer_version_option_invalid"
+  )
+  expect_no_error(get_col_filters(lookup_version = "latest"))
 })
 
 test_that("get_col_filters round-trips on a multi-version database", {

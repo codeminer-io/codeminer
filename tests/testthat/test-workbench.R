@@ -415,10 +415,10 @@ test_that("an unnamed version argument still selects that call's table", {
       lookup_version = "UKB v5"
     )
   ))
-  # get_col_filters() reads one unnamed version for every key
-  expect_named(
-    get_col_filters(map_version = "UKB v4")$mapping,
-    names(get_col_filters()$mapping)
+  # get_col_filters() needs the table named too
+  expect_error(
+    get_col_filters(map_version = "UKB v4"),
+    class = "codeminer_version_option_invalid"
   )
 })
 
