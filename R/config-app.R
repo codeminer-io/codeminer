@@ -87,6 +87,20 @@ codeminer_config_app <- function(
   rlang::check_installed("shiny", reason = "to run the configuration app.")
   if (is.null(metadata)) {
     get_db_con()
+    if (is.null(.codeminer_env$db_path)) {
+      codeminer_abort(
+        c(
+          "No database is attached, so there are no tables to configure.",
+          "x" = "There is no database at {.file {path.expand(db_path())}}.",
+          "i" = paste(
+            "Set {.envvar CODEMINER_DB_PATH} or use {.fun codeminer_connect}",
+            "to use an existing database, or build one with",
+            "{.fun build_database}."
+          )
+        ),
+        class = "codeminer_config_app_no_database"
+      )
+    }
     tables <- config_app_tables(.codeminer_env$metadata, local = TRUE)
     # Settings files name the database file, never its full path
     file_source <- source %||% basename(.codeminer_env$db_path)

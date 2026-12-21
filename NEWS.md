@@ -1,5 +1,13 @@
 # codeminer 0.2.0
 
+* `codeminer_config_app()` now says that no database is attached, and where
+  it looked, when there is none. It used to fail with
+  "Error in `basename()`: a character vector argument expected". The condition
+  has class `codeminer_config_app_no_database`. `codeminer_connect()`, called
+  without a path, also no longer says "Using database at ..." for a path that
+  holds no database: it says there is none there yet and that none is
+  attached (#230).
+
 * Breaking change: a version in the `codeminer.lookup_version`,
   `codeminer.relationship_version` and `codeminer.map_version` options, and in
   the same fields of a settings file, must now name the table it applies to.
