@@ -147,13 +147,8 @@ clear_option_versions_cache <- function() {
 #'
 #' @param x The value to check.
 #' @param name,noun What `x` is, for error messages.
-#' @param allow_unnamed Whether one unnamed version string is accepted, to
-#'   mean that version for every key. Only the version arguments of
-#'   [get_col_filters()] allow it; an option or a settings file must name the
-#'   table each version applies to.
-#' @return `NULL` for the single string `"latest"`, else a character vector,
-#'   trimmed and with mapping keys normalised: fully named, or one unnamed
-#'   string where `allow_unnamed` is `TRUE`.
+#' @return `NULL` for the single string `"latest"`, else a fully named
+#'   character vector, trimmed and with mapping keys normalised.
 #' @keywords internal
 #' @noRd
 validate_version_option <- function(
@@ -161,8 +156,7 @@ validate_version_option <- function(
   type,
   call = rlang::caller_env(),
   name = version_option_name(type),
-  noun = "option",
-  allow_unnamed = FALSE
+  noun = "option"
 ) {
   example_key <- if (identical(type, "mapping")) {
     "Read v3 > ICD-10"
@@ -175,12 +169,7 @@ validate_version_option <- function(
         "Invalid {.code {name}} {noun}.",
         ...,
         "i" = paste0(
-          if (allow_unnamed) {
-            "Use one version string for every key, or a named character vector"
-          } else {
-            "Use a named character vector"
-          },
-          " keyed by code type",
+          "Use a named character vector keyed by code type",
           if (identical(type, "mapping")) " ({.val from > to})" else "",
           ". See {.fun option_version}."
         )
@@ -213,15 +202,6 @@ validate_version_option <- function(
   if (is.null(names(x))) {
     if (identical(x, "latest")) {
       return(NULL)
-    }
-    if (allow_unnamed && length(x) == 1) {
-      return(x)
-    }
-    if (allow_unnamed) {
-      abort(
-        "x" = "An unnamed value must be a single version string.",
-        "i" = "Name the elements to set versions per key."
-      )
     }
     # nolint next: object_usage_linter.
     example <- paste0("c(\"", example_key, "\" = \"", x[[1]], "\")")
@@ -440,16 +420,11 @@ latest_version_for <- function(type, key) {
 #'
 #' A concrete version from `value` (a validated version argument of
 #' [get_col_filters()]) wins, then the version option's entry, then latest,
-#' matching query-time resolution. Unlike the options, the argument may be
-#' one unnamed string, which is that version for every key.
+#' matching query-time resolution.
 #' @keywords internal
 #' @noRd
 resolve_table_version <- function(type, key, value = NULL) {
-  version <- if (!is.null(value) && is.null(names(value))) {
-    unname(value)
-  } else {
-    version_for_key(value, type, key)
-  }
+  version <- version_for_key(value, type, key)
   if (identical(version, "latest")) {
     version <- option_version(type, key)
   }
