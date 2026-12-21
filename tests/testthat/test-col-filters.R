@@ -958,6 +958,106 @@ test_that("col_filters round-trips through JSON", {
   expect_equal(nrow(result_null), 2)
 })
 
+# A pair with a mapping table registered in each direction, each filtered by
+# default to `flag == "y"`, which keeps one of its two rows.
+local_two_way_mapping <- function(.envir = parent.frame()) {
+  local_build_temp_database(.envir = .envir)
+  spec <- list(flag = list(values = c("y", "n"), defaults = "y"))
+  add_pair <- function(from, to) {
+    add_mapping_table(
+      data.frame(
+        from = paste0(from, 1:2),
+        to = paste0(to, 1:2),
+        flag = c("y", "n")
+      ),
+      mapping_metadata(from, to, col_filters = spec)
+    )
+  }
+  suppressMessages({
+    c("aa", "bb") |>
+      purrr::walk(\(type) {
+        add_lookup_table(
+          data.frame(code = paste0(type, 1:2), description = c("one", "two")),
+          lookup_metadata(type)
+        )
+      })
+    add_pair("aa", "bb")
+    add_pair("bb", "aa")
+  })
+}
+
+test_that("a mapping filter is reported only for the table it applies to", {
+  local_two_way_mapping()
+  withr::local_options(
+    codeminer.col_filters = list(mapping = list("aa > bb" = NA))
+  )
+  map_rows <- function(from, to) {
+    MAP(paste0(from, 1:2), from = from, to = to) |>
+      nrow() |>
+      suppressMessages() |>
+      suppressWarnings(classes = "codeminer_warning")
+  }
+
+  # The queries: the filter is off for the table keyed, on for the other
+  expect_identical(map_rows("aa", "bb"), 2L)
+  expect_identical(map_rows("bb", "aa"), 1L)
+
+  # The reports say the same
+  active <- get_col_filters("active")$mapping
+  expect_identical(active[["aa > bb"]], NA)
+  expect_identical(active[["bb > aa"]], list(flag = "y"))
+
+  file <- withr::local_tempfile(fileext = ".json")
+  suppressMessages(write_codeminer_settings(file))
+  resolved <- jsonlite::read_json(file)$resolved$col_filters$mapping
+  expect_null(resolved[["aa > bb"]])
+  expect_identical(resolved[["bb > aa"]], list(flag = list("y")))
+
+  tables <- config_app_tables()
+  records <- config_session_records(tables) |>
+    rlang::set_names(purrr::map_chr(tables, "key"))
+  expect_true(records[["aa > bb"]]$off)
+  expect_false(records[["bb > aa"]]$off)
+  expect_identical(records[["bb > aa"]]$cols, list(flag = "y"))
+
+  # So applying the file as written changes no result
+  withr::local_options(
+    codeminer.col_filters = NULL,
+    codeminer.lookup_version = NULL,
+    codeminer.relationship_version = NULL,
+    codeminer.map_version = NULL
+  )
+  suppressMessages(use_codeminer_settings(file, pinned = TRUE))
+  expect_identical(map_rows("aa", "bb"), 2L)
+  expect_identical(map_rows("bb", "aa"), 1L)
+})
+
+test_that("a mapping filter is checked against the table in its own direction", {
+  local_two_way_mapping()
+  suppressMessages(add_mapping_table(
+    data.frame(from = "bb1", to = "aa1", other = "k"),
+    mapping_metadata(
+      "bb",
+      "aa",
+      map_version = "v1",
+      col_filters = list(other = list(values = "k", defaults = "k"))
+    )
+  ))
+
+  # `other` is a column of "bb > aa" only
+  expect_no_warning(
+    validate_col_filters_value(list(
+      mapping = list("bb > aa" = list(other = "k"))
+    ))
+  )
+  expect_warning(
+    validate_col_filters_value(list(
+      mapping = list("aa > bb" = list(other = "k"))
+    )),
+    "other"
+  )
+})
+
 test_that("mapping col_filters apply across a reverse swap, keyed either way", {
   local_build_temp_database()
 

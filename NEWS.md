@@ -1,5 +1,15 @@
 # codeminer 0.2.0
 
+* `get_col_filters("active")`, the `resolved` layer written by
+  `write_codeminer_settings()` and `codeminer_config_app()` no longer report a
+  mapping filter on a table it does not apply to. Where a pair has a mapping
+  table registered in each direction, a filter keyed `"from > to"` applies
+  only to the table registered that way round, and the other table keeps its
+  own filters. Queries already worked like this, but the three reports showed
+  the filter on both tables, so loading such a settings file with
+  `pinned = TRUE` changed the second table's results. A filter is also now
+  checked against the columns and values of the table in its own direction.
+  A pair with one registered table is unchanged (#225).
 * Breaking change: the `lookup_version`, `relationship_version` and
   `map_version` arguments of `get_col_filters()` must now name the table each
   version applies to, as the version options and settings files must. One

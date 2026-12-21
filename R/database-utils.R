@@ -850,8 +850,8 @@ col_filters_for_type <- function(type, value, arg_name, what) {
 #'
 #' Mirrors `resolve_col_filters()`: an option entry for a table replaces its
 #' defaults wholesale, `NA` (whole option or one entry) leaves tables
-#' unfiltered, and a mapping entry may be keyed in either direction (the
-#' registered direction wins).
+#' unfiltered, and a mapping entry is matched as `col_filter_entry_for()`
+#' describes.
 #'
 #' @param type_result Named list of default selections for `type`, keyed by
 #'   registered key.
@@ -870,16 +870,33 @@ overlay_col_filters_option <- function(type_result, type, keys) {
   }
   entries <- option[[type]]
   overrides <- rlang::set_names(keys) |>
-    purrr::map(\(key) {
-      entry <- entries[[key]]
-      if (is.null(entry) && identical(type, "mapping")) {
-        entry <- entries[[reverse_mapping_key(key)]]
-      }
-      entry
-    }) |>
+    purrr::map(\(key) col_filter_entry_for(entries, type, key, keys)) |>
     purrr::compact()
   type_result[names(overrides)] <- overrides
   type_result
+}
+
+#' A table's entry in one type's layer of a column filter setting, or `NULL`
+#'
+#' An entry applies to the table registered under its key. A mapping entry
+#' keyed the other way round is used only when no table is registered in that
+#' direction: `get_mapping_table()` reads such an entry only for a
+#' reverse-swapped call, which that table would answer itself.
+#'
+#' @param entries One type's layer of a validated column filter setting.
+#' @param key The table's registered key.
+#' @param keys All registered keys for `type`.
+#' @keywords internal
+#' @noRd
+col_filter_entry_for <- function(entries, type, key, keys) {
+  entry <- entries[[key]]
+  if (is.null(entry) && identical(type, "mapping")) {
+    reverse <- reverse_mapping_key(key)
+    if (!reverse %in% keys) {
+      entry <- entries[[reverse]]
+    }
+  }
+  entry
 }
 
 # Helper to read a table from the database as a data.frame

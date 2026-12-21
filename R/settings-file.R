@@ -398,7 +398,8 @@ is_registered_version <- function(table, version) {
 
 #' The table a settings entry refers to, or `NULL`
 #'
-#' A mapping may be keyed in either direction.
+#' A mapping key names the table registered in its direction, or failing
+#' that the one registered the other way round.
 #' @keywords internal
 #' @noRd
 settings_find_table <- function(tables, type, key) {
@@ -406,7 +407,13 @@ settings_find_table <- function(tables, type, key) {
   if (identical(type, "mapping")) {
     keys <- c(normalize_mapping_key(key), reverse_mapping_key(key))
   }
-  purrr::detect(tables, \(table) table$type == type && table$key %in% keys)
+  purrr::map(keys, \(k) {
+    purrr::detect(tables, \(table) {
+      table$type == type && identical(table$key, k)
+    })
+  }) |>
+    purrr::compact() |>
+    purrr::pluck(1)
 }
 
 #' Each table's record for a settings list
