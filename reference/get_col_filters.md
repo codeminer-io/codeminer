@@ -41,10 +41,12 @@ get_col_filters(
 - lookup_version, relationship_version, map_version:
 
   The table versions to read: `"latest"` (the default, meaning the
-  option's entry, else the latest version), a named character vector
-  keyed by code type (or `"from > to"` for `map_version`), or one
-  version string for every key. A key whose chosen version is not
-  registered is left out with a warning.
+  option's entry, else the latest version), or a named character vector
+  keyed by code type (or `"from > to"` for `map_version`). A version
+  must name the table it applies to, as in the options (see
+  [`option_version()`](https://codeminer-io.github.io/codeminer/reference/option_version.md)).
+  A key whose chosen version is not registered is left out with a
+  warning.
 
 ## Value
 

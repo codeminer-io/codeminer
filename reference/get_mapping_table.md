@@ -96,7 +96,7 @@ Other Clinical code lookups and mappings:
 create_dummy_database()
 #> ✔ Dummy database ready to use!
 #> ℹ To reconnect to your previous database:
-#>   `Sys.setenv(CODEMINER_DB_PATH = "/tmp/Rtmpo36Ict/file1a6e77eba842.duckdb")`
+#>   `Sys.setenv(CODEMINER_DB_PATH = "/tmp/RtmplYmlMM/file1ab22164f10b.duckdb")`
 #>   `codeminer_connect()`
 
 # Get the full Read 3 to ICD-10 mapping table

@@ -133,7 +133,7 @@ option_version("lookup", "Read v3")
 #> [1] "latest"
 codeminer_status()
 #> ℹ Workbench active
-#>   Database: /tmp/RtmpOqdZtr/file126606ecade80.duckdb
+#>   Database: /tmp/RtmpH4FCdg/file126b459c861e0.duckdb
 #> ℹ Option `codeminer.lookup_version`:
 #>   "ICD-10" = "UKB v4"
 
@@ -467,6 +467,12 @@ nrow(MAP("all", from = "Read v3", to = "ICD-10"))
 
 options(codeminer.col_filters = NULL)
 ```
+
+A filter belongs to one table. Where a pair has a table registered in
+each direction, as Read v2 and Read v3 do, `"Read v2 > Read v3"` filters
+only that table, and `"Read v3 > Read v2"` needs an entry of its own.
+This differs from a version, where one `map_version` entry covers both
+directions.
 
 On a real database:
 

@@ -19,7 +19,8 @@ the rest of the package. See the data-model section of
   variables
 - Use `cli` for error handling (`codeminer_abort`, `codeminer_warn`,
   `codeminer_inform`)
-- Use [`glue::glue_sql()`](https://rdrr.io/pkg/glue/man/glue_sql.html)
+- Use
+  [`glue::glue_sql()`](https://glue.tidyverse.org/reference/glue_sql.html)
   for parameterised SQL queries
 - Use `dplyr` / `dbplyr` for lazy table operations where possible
 - Prefer tidyverse packages already in Imports (`dplyr`, `purrr`,
