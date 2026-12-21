@@ -120,6 +120,12 @@ write_codeminer_settings <- function(
   }
   context <- settings_context(metadata, source, database, required = TRUE)
   settings <- settings_from_options()
+  if (!is.null(settings$col_filters)) {
+    settings$col_filters <- settings_ordered_col_filters(
+      settings,
+      context$tables
+    )
+  }
   # The session as it is: a table whose version option names a version the
   # database does not register is recorded on that version, not on the latest
   records <- config_session_records(context$tables, unknown_version = "error")
@@ -543,6 +549,94 @@ settings_unregistered_values <- function(settings, tables) {
     purrr::list_flatten()
 }
 
+#' The filter columns a settings list names that its tables register no
+#' filter for
+#'
+#' A table can be filtered on any of its columns, so such a column is not a
+#' mismatch for `use_codeminer_settings()`. `codeminer_config_app()` draws
+#' only the columns a version registers a filter for, so loading a file into
+#' it leaves such a column out, and the table is then not filtered on it.
+#'
+#' Columns are checked against the same version as
+#' `settings_unregistered_values()` checks values.
+#'
+#' @return A list with an element for each such column: `type`, `key` (as
+#'   the settings write it), `table` (the table's own key), `column` and
+#'   `version` (the version checked against).
+#' @keywords internal
+#' @noRd
+settings_unregistered_columns <- function(settings, tables) {
+  col_filters <- settings$col_filters
+  if (!is.list(col_filters)) {
+    return(list())
+  }
+  spec_versions <- settings_table_versions(settings, tables, "latest")
+  purrr::imap(col_filters, \(layer, type) {
+    purrr::imap(layer, \(entry, key) {
+      table <- settings_find_table(tables, type, key)
+      if (is.null(table) || is_col_filters_off(entry)) {
+        return(list())
+      }
+      version <- spec_versions[[table$id]]$version
+      spec <- config_table_spec(table, version)
+      purrr::map(setdiff(names(entry), names(spec)), \(col) {
+        list(
+          type = type,
+          key = key,
+          table = table$key,
+          column = col,
+          version = config_resolve_version(table, version)
+        )
+      })
+    }) |>
+      unname() |>
+      purrr::list_flatten()
+  }) |>
+    unname() |>
+    purrr::list_flatten()
+}
+
+#' A column's filter values in the order its table registers them
+#'
+#' The order of a selection changes no result, but it would otherwise depend
+#' on how the selection was typed, and in the app on whether its tick boxes
+#' had been drawn. Values that are not registered follow, as given.
+#' @keywords internal
+#' @noRd
+order_filter_values <- function(values, registered) {
+  c(intersect(registered, values), setdiff(values, registered))
+}
+
+#' A settings list's column filters with each column's values in registered
+#' order
+#'
+#' @return `settings$col_filters`, reordered as `order_filter_values()` does.
+#'   An entry for a table the database does not have is left as it is.
+#' @keywords internal
+#' @noRd
+settings_ordered_col_filters <- function(settings, tables) {
+  col_filters <- settings$col_filters
+  if (!is.list(col_filters)) {
+    return(col_filters)
+  }
+  spec_versions <- settings_table_versions(settings, tables, "latest")
+  purrr::imap(col_filters, \(layer, type) {
+    purrr::imap(layer, \(entry, key) {
+      table <- settings_find_table(tables, type, key)
+      if (is.null(table) || is_col_filters_off(entry)) {
+        return(entry)
+      }
+      spec <- config_table_spec(table, spec_versions[[table$id]]$version)
+      purrr::imap(entry, \(values, col) {
+        if (is_col_filters_off(values) || is.null(spec[[col]])) {
+          return(values)
+        }
+        order_filter_values(values, spec[[col]]$values)
+      })
+    })
+  })
+}
+
 #' A settings list's column filters, as a caller uses them
 #'
 #' @param unknown_value What the caller does with a filter value a table
@@ -780,7 +874,22 @@ settings_check_tables <- function(
       purrr::list_c(ptype = character())
   }
 
-  bullets <- c(version_bullets, filter_bullets)
+  column_bullets <- if (unknown_value == "drop") {
+    settings_unregistered_columns(settings, tables) |>
+      purrr::map_chr(\(found) {
+        paste0(
+          "col_filters: \"",
+          found$key,
+          "\" column ",
+          found$column,
+          " has no registered filter in version \"",
+          found$version,
+          "\"."
+        )
+      })
+  }
+
+  bullets <- c(version_bullets, filter_bullets, column_bullets)
   if (warn && length(bullets) > 0) {
     codeminer_warn(
       c(
@@ -814,7 +923,9 @@ settings_unmatched_outcome <- function(unknown_version, unknown_value) {
     keep = "An unknown value matches no rows.",
     drop = paste(
       "An unknown value matches no rows, so it is left out of the draft. A",
-      "column left with no value still keeps no rows."
+      "column left with no value still keeps no rows. A column with no",
+      "registered filter is left out of the draft, so the table is not",
+      "filtered on it."
     )
   )
   paste(versions, values)

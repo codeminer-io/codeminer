@@ -21,9 +21,12 @@
 #'   apply it; with **Load pinned versions** on, it loads the versions and
 #'   filters every table used when the file was written. The draft holds
 #'   only what the database registers, so a table whose version in the file
-#'   is not registered is put on its latest version, and a filter value
-#'   that is not registered is left out. Both are reported when the file is
-#'   loaded. A left-out value matched no rows, so results are the same.
+#'   is not registered is put on its latest version, a filter value that is
+#'   not registered is left out, and so is a filter on a column the table
+#'   registers no filter for. All three are reported when the file is
+#'   loaded. A left-out value matched no rows, so results are the same; a
+#'   left-out column is no longer filtered on, so results can differ from
+#'   [use_codeminer_settings()], which sets it as written.
 #'
 #' Below them is a tab for each table type and, within it, a tab for each
 #' table, with its version and its registered filter values. `"latest"`
@@ -290,12 +293,14 @@ config_record <- function(table, version, entry = NULL) {
     entry <- defaults
   }
   off <- is_col_filters_off(entry)
+  spec <- config_table_spec(table, version)
   cols <- purrr::map(rlang::set_names(columns), \(col) {
     value <- if (off) NULL else entry[[col]]
     if (is.null(value) || is_col_filters_off(value)) {
       defaults[[col]]
     } else {
-      as.character(value)
+      # In registered order, as the tick boxes give a selection back
+      order_filter_values(as.character(value), spec[[col]]$values)
     }
   })
   col_off <- purrr::map_lgl(rlang::set_names(columns), \(col) {
@@ -648,12 +653,15 @@ config_notify <- function(expr) {
 #'   database does not register the version the file names for them.
 #' @param dropped The filter values left out because the database does not
 #'   register them, from `settings_unregistered_values()`.
+#' @param columns The filter columns left out because the database registers
+#'   no filter for them, from `settings_unregistered_columns()`.
 #' @keywords internal
 #' @noRd
 config_load_message <- function(
   file_name,
   on_latest = character(),
-  dropped = list()
+  dropped = list(),
+  columns = list()
 ) {
   it_is <- function(n) if (n == 1) "it is" else "they are"
   fallback <- if (length(on_latest) > 0) {
@@ -698,6 +706,17 @@ config_load_message <- function(
       }
     )
   }
+  not_filtered <- if (length(columns) > 0) {
+    n <- length(columns)
+    paste0(
+      " The database registers no filter for column",
+      if (n == 1) " " else "s ",
+      config_first_few(purrr::map_chr(columns, column_of)),
+      ", so ",
+      it_is(n),
+      " left out and not filtered on."
+    )
+  }
   paste0(
     "Loaded ",
     file_name,
@@ -705,6 +724,7 @@ config_load_message <- function(
     fallback,
     left_out,
     no_rows,
+    not_filtered,
     " Apply it to use it in this session."
   )
 }
@@ -1371,11 +1391,13 @@ config_app_server <- function(
       })
       on_latest <- settings_unregistered_versions(layer, tables)
       dropped <- settings_unregistered_values(layer, tables)
+      columns <- settings_unregistered_columns(layer, tables)
+      changed <- length(on_latest) + length(dropped) + length(columns)
       shiny::showNotification(
-        config_load_message(file$name, on_latest, dropped),
+        config_load_message(file$name, on_latest, dropped, columns),
         type = "message",
         # What was changed on the way in stays until it has been read
-        duration = if (length(on_latest) + length(dropped) > 0) NULL else 5
+        duration = if (changed > 0) NULL else 5
       )
     })
 

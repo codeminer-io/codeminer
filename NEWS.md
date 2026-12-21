@@ -1,5 +1,19 @@
 # codeminer 0.2.0
 
+* Loading a settings file into `codeminer_config_app()` now says when it
+  leaves out a filter on a column the table registers no filter for. The app
+  draws only registered filter columns, so such a column never reached the
+  draft, and the table was then not filtered on it, with no message.
+  `use_codeminer_settings()` sets the column as written, so the two could
+  give different results without saying so (#238).
+
+* A column's filter values are now kept in the order the table registers
+  them: in the app's draft when a file is loaded, and in the file
+  `write_codeminer_settings()` writes. The values selected are the same.
+  Before, the file written from the app could differ according to which
+  tables had been opened, and a file written from the console followed the
+  order the values were typed in (#238).
+
 * A session whose version option names a version the database does not
   register is now described as it is. Queries of such a table error, but
   three reports treated it as being on its latest version (#234):
