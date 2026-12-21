@@ -93,11 +93,16 @@ options(old)
 
 A file that does not match the database is reported in the app, as it is by
 `use_codeminer_settings()`. The app can only show what the database registers,
-so the draft differs from the file in two ways, both named when the file is
+so the draft differs from the file in three ways, each named when the file is
 loaded: a table whose version is not registered is put on its latest version,
-and a filter value that is not registered is left out. Such a value matches no
+a filter value that is not registered is left out, and so is a filter on a
+column the table registers no filter for. An unregistered value matches no
 rows, so leaving it out changes no result, and a column left with no value
-still keeps no rows. `use_codeminer_settings()` sets both as written.
+still keeps no rows. A column that is left out is no longer filtered on, so
+results can change. `use_codeminer_settings()` sets all three as written.
+
+A column's values are written in the order the table registers them, whatever
+order they were given in, so two files with the same selection read the same.
 
 # Pinned or not
 

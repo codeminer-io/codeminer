@@ -53,9 +53,12 @@ reads a settings file into the draft, so nothing changes until you
 apply it; with \strong{Load pinned versions} on, it loads the versions and
 filters every table used when the file was written. The draft holds
 only what the database registers, so a table whose version in the file
-is not registered is put on its latest version, and a filter value
-that is not registered is left out. Both are reported when the file is
-loaded. A left-out value matched no rows, so results are the same.
+is not registered is put on its latest version, a filter value that is
+not registered is left out, and so is a filter on a column the table
+registers no filter for. All three are reported when the file is
+loaded. A left-out value matched no rows, so results are the same; a
+left-out column is no longer filtered on, so results can differ from
+\code{\link[=use_codeminer_settings]{use_codeminer_settings()}}, which sets it as written.
 }
 
 Below them is a tab for each table type and, within it, a tab for each

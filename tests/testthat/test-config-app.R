@@ -544,8 +544,8 @@ test_that("Load puts a table on latest when its version is not registered", {
   })
 
   warning <- purrr::detect(shown, \(note) note$type == "warning")$text
-  expect_match(warning, "\"mv\" has no version \"v9\"")
-  expect_match(warning, "put on the database's latest version")
+  expect_match(warning, "the database has no version \"v9\"")
+  expect_match(warning, "The latest\\s+version\\s+is\\s+used\\s+instead")
   expect_no_match(warning, "errors at the")
   loaded <- purrr::detect(shown, \(note) grepl("^Loaded", note$text))$text
   expect_identical(
@@ -594,7 +594,11 @@ test_that("Load puts an unregistered version on latest, pinned or not", {
       expect_match(output$options_command, "Nothing to set")
     })
     texts <- purrr::map_chr(shown, "text")
-    expect_match(texts, "put on the database's latest version", all = FALSE)
+    expect_match(
+      texts,
+      "The latest\\s+version\\s+is\\s+used\\s+instead",
+      all = FALSE
+    )
     expect_match(
       texts,
       "for mv (lookup), so it is on the latest version",
@@ -771,11 +775,11 @@ test_that("Load leaves out a filter value the database does not register", {
   purrr::walk(list(unviewed, viewed), \(state) {
     warnings <- notes_of_type(state$shown, "warning")
     expect_length(warnings, 1)
-    expect_match(warnings, "icd10_code_def has no registered value\\s+\"99\"")
     expect_match(
       warnings,
-      "An unknown value\\s+matches no rows, so it is left out of the draft"
+      "column icd10_code_def: the\\s+database\\s+has\\s+no\\s+value\\s+\"99\""
     )
+    expect_match(warnings, "It was left out, which\\s+changes\\s+no\\s+results")
     expect_identical(
       purrr::map_chr(state$on_apply, "text"),
       "Applied to this session."
@@ -980,9 +984,9 @@ test_that("the Load message names the values left out, a few at a time", {
   expect_no_match(message, "t6")
 })
 
-test_that("Load does not keep a column the version registers no filter for", {
-  # Not new: the draft holds a table's registered columns only, so such a
-  # column never reaches it, whether or not the table is viewed
+test_that("Load says which columns it leaves out for want of a registered filter", {
+  # The draft holds a table's registered columns only, so such a column
+  # never reaches it, and the table is then not filtered on it
   local_multi_version_lookup()
   tables <- config_app_tables()
   table <- mv_table(tables)
@@ -997,7 +1001,55 @@ test_that("Load does not keep a column the version registers no filter for", {
     session$setInputs(load = upload)
     expect_identical(config_entry(table, draft[[id]]), list(module = "m1"))
   })
-  expect_length(notes_of_type(shown, "warning"), 0)
+  expect_match(
+    notes_of_type(shown, "warning"),
+    "the file filters on column description, which\\s+the\\s+app\\s+cannot\\s+show"
+  )
+  expect_match(
+    notes_of_type(shown, "message"),
+    paste(
+      "The app cannot show the file's filter on column description of mv",
+      "(lookup), so it was left out and results may differ from the file's."
+    ),
+    fixed = TRUE
+  )
+})
+
+test_that("the Load message names the columns left out", {
+  column <- function(table, column) {
+    list(type = "lookup", table = table, column = column)
+  }
+  expect_identical(
+    config_load_message(
+      "s.json",
+      columns = list(column("a", "x"), column("b", "y"))
+    ),
+    paste(
+      "Loaded s.json into the draft. The app cannot show the file's filter",
+      "on columns x of a (lookup), y of b (lookup), so they were left out",
+      "and results may differ from the file's. Apply it to use it in this",
+      "session."
+    )
+  )
+})
+
+test_that("a loaded selection keeps its order when its table is viewed", {
+  local_multi_version_lookup()
+  tables <- config_app_tables()
+  table <- mv_table(tables)
+  id <- table$id
+  upload <- settings_upload(
+    '"settings": {"col_filters": {"lookup": {"mv": {"module": ["m3", "m1"]}}}}'
+  )
+  local_shown_notifications()
+  shiny::testServer(config_app_server(tables), {
+    session$flushReact()
+    session$setInputs(load = upload)
+    # Already as the tick boxes will send it back once the panel is drawn
+    expect_identical(draft[[id]]$cols$module, c("m1", "m3"))
+    set_input(session, table$col_ids[["module"]], c("m1", "m3"))
+    expect_identical(draft[[id]]$cols$module, c("m1", "m3"))
+  })
 })
 
 test_that("Apply warns once about a filter value that is not registered", {
