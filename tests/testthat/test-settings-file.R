@@ -1052,3 +1052,312 @@ test_that("without a database, only the format is checked", {
     list(relationship = list("SNOMED CT" = NA))
   )
 })
+
+# --- Filter values the database does not register -------------------------------
+
+test_that("one function finds the filter values that are not registered", {
+  local_multi_version_lookup()
+  tables <- config_app_tables()
+  values_of <- function(settings) {
+    settings_unregistered_values(settings, tables) |>
+      purrr::map(\(found) found[c("column", "values", "version", "emptied")])
+  }
+  filters <- function(...) {
+    list(col_filters = list(lookup = list(mv = list(...))))
+  }
+
+  # Against the latest version, v2, which registers m1 to m3
+  expect_identical(
+    values_of(filters(module = c("m1", "m9", "m3", "m8"))),
+    list(list(
+      column = "module",
+      values = c("m9", "m8"),
+      version = "v2",
+      emptied = FALSE
+    ))
+  )
+  expect_true(values_of(filters(module = "m9"))[[1]]$emptied)
+  found <- settings_unregistered_values(filters(module = "m9"), tables)[[1]]
+  expect_identical(
+    found[c("type", "key", "table")],
+    list(
+      type = "lookup",
+      key = "mv",
+      table = "mv"
+    )
+  )
+
+  # Against the version the settings select: v1 does not register m3
+  on_v1 <- c(list(lookup_version = c(mv = "v1")), filters(module = "m3"))
+  expect_identical(values_of(on_v1)[[1]]$version, "v1")
+  # And against the latest, for a version that is not registered
+  on_v9 <- c(list(lookup_version = c(mv = "v9")), filters(module = "m3"))
+  expect_identical(values_of(on_v9), list())
+
+  # Nothing to find: registered values, an empty selection, unfiltered
+  # columns and tables, a column with no registered filter, an unknown table
+  expect_identical(values_of(filters(module = c("m1", "m2"))), list())
+  expect_identical(values_of(filters(module = character())), list())
+  expect_identical(values_of(filters(module = NA)), list())
+  expect_identical(values_of(filters(description = "zz")), list())
+  expect_identical(
+    values_of(list(col_filters = list(lookup = list(mv = NA)))),
+    list()
+  )
+  expect_identical(
+    values_of(list(col_filters = list(lookup = list(nope = list(a = "b"))))),
+    list()
+  )
+  expect_identical(values_of(list(col_filters = NA)), list())
+  expect_identical(values_of(list()), list())
+})
+
+test_that("a caller says whether unregistered filter values are kept", {
+  local_multi_version_lookup()
+  tables <- config_app_tables()
+  table <- purrr::detect(tables, \(table) table$key == "mv")
+  settings <- list(
+    col_filters = list(
+      lookup = list(
+        mv = list(module = c("m1", "m9"), description = "zz"),
+        nope = list(a = "b")
+      )
+    )
+  )
+  # Kept as written unless asked, as `use_codeminer_settings()` needs
+  expect_identical(settings_col_filters(settings, tables), settings$col_filters)
+  expect_identical(
+    settings_col_filters(settings, tables, "keep"),
+    settings$col_filters
+  )
+  # Dropping touches nothing else
+  dropped <- settings_col_filters(settings, tables, "drop")
+  expect_identical(dropped$lookup$mv$module, "m1")
+  expect_identical(dropped$lookup$mv$description, "zz")
+  expect_identical(dropped$lookup$nope, list(a = "b"))
+  expect_error(settings_col_filters(settings, tables, "x"))
+
+  entry <- function(settings, ...) {
+    record <- config_settings_records(tables, settings, ...)[[table$id]]
+    config_entry(table, record)
+  }
+  expect_identical(entry(settings, "latest"), list(module = c("m1", "m9")))
+  expect_identical(entry(settings, "latest", "drop"), list(module = "m1"))
+
+  # A column naming only such values keeps an empty selection
+  none <- list(col_filters = list(lookup = list(mv = list(module = "m9"))))
+  expect_identical(
+    settings_col_filters(none, tables, "drop"),
+    list(lookup = list(mv = list(module = character())))
+  )
+  expect_identical(entry(none, "latest", "drop"), list(module = character()))
+
+  # Whole-file and whole-table "don't filter" pass through
+  expect_identical(
+    settings_col_filters(list(col_filters = NA), tables, "drop"),
+    NA
+  )
+  expect_null(settings_col_filters(list(), tables, "drop"))
+  off <- list(col_filters = list(lookup = list(mv = NA)))
+  expect_identical(settings_col_filters(off, tables, "drop"), off$col_filters)
+
+  # A mapping keyed in the other direction is found
+  local_build_temp_dummy_database()
+  mapping_tables <- config_app_tables()
+  reversed <- list(
+    col_filters = list(
+      mapping = list("ICD-10 > Read v2" = list(icd10_code_def = c("1", "99")))
+    )
+  )
+  expect_identical(
+    settings_col_filters(reversed, mapping_tables, "drop"),
+    list(mapping = list("ICD-10 > Read v2" = list(icd10_code_def = "1")))
+  )
+})
+
+test_that("the warning's closing line says what is done with a value", {
+  expect_identical(
+    settings_unmatched_outcome("error", "keep"),
+    paste(
+      "An unknown table is ignored and an unknown version errors at the",
+      "query. An unknown value matches no rows."
+    )
+  )
+  expect_identical(
+    settings_unmatched_outcome("latest", "keep"),
+    paste(
+      "An unknown table is ignored. A table with an unknown version is put",
+      "on the database's latest version, whatever the draft had before. An",
+      "unknown value matches no rows."
+    )
+  )
+  expect_identical(
+    settings_unmatched_outcome("latest", "drop"),
+    paste(
+      "An unknown table is ignored. A table with an unknown version is put",
+      "on the database's latest version, whatever the draft had before. An",
+      "unknown value matches no rows, so it is left out of the draft. A",
+      "column left with no value still keeps no rows."
+    )
+  )
+
+  local_multi_version_lookup()
+  tables <- config_app_tables()
+  settings <- list(
+    col_filters = list(lookup = list(mv = list(module = c("m1", "m9"))))
+  )
+  warning_for <- function(...) {
+    tryCatch(
+      settings_check_tables(settings, tables, ...),
+      codeminer_settings_unmatched = function(w) conditionMessage(w)
+    )
+  }
+  expect_match(warning_for(), "An unknown value matches no rows\\.$")
+  expect_no_match(warning_for(), "left out")
+  expect_match(
+    warning_for(unknown_version = "latest", unknown_value = "drop"),
+    "so it is left\\s+out of\\s+the\\s+draft"
+  )
+  # The mismatches found are the same whatever is done with them
+  expect_identical(
+    suppressWarnings(settings_check_tables(settings, tables)),
+    suppressWarnings(
+      settings_check_tables(settings, tables, unknown_value = "drop")
+    )
+  )
+  expect_identical(
+    suppressWarnings(settings_check_tables(settings, tables)),
+    "col_filters: \"mv\" column module has no registered value \"m9\" in version \"v2\"."
+  )
+  expect_error(settings_check_tables(settings, tables, unknown_value = "x"))
+})
+
+test_that("using a file sets unregistered filter values as written", {
+  local_multi_version_lookup()
+  clear_settings_options()
+  path <- withr::local_tempfile(fileext = ".json")
+  writeLines(
+    '{"format": "codeminer_settings", "format_version": 1, "settings": {
+      "col_filters": {"lookup": {"mv": {"module": ["m1", "m9"]}}}}}',
+    path
+  )
+  warning <- tryCatch(
+    use_codeminer_settings(path),
+    codeminer_settings_unmatched = function(w) conditionMessage(w)
+  )
+  expect_match(
+    warning,
+    paste0(
+      "An unknown table is ignored and an unknown version errors at the\\s+",
+      "query. An\\s+unknown value matches no rows\\.$"
+    )
+  )
+  expect_no_match(warning, "draft")
+  suppressWarnings(use_codeminer_settings(path))
+  expect_identical(
+    getOption("codeminer.col_filters"),
+    list(lookup = list(mv = list(module = c("m1", "m9"))))
+  )
+  suppressWarnings(use_codeminer_settings(path, pinned = FALSE, strict = FALSE))
+  expect_error(
+    use_codeminer_settings(path, strict = TRUE),
+    class = "codeminer_settings_unmatched"
+  )
+})
+
+# --- Files that cannot be read ---------------------------------------------------
+
+test_that("a file that is not JSON, or is empty, is refused plainly", {
+  path <- withr::local_tempfile(fileext = ".json")
+  message_for <- function(text) {
+    writeLines(text, path, sep = "")
+    error <- expect_error(
+      read_codeminer_settings(path),
+      class = "codeminer_settings_invalid"
+    )
+    cli::ansi_strip(conditionMessage(error))
+  }
+  not_json <- message_for("hello, this is not json")
+  expect_match(not_json, "is not a valid codeminer settings file")
+  expect_match(not_json, "It is not valid JSON\\.")
+  expect_match(
+    not_json,
+    "The JSON parser reported: lexical error: invalid char in json text\\.$"
+  )
+  # Not the parser's pointer into the text
+  expect_no_match(not_json, "right here")
+  expect_no_match(not_json, "---")
+
+  cut_off <- message_for('{"format": "codeminer_settings", "format_ver')
+  expect_match(cut_off, "It is not valid JSON\\.")
+  expect_match(
+    cut_off,
+    "The JSON parser reported: parse error: premature EOF\\.$"
+  )
+  expect_no_match(cut_off, "right here")
+
+  expect_match(message_for(""), "It is empty\\.$")
+  expect_match(message_for(" \n\t\n"), "It is empty\\.$")
+  expect_no_match(message_for(""), "parse")
+
+  # Braces in the text are not read as cli markup
+  expect_match(message_for("{.nope {x}}"), "It is not valid JSON\\.")
+
+  writeBin(as.raw(c(0, 1, 2, 255, 0, 7)), path)
+  expect_error(
+    read_codeminer_settings(path),
+    "is not a text file",
+    class = "codeminer_settings_invalid"
+  )
+  # JSON that is not a settings file says what is wrong, as before
+  expect_match(message_for("[1, 2]"), "It must be a JSON object")
+})
+
+test_that("a file can be named as something other than its path", {
+  path <- withr::local_tempfile(fileext = ".json")
+  message_for <- function(text, class = "codeminer_settings_invalid") {
+    writeLines(text, path, sep = "")
+    error <- expect_error(
+      read_settings_file(path, name = "chosen.json"),
+      class = class
+    )
+    cli::ansi_strip(conditionMessage(error))
+  }
+  messages <- c(
+    message_for("nope"),
+    message_for(""),
+    message_for('{"format": "other"}'),
+    message_for(
+      '{"format": "codeminer_settings", "format_version": 9, "settings": {}}',
+      class = "codeminer_settings_too_new"
+    ),
+    message_for(
+      '{"format": "codeminer_settings", "format_version": 1,
+        "settings": {"lookup_version": null}}'
+    )
+  )
+  expect_match(messages, "chosen.json", fixed = TRUE)
+  expect_no_match(messages, basename(path), fixed = TRUE)
+  writeBin(as.raw(c(0xff, 0xfe, 0x41)), path)
+  expect_error(
+    read_settings_file(path, name = "chosen.json"),
+    "chosen.json. is not valid UTF-8",
+    class = "codeminer_settings_invalid"
+  )
+  expect_error(
+    read_settings_file(withr::local_tempfile(), name = "chosen.json"),
+    "chosen.json. does not exist",
+    class = "codeminer_settings_invalid"
+  )
+
+  # The result still records where it was read from, and the exported
+  # function names the path it was given
+  writeLines(
+    '{"format": "codeminer_settings", "format_version": 1, "settings": {}}',
+    path
+  )
+  expect_identical(read_settings_file(path, name = "chosen.json")$path, path)
+  expect_identical(read_codeminer_settings(path)$path, path)
+  writeLines("nope", path)
+  expect_error(read_codeminer_settings(path), basename(path), fixed = TRUE)
+})

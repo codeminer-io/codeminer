@@ -608,3 +608,432 @@ test_that("the app records the database build in saved files", {
   )
   expect_identical(captured, list(built_at = "then"))
 })
+
+# --- Loading filter values the database does not register ---------------------
+
+# Write a settings file, and give it as the app's upload input would
+settings_upload <- function(json, .envir = parent.frame()) {
+  path <- withr::local_tempfile(fileext = ".json", .local_envir = .envir)
+  writeLines(
+    paste0('{"format": "codeminer_settings", "format_version": 1, ', json, "}"),
+    path
+  )
+  data.frame(name = "settings.json", datapath = path)
+}
+
+# Collect the app's notifications in `shown`, in the calling frame
+local_shown_notifications <- function(.envir = parent.frame()) {
+  assign("shown", list(), envir = .envir)
+  local_mocked_bindings(
+    showNotification = function(ui, ..., duration = 5, type = "default") {
+      shown <- get("shown", envir = .envir)
+      shown[[length(shown) + 1]] <- list(
+        text = ui,
+        type = type,
+        duration = duration
+      )
+      assign("shown", shown, envir = .envir)
+      invisible("id")
+    },
+    .package = "shiny",
+    .env = .envir
+  )
+}
+
+notes_of_type <- function(shown, type) {
+  purrr::keep(shown, \(note) note$type == type) |> purrr::map_chr("text")
+}
+
+test_that("the Loaded message stays up only when it reports a change", {
+  local_build_temp_dummy_database()
+  withr::local_options(codeminer.col_filters = NULL)
+  tables <- config_app_tables()
+  local_shown_notifications()
+  loaded_duration <- function(json) {
+    shown <<- list()
+    upload <- settings_upload(json)
+    shiny::testServer(config_app_server(tables), {
+      session$flushReact()
+      session$setInputs(load = upload)
+    })
+    purrr::detect(shown, \(note) grepl("^Loaded", note$text))$duration
+  }
+
+  expect_null(loaded_duration(
+    '"settings": {"col_filters": {"mapping": {"Read v2 > ICD-10":
+      {"icd10_code_def": ["1", "99"]}}}}'
+  ))
+  expect_identical(
+    loaded_duration(
+      '"settings": {"col_filters": {"mapping": {"Read v2 > ICD-10":
+        {"icd10_code_def": ["1"]}}}}'
+    ),
+    5
+  )
+})
+
+test_that("Load leaves out a filter value the database does not register", {
+  local_build_temp_dummy_database()
+  withr::local_options(codeminer.col_filters = NULL)
+  tables <- config_app_tables()
+  table <- purrr::detect(tables, \(table) table$key == "Read v2 > ICD-10")
+  id <- table$id
+  values_id <- paste0(table$col_ids[["icd10_code_def"]], "_values")
+  expect_false("99" %in% table$specs[[table$latest]]$icd10_code_def$values)
+  upload <- settings_upload(
+    '"settings": {"col_filters": {"mapping": {"Read v2 > ICD-10":
+      {"icd10_code_def": ["1", "99"]}}}}'
+  )
+  local_shown_notifications()
+
+  # What the draft holds, shows, would save and applies, with and without
+  # the input the table's tick boxes send once the browser has drawn them.
+  # They can only send registered values, so here that is "1".
+  run <- function(viewed) {
+    shown <<- list()
+    state <- NULL
+    shiny::testServer(config_app_server(tables), {
+      session$flushReact()
+      session$setInputs(load = upload)
+      if (viewed) {
+        set_input(session, values_id, "1")
+      }
+      at_load <- length(shown)
+      session$setInputs(apply = 1)
+      state <<- list(
+        entry = config_entry(table, draft[[id]]),
+        preview = parse_settings_json(output$settings_json)[
+          c("settings", "resolved")
+        ],
+        saved = read_codeminer_settings(output$save)[c("settings", "resolved")],
+        applied = getOption("codeminer.col_filters"),
+        on_apply = utils::tail(shown, -at_load)
+      )
+    })
+    state$shown <- shown
+    state
+  }
+  unviewed <- run(viewed = FALSE)
+  viewed <- run(viewed = TRUE)
+
+  expect_identical(unviewed$entry, list(icd10_code_def = "1"))
+  expect_identical(
+    unviewed$applied,
+    list(mapping = list("Read v2 > ICD-10" = list(icd10_code_def = "1")))
+  )
+  expect_identical(unviewed$preview$settings$col_filters, unviewed$applied)
+  expect_identical(unviewed$saved, unviewed$preview)
+  expect_identical(
+    viewed[c("entry", "preview", "saved", "applied")],
+    unviewed[c("entry", "preview", "saved", "applied")]
+  )
+
+  # One warning, at Load, and none when applying
+  purrr::walk(list(unviewed, viewed), \(state) {
+    warnings <- notes_of_type(state$shown, "warning")
+    expect_length(warnings, 1)
+    expect_match(warnings, "icd10_code_def has no registered value\\s+\"99\"")
+    expect_match(
+      warnings,
+      "An unknown value\\s+matches no rows, so it is left out of the draft"
+    )
+    expect_identical(
+      purrr::map_chr(state$on_apply, "text"),
+      "Applied to this session."
+    )
+    expect_identical(
+      notes_of_type(state$shown, "message")[[1]],
+      paste(
+        "Loaded settings.json into the draft. The database does not",
+        "register the filter value \"99\" for icd10_code_def of",
+        "Read v2 > ICD-10 (mapping), so it is left out. Apply it to use it",
+        "in this session."
+      )
+    )
+  })
+})
+
+test_that("a column left with no registered value keeps an empty selection", {
+  local_multi_version_lookup()
+  tables <- config_app_tables()
+  table <- mv_table(tables)
+  id <- table$id
+  upload <- settings_upload(
+    '"settings": {"col_filters": {"lookup": {"mv": {"module": ["m8", "m9"]}}}}'
+  )
+  local_shown_notifications()
+
+  shiny::testServer(config_app_server(tables), {
+    session$flushReact()
+    session$setInputs(load = upload)
+    # Not the defaults and not unfiltered: either would return rows
+    expect_identical(
+      config_entry(table, draft[[id]]),
+      list(module = character())
+    )
+    expect_identical(
+      parse_settings_json(output$settings_json)$settings$col_filters,
+      list(lookup = list(mv = list(module = character())))
+    )
+    session$setInputs(apply = 1)
+    expect_identical(
+      getOption("codeminer.col_filters"),
+      list(lookup = list(mv = list(module = character())))
+    )
+    expect_identical(
+      suppressMessages(CODES("all", type = "mv"))$code,
+      character()
+    )
+  })
+  expect_length(notes_of_type(shown, "warning"), 1)
+  expect_identical(
+    notes_of_type(shown, "message")[[1]],
+    paste(
+      "Loaded settings.json into the draft. The database does not register",
+      "the filter values \"m8\", \"m9\" for module of mv (lookup), so they",
+      "are left out. No value is left for module of mv (lookup), so that",
+      "filter keeps no rows. Apply it to use it in this session."
+    )
+  )
+})
+
+test_that("Load checks filter values against the version the draft ends on", {
+  local_multi_version_lookup()
+  tables <- config_app_tables()
+  table <- mv_table(tables)
+  id <- table$id
+  local_shown_notifications()
+  load <- function(json, pinned = FALSE) {
+    upload <- settings_upload(json)
+    shown <<- list()
+    entry <- NULL
+    shiny::testServer(config_app_server(tables), {
+      session$flushReact()
+      session$setInputs(load_pinned = pinned)
+      session$setInputs(load = upload)
+      entry <<- list(
+        version = draft[[id]]$version,
+        filters = config_entry(table, draft[[id]])
+      )
+    })
+    entry
+  }
+
+  # m3 is registered by v2 (the latest) and not by v1. A table whose version
+  # is not registered is put on the latest, so m3 stays and only m9 goes
+  on_latest <- load(
+    '"settings": {"lookup_version": {"mv": "v9"},
+      "col_filters": {"lookup": {"mv": {"module": ["m1", "m3", "m9"]}}}}'
+  )
+  expect_identical(on_latest$version, "latest")
+  expect_identical(on_latest$filters, list(module = c("m1", "m3")))
+  message <- notes_of_type(shown, "message")
+  expect_match(message, "for mv (lookup), so it is on the latest", fixed = TRUE)
+  expect_match(message, "filter value \"m9\" for module of mv", fixed = TRUE)
+  expect_no_match(message, "m3")
+
+  # On v1, m3 goes too
+  on_v1 <- load(
+    '"settings": {"lookup_version": {"mv": "v1"},
+      "col_filters": {"lookup": {"mv": {"module": ["m1", "m3"]}}}}'
+  )
+  expect_identical(on_v1$version, "v1")
+  expect_identical(on_v1$filters, list(module = "m1"))
+  expect_match(notes_of_type(shown, "warning"), "\"m3\" in version \"v1\"")
+
+  # Pinned, the file's record is loaded, and is treated the same
+  json <- '"settings": {},
+    "resolved": {"lookup_version": {"mv": "v1"},
+      "col_filters": {"lookup": {"mv": {"module": ["m2", "m3"]}}}}'
+  pinned <- load(json, pinned = TRUE)
+  expect_identical(pinned$version, "v1")
+  expect_identical(pinned$filters, list(module = "m2"))
+  expect_match(
+    notes_of_type(shown, "message"),
+    "filter value \"m3\" for module of mv (lookup), so it is left out",
+    fixed = TRUE
+  )
+  unpinned <- load(json)
+  expect_identical(unpinned$version, "latest")
+  expect_identical(unpinned$filters, list(module = c("m1", "m3")))
+  expect_length(notes_of_type(shown, "warning"), 0)
+})
+
+test_that("Load leaves registered values and unfiltered columns alone", {
+  local_multi_version_lookup()
+  tables <- config_app_tables()
+  table <- mv_table(tables)
+  id <- table$id
+  local_shown_notifications()
+  entry_for <- function(json) {
+    upload <- settings_upload(json)
+    entry <- NULL
+    shiny::testServer(config_app_server(tables), {
+      session$flushReact()
+      session$setInputs(load = upload)
+      entry <<- config_entry(table, draft[[id]])
+    })
+    entry
+  }
+  expect_identical(
+    entry_for(
+      '"settings": {"col_filters": {"lookup": {"mv": {"module": []}}}}'
+    ),
+    list(module = character())
+  )
+  expect_identical(
+    entry_for(
+      '"settings": {"col_filters": {"lookup": {"mv": {"module": null}}}}'
+    ),
+    list(module = NA)
+  )
+  expect_identical(
+    entry_for('"settings": {"col_filters": {"lookup": {"mv": null}}}'),
+    NA
+  )
+  expect_identical(
+    entry_for(
+      '"settings": {"col_filters": {"lookup": {"mv": {"module": ["m2"]}}}}'
+    ),
+    list(module = "m2")
+  )
+  expect_length(notes_of_type(shown, "warning"), 0)
+  expect_no_match(notes_of_type(shown, "message"), "left out")
+})
+
+test_that("the Load message names the values left out, a few at a time", {
+  found <- function(table, values, emptied = FALSE) {
+    list(
+      type = "lookup",
+      table = table,
+      column = "status",
+      values = values,
+      emptied = emptied
+    )
+  }
+  expect_identical(
+    config_load_message(
+      "s.json",
+      "a (lookup)",
+      list(found("a", "x"), found("b", c("y", "z"), emptied = TRUE))
+    ),
+    paste(
+      "Loaded s.json into the draft. The database does not register the",
+      "version the file names for a (lookup), so it is on the latest",
+      "version. The database does not register the filter values \"x\" for",
+      "status of a (lookup), \"y\", \"z\" for status of b (lookup), so they",
+      "are left out. No value is left for status of b (lookup), so that",
+      "filter keeps no rows. Apply it to use it in this session."
+    )
+  )
+  many <- purrr::map(paste0("t", 1:8), \(table) found(table, "x", TRUE))
+  message <- config_load_message("s.json", dropped = many)
+  expect_match(
+    message,
+    "status of t5 (lookup) and 3 more, so they are left out.",
+    fixed = TRUE
+  )
+  expect_match(
+    message,
+    "status of t5 (lookup) and 3 more, so those filters keep no rows.",
+    fixed = TRUE
+  )
+  expect_no_match(message, "t6")
+})
+
+test_that("Load does not keep a column the version registers no filter for", {
+  # Not new: the draft holds a table's registered columns only, so such a
+  # column never reaches it, whether or not the table is viewed
+  local_multi_version_lookup()
+  tables <- config_app_tables()
+  table <- mv_table(tables)
+  id <- table$id
+  upload <- settings_upload(
+    '"settings": {"col_filters": {"lookup": {"mv":
+      {"module": ["m1"], "description": ["a"]}}}}'
+  )
+  local_shown_notifications()
+  shiny::testServer(config_app_server(tables), {
+    session$flushReact()
+    session$setInputs(load = upload)
+    expect_identical(config_entry(table, draft[[id]]), list(module = "m1"))
+  })
+  expect_length(notes_of_type(shown, "warning"), 0)
+})
+
+test_that("Apply warns once about a filter value that is not registered", {
+  # A draft can still hold such a value: the session's own, when the app
+  # opens on options that name one
+  local_build_temp_dummy_database()
+  held <- list(icd10_code_def = c("1", "99"))
+  withr::local_options(
+    codeminer.col_filters = list(mapping = list("Read v2 > ICD-10" = held))
+  )
+  tables <- config_app_tables()
+  table <- purrr::detect(tables, \(table) table$key == "Read v2 > ICD-10")
+  other <- purrr::detect(tables, \(other) other$key == "Read v3 > ICD-10")
+  local_shown_notifications()
+  # Opening the app reads the options, which warns in the console
+  suppressWarnings(
+    shiny::testServer(config_app_server(tables), {
+      session$flushReact()
+      expect_identical(config_entry(table, draft[[table$id]]), held)
+      # Change another table, so the filters applied are not those just read
+      set_input(session, paste0(other$id, "_off"), TRUE)
+      shown <<- list()
+      session$setInputs(apply = 1)
+      expect_identical(
+        getOption("codeminer.col_filters")$mapping[["Read v2 > ICD-10"]],
+        held
+      )
+      expect_identical(
+        getOption("codeminer.col_filters")$mapping[[other$key]],
+        NA
+      )
+    })
+  )
+  warnings <- notes_of_type(shown, "warning")
+  expect_length(warnings, 1)
+  expect_match(warnings, "Some column filters do not match")
+  expect_match(warnings, "Value \"99\"")
+  # Reading the options afterwards does not warn again either
+  expect_no_warning(option_col_filters())
+})
+
+test_that("Load names the file chosen when it cannot be read", {
+  local_multi_version_lookup()
+  tables <- config_app_tables()
+  local_shown_notifications()
+  refuse <- function(text) {
+    path <- withr::local_tempfile(fileext = ".json")
+    writeLines(text, path, sep = "")
+    shown <<- list()
+    shiny::testServer(config_app_server(tables), {
+      session$flushReact()
+      session$setInputs(
+        load = data.frame(name = "my settings.json", datapath = path)
+      )
+    })
+    expect_length(shown, 1)
+    expect_identical(shown[[1]]$type, "error")
+    # Not the temporary copy the upload is read from
+    expect_no_match(shown[[1]]$text, basename(path), fixed = TRUE)
+    expect_no_match(shown[[1]]$text, "Rtmp")
+    shown[[1]]$text
+  }
+  expect_match(
+    refuse("hello, this is not json"),
+    paste0(
+      "^.my settings.json. is not a valid codeminer settings file.\\s+",
+      ". It is not valid JSON."
+    )
+  )
+  expect_match(refuse(""), "my settings.json.*It is empty")
+  expect_match(refuse('{"format": "other"}'), "my settings.json.*format")
+  expect_match(
+    refuse(
+      '{"format": "codeminer_settings", "format_version": 9, "settings": {}}'
+    ),
+    "my settings.json. uses settings format version 9"
+  )
+})
