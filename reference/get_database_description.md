@@ -40,11 +40,11 @@ for the session.
 create_dummy_database()
 #> ✔ Dummy database ready to use!
 #> ℹ To reconnect to your previous database:
-#>   `Sys.setenv(CODEMINER_DB_PATH = "/tmp/RtmppcqxRi/file1a5364713d5.duckdb")`
+#>   `Sys.setenv(CODEMINER_DB_PATH = "/tmp/RtmpCyjTb6/file199897be946.duckdb")`
 #>   `codeminer_connect()`
 get_database_description()
 #> $built_at
-#> [1] "2026-12-21T08:49:05Z"
+#> [1] "2026-12-21T11:19:01Z"
 #> 
 #> $schema_version
 #> [1] "5"

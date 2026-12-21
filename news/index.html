@@ -52,7 +52,8 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.2.0" id="codeminer-020">codeminer 0.2.0<a class="anchor" aria-label="anchor" href="#codeminer-020"></a></h2>
-<ul><li>
+<ul><li><p><code><a href="../reference/codeminer_config_app.html">codeminer_config_app()</a></code> now says that no database is attached, and where it looked, when there is none. It used to fail with “Error in <code><a href="https://rdrr.io/r/base/basename.html" class="external-link">basename()</a></code>: a character vector argument expected”. The condition has class <code>codeminer_config_app_no_database</code>. <code><a href="../reference/codeminer_connect.html">codeminer_connect()</a></code>, called without a path, also no longer says “Using database at …” for a path that holds no database: it says there is none there yet and that none is attached (<a href="https://github.com/codeminer-io/codeminer/issues/230" class="external-link">#230</a>).</p></li>
+<li>
 <p>Breaking change: a version in the <code>codeminer.lookup_version</code>, <code>codeminer.relationship_version</code> and <code>codeminer.map_version</code> options, and in the same fields of a settings file, must now name the table it applies to. One unnamed string used to mean that version for every table, which only works when every table registers a version of that name, and otherwise failed at some later query. It is now an error of class <code>codeminer_version_option_invalid</code> at the first query that reads the option, and a settings file that holds one is refused with class <code>codeminer_settings_invalid</code>. Name the table instead:</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Before</span></span>
