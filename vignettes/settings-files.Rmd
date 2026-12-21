@@ -88,8 +88,11 @@ options(old)
   it.
 * *Save draft* downloads it.
 * *Load* reads a file into the draft, so you can review it before *Apply to
-  session*. Turn on *Load pinned versions* first to load the versions and
-  filters every table used when the file was written (see below).
+  session*. Choose first what it takes from the file. *Changes only (as set)*,
+  the default, takes what the file's author changed and puts every other table
+  on this database's latest version and default filters. *Exact copy (pinned)*
+  takes every table as it was when the file was written, which reproduces the
+  author's results (see below). Both replace the whole draft.
 
 A file that does not match the database is reported in the app, as it is by
 `use_codeminer_settings()`. The app can only show what the database registers,

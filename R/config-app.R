@@ -18,8 +18,13 @@
 #' * **Settings file**: the draft as a settings file (see
 #'   [write_codeminer_settings()]), which **Save draft** downloads. **Load**
 #'   reads a settings file into the draft, so nothing changes until you
-#'   apply it; with **Load pinned versions** on, it loads the versions and
-#'   filters every table used when the file was written. The draft holds
+#'   apply it. Choose first what Load takes from the file: **Changes only
+#'   (as set)**, the default, takes what the file's author changed and puts
+#'   every other table on this database's latest version and default
+#'   filters; **Exact copy (pinned)** takes every table as it was when the
+#'   file was written, which reproduces the author's results. These are
+#'   `pinned = FALSE` and `pinned = TRUE` in [use_codeminer_settings()]. Both
+#'   replace the whole draft. The draft holds
 #'   only what the database registers, so a table whose version in the file
 #'   is not registered is put on its latest version, a filter value that is
 #'   not registered is left out, and so is a filter on a column the table
@@ -574,11 +579,11 @@ config_session_note <- function(tables, records) {
   })
   paste0(
     note,
-    " The session holds a version the database does not register for: ",
+    " This session is set to a version the database does not have: ",
     paste(held, collapse = ", "),
     ". Queries of ",
     if (length(held) == 1) "that table" else "those tables",
-    " error until you choose a version here and apply it."
+    " will error until you choose a version here and apply it."
   )
 }
 
@@ -663,14 +668,11 @@ config_load_message <- function(
   dropped = list(),
   columns = list()
 ) {
-  it_is <- function(n) if (n == 1) "it is" else "they are"
   fallback <- if (length(on_latest) > 0) {
     paste0(
-      " The database does not register the version the file names for ",
+      " The database does not have the version the file names for ",
       config_first_few(on_latest),
-      ", so ",
-      it_is(length(on_latest)),
-      " on the latest version."
+      ", so the latest version is used."
     )
   }
   column_of <- function(found) {
@@ -686,11 +688,11 @@ config_load_message <- function(
       )
     })
     paste0(
-      " The database does not register the filter value",
+      " The database does not have the filter value",
       if (n == 1) " " else "s ",
       config_first_few(values),
       ", so ",
-      it_is(n),
+      if (n == 1) "it was" else "they were",
       " left out."
     )
   }
@@ -700,9 +702,9 @@ config_load_message <- function(
       " No value is left for ",
       config_first_few(purrr::map_chr(emptied, column_of)),
       if (length(emptied) == 1) {
-        ", so that filter keeps no rows."
+        ", so that filter returns no rows."
       } else {
-        ", so those filters keep no rows."
+        ", so those filters return no rows."
       }
     )
   }
@@ -787,6 +789,11 @@ config_app_css <- "
   font-size: 12px; margin-bottom: 4px; }
 .cm-copy { margin-left: 8px; padding: 0 6px; font-size: 11px; font-weight: normal; }
 .cm-note { font-size: 12px; color: #555; margin: 2px 0 6px; }
+.cm-load-choice { margin-top: 6px; }
+.cm-load-choice .form-group { margin-bottom: 2px; width: 100% !important; }
+.cm-load-choice .radio { margin: 2px 0; }
+.cm-load-choice label { font-weight: normal; }
+.cm-load-choice .control-label { font-weight: bold; }
 .cm-dot { color: #888; }
 .cm-file { display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
   margin: 4px 0 6px; }
@@ -1001,7 +1008,7 @@ config_app_ui <- function(tables, source = NULL, logo = FALSE) {
               placeholder = "a settings file"
             )
           ),
-          config_switch("load_pinned", "Load pinned versions", value = FALSE)
+          config_load_choice()
         )
       )
     ),
@@ -1051,6 +1058,51 @@ config_table_panel <- function(table) {
 #' @noRd
 config_switch <- function(id, label, value) {
   shiny::div(class = "cm-switch", shiny::checkboxInput(id, label, value))
+}
+
+#' The choice of what Load takes from a settings file
+#'
+#' The two values are the two layers of a settings file, in the terms of the
+#' `pinned` argument of [use_codeminer_settings()], whose default the
+#' selected one follows.
+#' @keywords internal
+#' @noRd
+config_load_choice <- function() {
+  choice <- function(name, description) {
+    shiny::span(shiny::strong(name), description)
+  }
+  shiny::div(
+    class = "cm-load-choice",
+    shiny::radioButtons(
+      "load_mode",
+      label = "What Load takes from the file",
+      choiceNames = list(
+        choice(
+          "Changes only (as set):",
+          paste(
+            " only what the file's author changed. Every other table goes",
+            "to this database's latest version and default filters."
+          )
+        ),
+        choice(
+          "Exact copy (pinned):",
+          paste(
+            " every table as it was when the file was written. Use this to",
+            "reproduce the author's results."
+          )
+        )
+      ),
+      choiceValues = c("as_set", "pinned"),
+      selected = "as_set"
+    ),
+    shiny::div(
+      class = "cm-note",
+      paste(
+        "Both replace the whole draft. Nothing changes in the session until",
+        "you apply."
+      )
+    )
+  )
 }
 
 #' A " (changed)" marker, or nothing
@@ -1119,7 +1171,7 @@ config_filters_ui <- function(table, record, session_record = record) {
     })
   }
   shiny::tagList(
-    shiny::helpText(paste0("Filters registered by version ", version, ".")),
+    shiny::helpText(paste0("Filters available in version ", version, ".")),
     config_switch(
       paste0(table$id, "_off"),
       shiny::span(
@@ -1178,7 +1230,7 @@ config_app_server <- function(
             table$key,
             ": version ",
             config_resolve_version(table, version),
-            " does not register ",
+            " does not have ",
             paste(switched$dropped, collapse = ", "),
             ", so these were unticked."
           ),
@@ -1360,10 +1412,15 @@ config_app_server <- function(
       if (is.null(loaded)) {
         return()
       }
-      pinned <- isTRUE(input$load_pinned)
+      pinned <- identical(input$load_mode, "pinned")
       if (pinned && is.null(loaded$resolved)) {
         shiny::showNotification(
-          paste(file$name, "records no resolved settings to load pinned."),
+          paste0(
+            file$name,
+            " has no record of every table's settings (it may have been",
+            " written by hand), so it cannot be loaded as an exact copy.",
+            " Choose \"Changes only\" and load it again."
+          ),
           type = "error",
           duration = NULL
         )

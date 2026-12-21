@@ -309,8 +309,8 @@ test_that("a session on an unregistered version is shown as it is", {
     expect_match(
       output$session_note,
       paste(
-        "does not register for: mv (lookup) on \"v9\". Queries of that",
-        "table error until you choose a version here and apply it."
+        "does not have: mv (lookup) on \"v9\". Queries of that table will",
+        "error until you choose a version here and apply it."
       ),
       fixed = TRUE
     )
@@ -326,6 +326,16 @@ test_that("a session on an unregistered version is shown as it is", {
     expect_identical(output[[paste0(id, "_changed")]], "")
     expect_match(output$session_note, "uses the database defaults")
   })
+})
+
+test_that("Load says in plain words what its two choices take from a file", {
+  html <- as.character(config_load_choice())
+  expect_match(html, "Changes only (as set):", fixed = TRUE)
+  expect_match(html, "Exact copy (pinned):", fixed = TRUE)
+  expect_match(html, "Both replace the whole draft", fixed = TRUE)
+  # "Changes only" is selected, as `pinned = FALSE` is the default
+  expect_match(html, 'value="as_set" checked="checked"', fixed = TRUE)
+  expect_no_match(html, 'value="pinned" checked', fixed = TRUE)
 })
 
 test_that("the app can list tables from metadata passed in", {
@@ -493,7 +503,7 @@ test_that("Load reads a file into the draft without applying it", {
     expect_identical(output[[paste0(id, "_changed")]], " (changed)")
     expect_null(getOption("codeminer.col_filters"))
 
-    session$setInputs(load_pinned = TRUE)
+    session$setInputs(load_mode = "pinned")
     session$setInputs(load = upload)
     expect_identical(draft[[id]]$version, "v1")
     expect_identical(config_entry(table, draft[[id]]), list(module = "m1"))
@@ -551,9 +561,9 @@ test_that("Load puts a table on latest when its version is not registered", {
   expect_identical(
     loaded,
     paste(
-      "Loaded settings.json into the draft. The database does not register",
-      "the version the file names for mv (lookup), so it is on the latest",
-      "version. Apply it to use it in this session."
+      "Loaded settings.json into the draft. The database does not have the",
+      "version the file names for mv (lookup), so the latest version is",
+      "used. Apply it to use it in this session."
     )
   )
 })
@@ -584,7 +594,7 @@ test_that("Load puts an unregistered version on latest, pinned or not", {
     shiny::testServer(config_app_server(tables), {
       session$flushReact()
       set_input(session, paste0(id, "_version"), "v1")
-      session$setInputs(load_pinned = pinned)
+      session$setInputs(load_mode = if (pinned) "pinned" else "as_set")
       session$setInputs(load = upload)
       expect_identical(draft[[id]]$version, "latest")
       expect_identical(
@@ -601,7 +611,7 @@ test_that("Load puts an unregistered version on latest, pinned or not", {
     )
     expect_match(
       texts,
-      "for mv (lookup), so it is on the latest version",
+      "for mv (lookup), so the latest version is used",
       fixed = TRUE,
       all = FALSE
     )
@@ -618,12 +628,12 @@ test_that("the Load message names tables only when some fell back", {
   )
   expect_match(
     config_load_message("s.json", c("a (lookup)", "b > c (mapping)")),
-    "for a (lookup), b > c (mapping), so they are on the latest version.",
+    "for a (lookup), b > c (mapping), so the latest version is used.",
     fixed = TRUE
   )
   expect_match(
     config_load_message("s.json", paste0("t", 1:8, " (lookup)")),
-    "t5 (lookup) and 3 more, so they are",
+    "t5 (lookup) and 3 more, so the latest",
     fixed = TRUE
   )
 })
@@ -787,9 +797,9 @@ test_that("Load leaves out a filter value the database does not register", {
     expect_identical(
       notes_of_type(state$shown, "message")[[1]],
       paste(
-        "Loaded settings.json into the draft. The database does not",
-        "register the filter value \"99\" for icd10_code_def of",
-        "Read v2 > ICD-10 (mapping), so it is left out. Apply it to use it",
+        "Loaded settings.json into the draft. The database does not have",
+        "the filter value \"99\" for icd10_code_def of",
+        "Read v2 > ICD-10 (mapping), so it was left out. Apply it to use it",
         "in this session."
       )
     )
@@ -832,10 +842,10 @@ test_that("a column left with no registered value keeps an empty selection", {
   expect_identical(
     notes_of_type(shown, "message")[[1]],
     paste(
-      "Loaded settings.json into the draft. The database does not register",
-      "the filter values \"m8\", \"m9\" for module of mv (lookup), so they",
-      "are left out. No value is left for module of mv (lookup), so that",
-      "filter keeps no rows. Apply it to use it in this session."
+      "Loaded settings.json into the draft. The database does not have the",
+      "filter values \"m8\", \"m9\" for module of mv (lookup), so they",
+      "were left out. No value is left for module of mv (lookup), so that",
+      "filter returns no rows. Apply it to use it in this session."
     )
   )
 })
@@ -852,7 +862,7 @@ test_that("Load checks filter values against the version the draft ends on", {
     entry <- NULL
     shiny::testServer(config_app_server(tables), {
       session$flushReact()
-      session$setInputs(load_pinned = pinned)
+      session$setInputs(load_mode = if (pinned) "pinned" else "as_set")
       session$setInputs(load = upload)
       entry <<- list(
         version = draft[[id]]$version,
@@ -871,7 +881,11 @@ test_that("Load checks filter values against the version the draft ends on", {
   expect_identical(on_latest$version, "latest")
   expect_identical(on_latest$filters, list(module = c("m1", "m3")))
   message <- notes_of_type(shown, "message")
-  expect_match(message, "for mv (lookup), so it is on the latest", fixed = TRUE)
+  expect_match(
+    message,
+    "for mv (lookup), so the latest version is used",
+    fixed = TRUE
+  )
   expect_match(message, "filter value \"m9\" for module of mv", fixed = TRUE)
   expect_no_match(message, "m3")
 
@@ -893,7 +907,7 @@ test_that("Load checks filter values against the version the draft ends on", {
   expect_identical(pinned$filters, list(module = "m2"))
   expect_match(
     notes_of_type(shown, "message"),
-    "filter value \"m3\" for module of mv (lookup), so it is left out",
+    "filter value \"m3\" for module of mv (lookup), so it was left out",
     fixed = TRUE
   )
   unpinned <- load(json)
@@ -961,24 +975,24 @@ test_that("the Load message names the values left out, a few at a time", {
       list(found("a", "x"), found("b", c("y", "z"), emptied = TRUE))
     ),
     paste(
-      "Loaded s.json into the draft. The database does not register the",
-      "version the file names for a (lookup), so it is on the latest",
-      "version. The database does not register the filter values \"x\" for",
-      "status of a (lookup), \"y\", \"z\" for status of b (lookup), so they",
-      "are left out. No value is left for status of b (lookup), so that",
-      "filter keeps no rows. Apply it to use it in this session."
+      "Loaded s.json into the draft. The database does not have the version",
+      "the file names for a (lookup), so the latest version is used. The",
+      "database does not have the filter values \"x\" for status of a",
+      "(lookup), \"y\", \"z\" for status of b (lookup), so they were left",
+      "out. No value is left for status of b (lookup), so that filter",
+      "returns no rows. Apply it to use it in this session."
     )
   )
   many <- purrr::map(paste0("t", 1:8), \(table) found(table, "x", TRUE))
   message <- config_load_message("s.json", dropped = many)
   expect_match(
     message,
-    "status of t5 (lookup) and 3 more, so they are left out.",
+    "status of t5 (lookup) and 3 more, so they were left out.",
     fixed = TRUE
   )
   expect_match(
     message,
-    "status of t5 (lookup) and 3 more, so those filters keep no rows.",
+    "status of t5 (lookup) and 3 more, so those filters return no rows.",
     fixed = TRUE
   )
   expect_no_match(message, "t6")
@@ -1143,5 +1157,30 @@ test_that("codeminer_config_app() says when no database is attached", {
     conditionMessage(error),
     basename(path),
     fixed = TRUE
+  )
+})
+
+test_that("an exact copy of a file with no record of every table is refused", {
+  local_multi_version_lookup()
+  tables <- config_app_tables()
+  id <- mv_table(tables)$id
+  upload <- settings_upload(
+    '"settings": {"lookup_version": {"mv": "v1"}}'
+  )
+  local_shown_notifications()
+  shiny::testServer(config_app_server(tables), {
+    session$flushReact()
+    session$setInputs(load_mode = "pinned")
+    session$setInputs(load = upload)
+    # The draft is left alone
+    expect_identical(draft[[id]]$version, "latest")
+  })
+  expect_identical(
+    notes_of_type(shown, "error"),
+    paste(
+      "settings.json has no record of every table's settings (it may have",
+      "been written by hand), so it cannot be loaded as an exact copy.",
+      "Choose \"Changes only\" and load it again."
+    )
   )
 })
