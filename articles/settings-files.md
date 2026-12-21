@@ -60,7 +60,7 @@ settings
 #>   col_filters:
 #>     mapping Read v3 > ICD-10: mapping_status: E
 #> Resolved: versions for 21 tables (applied with `pinned = TRUE`)
-#> Written 2026-12-20T23:45:33Z from file14e29147ca6d2.duckdb with codeminer 0.2.0
+#> Written 2026-12-21T08:50:26Z from file14ee8597d6e73.duckdb with codeminer 0.2.0
 ```
 
 [`use_codeminer_settings()`](https://codeminer-io.github.io/codeminer/reference/codeminer_settings_file.md)
@@ -105,6 +105,14 @@ shows the app):
 A file that does not match the database is reported in the app, as it is
 by
 [`use_codeminer_settings()`](https://codeminer-io.github.io/codeminer/reference/codeminer_settings_file.md).
+The app can only show what the database registers, so the draft differs
+from the file in two ways, both named when the file is loaded: a table
+whose version is not registered is put on its latest version, and a
+filter value that is not registered is left out. Such a value matches no
+rows, so leaving it out changes no result, and a column left with no
+value still keeps no rows.
+[`use_codeminer_settings()`](https://codeminer-io.github.io/codeminer/reference/codeminer_settings_file.md)
+sets both as written.
 
 ## Pinned or not
 
@@ -152,7 +160,7 @@ writeLines('{"format": "codeminer_settings", "format_version": 1,
   "settings": {"col_filters": {"lookup": {"ICD-10": ["E"]}}}}', bad)
 use_codeminer_settings(bad)
 #> Error:
-#> ! /tmp/RtmpNKfhAz/file14e29e96dc72.json is not a valid codeminer
+#> ! /tmp/RtmpneKUlJ/file14ee83796e37.json is not a valid codeminer
 #>   settings file.
 #> ✖ settings$col_filters$lookup$ICD-10 must be an object or `null`.
 ```
