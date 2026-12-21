@@ -184,6 +184,10 @@ the database has started filtering since the file was written would not be
 filtered. <code>use_codeminer_settings()</code> warns about these columns, using the
 file's <code>resolved</code> record to tell a new column from one the file leaves
 unfiltered on purpose.</p>
+<p><code>write_codeminer_settings()</code> records the session as it is. If a version
+option names a version the database does not register, queries of that
+table error, and the file says so: its <code>resolved</code> record holds that version
+and no filters for the table, and writing warns.</p>
 <p>With <code>strict = TRUE</code>, any of these mismatches is an error and nothing is
 set. The file's <code>provenance</code> is for people: it is never checked, but
 <code>use_codeminer_settings()</code> says when the file was written against another

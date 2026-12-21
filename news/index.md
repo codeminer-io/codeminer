@@ -2,6 +2,30 @@
 
 ## codeminer 0.2.0
 
+- A session whose version option names a version the database does not
+  register is now described as it is. Queries of such a table error, but
+  three reports treated it as being on its latest version
+  ([\#234](https://github.com/codeminer-io/codeminer/issues/234)):
+
+  - [`write_codeminer_settings()`](https://codeminer-io.github.io/codeminer/reference/codeminer_settings_file.md)
+    recorded the latest version and its filters in the file’s `resolved`
+    layer. It now records the version the session holds, with no filters
+    for that table, and warns.
+  - [`codeminer_config_app()`](https://codeminer-io.github.io/codeminer/reference/codeminer_config_app.md)
+    said the session used the database defaults, and its session command
+    named the latest version. The command now shows the version held,
+    the table is marked as changed, and a note says that queries of it
+    error until a version is chosen and applied.
+  - [`use_codeminer_settings()`](https://codeminer-io.github.io/codeminer/reference/codeminer_settings_file.md)
+    checked that table’s filter values against the latest version and
+    named that version in its warning. It now reports only that the
+    version is not registered.
+
+  Also, when a file’s `resolved` record names a version the database
+  does not register, the message about tables that now resolve
+  differently no longer suggests `pinned = TRUE`, which would set a
+  version that errors.
+
 - `get_col_filters("active")`, the `resolved` layer written by
   [`write_codeminer_settings()`](https://codeminer-io.github.io/codeminer/reference/codeminer_settings_file.md)
   and

@@ -41,7 +41,7 @@ versions registered, and is not stored.
 create_dummy_database()
 #> ✔ Dummy database ready to use!
 #> ℹ To reconnect to your previous database:
-#>   `Sys.setenv(CODEMINER_DB_PATH = "/tmp/RtmplYmlMM/file1ab2747776c9.duckdb")`
+#>   `Sys.setenv(CODEMINER_DB_PATH = "/tmp/RtmpzsaEgI/file1aaf72200de1.duckdb")`
 #>   `codeminer_connect()`
 get_codeminer_metadata()
 #> $lookup
