@@ -1,5 +1,13 @@
 # codeminer 0.2.0
 
+* `use_codeminer_settings()` now warns, where it used to give a message, when
+  a file applied with `pinned = FALSE` leaves a table on a different version
+  or different filters from those the file recorded when it was written. A
+  message is easy to miss in a script, and results then differ from the
+  author's without notice. The warning has class `codeminer_settings_drift`,
+  so it can be handled or silenced by class. `pinned = FALSE` stays the
+  default, and nothing that is set has changed (#236).
+
 * The warning given when a settings file does not match the database is
   reworded. Each line now says what does not match and what was done about
   it, as in `mv (lookup): the database has no version "v9" (it has "v1",

@@ -114,9 +114,10 @@ A file holds the settings twice:
 * `resolved` records what every table used when the file was written: its
   version and its filters in full.
 
-`use_codeminer_settings()` applies `settings` by default, and says which tables
-now resolve differently from `resolved`, for example because a newer release
-has been added. Leave the file unpinned to:
+`use_codeminer_settings()` applies `settings` by default, and warns, naming
+each table that is no longer as `resolved` records it, for example because a
+newer release has been added. The warning has class
+`codeminer_settings_drift`. Leave the file unpinned to:
 
 * refresh a codelist on a new release, keeping your choices but taking the
   latest version of everything else;

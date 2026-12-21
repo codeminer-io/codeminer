@@ -19,8 +19,9 @@
 #' database as new versions are added. `resolved` records what every table
 #' used when the file was written: its version and its filters in full.
 #'
-#' By default `use_codeminer_settings()` applies `settings`, and reports any
-#' table that now resolves differently from `resolved`. Use this to refresh a
+#' By default `use_codeminer_settings()` applies `settings`, and warns (class
+#' `codeminer_settings_drift`) about any table that is then on a different
+#' version or different filters from those in `resolved`. Use this to refresh a
 #' codelist on a new release, or to share settings with a colleague whose
 #' database holds other versions. With `pinned = TRUE` it applies `resolved`
 #' instead, so every table uses the version and filters it used when the file
@@ -1167,7 +1168,7 @@ settings_report_drift <- function(resolved, settings, tables) {
     # Pinning is no way back to a version the database does not register
     lost <- settings_unregistered_versions(resolved, tables)
     advice <- if (length(lost) == 0) {
-      "Use {.code pinned = TRUE} to apply the settings as they were."
+      "Use {.code pinned = TRUE} to apply the settings exactly as they were."
     } else {
       c(
         paste0(
@@ -1179,11 +1180,16 @@ settings_report_drift <- function(resolved, settings, tables) {
         "{.code pinned = TRUE} would set that version, which errors at the query."
       )
     }
-    codeminer_inform(c(
-      "i" = "Some tables now resolve differently from when the file was written:",
-      rlang::set_names(cli_literal(bullets), rep("*", length(bullets))),
-      rlang::set_names(advice, rep("i", length(advice)))
-    ))
+    # A warning, not a message: in a script, results that differ from the
+    # file's should not pass unnoticed
+    codeminer_warn(
+      c(
+        "!" = "Some tables are not as they were when this settings file was written:",
+        rlang::set_names(cli_literal(bullets), rep("*", length(bullets))),
+        rlang::set_names(advice, rep("i", length(advice)))
+      ),
+      class = "codeminer_settings_drift"
+    )
   }
   invisible(bullets)
 }
