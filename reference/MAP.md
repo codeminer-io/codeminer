@@ -134,7 +134,7 @@ temp_db <- tempfile(fileext = ".duckdb")
 create_dummy_database(temp_db)
 #> ✔ Dummy database ready to use!
 #> ℹ To reconnect to your previous database:
-#>   `Sys.setenv(CODEMINER_DB_PATH = "/tmp/RtmpCyjTb6/file19985c0cb1a1.duckdb")`
+#>   `Sys.setenv(CODEMINER_DB_PATH = "/tmp/Rtmpo36Ict/file1a6ee5a2fb5.duckdb")`
 #>   `codeminer_connect()`
 
 # Single code

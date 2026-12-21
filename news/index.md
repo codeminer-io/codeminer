@@ -2,6 +2,20 @@
 
 ## codeminer 0.2.0
 
+- Breaking change: the `lookup_version`, `relationship_version` and
+  `map_version` arguments of
+  [`get_col_filters()`](https://codeminer-io.github.io/codeminer/reference/get_col_filters.md)
+  must now name the table each version applies to, as the version
+  options and settings files must. One unnamed string used to be read as
+  that version for every table of the type, and left out, with a
+  warning, every table that does not register it. It is now an error of
+  class `codeminer_version_option_invalid`. Name the table instead, as
+  in `lookup_version = c("ICD-10" = "UKB v5")`. `"latest"` on its own is
+  still accepted. The version arguments of the query functions are
+  unchanged: each reads one table, so a single string there is
+  unambiguous
+  ([\#233](https://github.com/codeminer-io/codeminer/issues/233)).
+
 - [`codeminer_config_app()`](https://codeminer-io.github.io/codeminer/reference/codeminer_config_app.md)
   now says that no database is attached, and where it looked, when there
   is none. It used to fail with “Error in
@@ -42,9 +56,7 @@
   an object keyed by table. The example file `every-key.json` is
   replaced by `unnamed-version.json`, an example of a file that is
   refused, and `latest-version.json` is new. The `*_version` arguments
-  of the query functions and of
-  [`get_col_filters()`](https://codeminer-io.github.io/codeminer/reference/get_col_filters.md)
-  are unchanged.
+  of the query functions are unchanged.
 
 - Loading a settings file into
   [`codeminer_config_app()`](https://codeminer-io.github.io/codeminer/reference/codeminer_config_app.md)
