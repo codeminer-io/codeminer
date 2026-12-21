@@ -104,9 +104,10 @@ follows the database as new versions are added. `resolved` records what
 every table used when the file was written: its version and its filters
 in full.
 
-By default `use_codeminer_settings()` applies `settings`, and reports
-any table that now resolves differently from `resolved`. Use this to
-refresh a codelist on a new release, or to share settings with a
+By default `use_codeminer_settings()` applies `settings`, and warns
+(class `codeminer_settings_drift`) about any table that is then on a
+different version or different filters from those in `resolved`. Use
+this to refresh a codelist on a new release, or to share settings with a
 colleague whose database holds other versions. With `pinned = TRUE` it
 applies `resolved` instead, so every table uses the version and filters
 it used when the file was written: use this to reproduce or audit a

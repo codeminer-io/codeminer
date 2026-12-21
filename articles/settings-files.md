@@ -60,7 +60,7 @@ settings
 #>   col_filters:
 #>     mapping Read v3 > ICD-10: mapping_status: E
 #> Resolved: versions for 21 tables (applied with `pinned = TRUE`)
-#> Written 2026-12-21T19:00:20Z from file14f4819d03649.duckdb with codeminer 0.2.0
+#> Written 2026-12-21T23:24:08Z from file1512964fc45df.duckdb with codeminer 0.2.0
 ```
 
 [`use_codeminer_settings()`](https://codeminer-io.github.io/codeminer/reference/codeminer_settings_file.md)
@@ -99,20 +99,30 @@ shows the app):
   change it.
 - *Save draft* downloads it.
 - *Load* reads a file into the draft, so you can review it before *Apply
-  to session*. Turn on *Load pinned versions* first to load the versions
-  and filters every table used when the file was written (see below).
+  to session*. Choose first what it takes from the file. *Changes only
+  (as set)*, the default, takes what the file’s author changed and puts
+  every other table on this database’s latest version and default
+  filters. *Exact copy (pinned)* takes every table as it was when the
+  file was written, which reproduces the author’s results (see below).
+  Both replace the whole draft.
 
 A file that does not match the database is reported in the app, as it is
 by
 [`use_codeminer_settings()`](https://codeminer-io.github.io/codeminer/reference/codeminer_settings_file.md).
 The app can only show what the database registers, so the draft differs
-from the file in two ways, both named when the file is loaded: a table
-whose version is not registered is put on its latest version, and a
-filter value that is not registered is left out. Such a value matches no
+from the file in three ways, each named when the file is loaded: a table
+whose version is not registered is put on its latest version, a filter
+value that is not registered is left out, and so is a filter on a column
+the table registers no filter for. An unregistered value matches no
 rows, so leaving it out changes no result, and a column left with no
-value still keeps no rows.
+value still keeps no rows. A column that is left out is no longer
+filtered on, so results can change.
 [`use_codeminer_settings()`](https://codeminer-io.github.io/codeminer/reference/codeminer_settings_file.md)
-sets both as written.
+sets all three as written.
+
+A column’s values are written in the order the table registers them,
+whatever order they were given in, so two files with the same selection
+read the same.
 
 ## Pinned or not
 
@@ -125,9 +135,10 @@ A file holds the settings twice:
   its version and its filters in full.
 
 [`use_codeminer_settings()`](https://codeminer-io.github.io/codeminer/reference/codeminer_settings_file.md)
-applies `settings` by default, and says which tables now resolve
-differently from `resolved`, for example because a newer release has
-been added. Leave the file unpinned to:
+applies `settings` by default, and warns, naming each table that is no
+longer as `resolved` records it, for example because a newer release has
+been added. The warning has class `codeminer_settings_drift`. Leave the
+file unpinned to:
 
 - refresh a codelist on a new release, keeping your choices but taking
   the latest version of everything else;
@@ -160,7 +171,7 @@ writeLines('{"format": "codeminer_settings", "format_version": 1,
   "settings": {"col_filters": {"lookup": {"ICD-10": ["E"]}}}}', bad)
 use_codeminer_settings(bad)
 #> Error:
-#> ! /tmp/RtmpQZGBRS/file14f486c678ff0.json is not a valid codeminer
+#> ! /tmp/RtmpowcfMv/file151292ca02e2b.json is not a valid codeminer
 #>   settings file.
 #> ✖ settings$col_filters$lookup$ICD-10 must be an object or `null`.
 ```
@@ -176,10 +187,9 @@ selects for that table:
 writeLines('{"format": "codeminer_settings", "format_version": 1,
   "settings": {"lookup_version": {"ICD-10": "UKB v9"}}}', bad)
 use_codeminer_settings(bad)
-#> Warning: ! Some settings do not match the database's registered tables:
-#> ✖ lookup_version: "ICD-10" has no version "UKB v9" (registered: "UKB v4").
-#> ℹ An unknown table is ignored and an unknown version errors at the query. An
-#>   unknown value matches no rows.
+#> Warning: ! This settings file does not fully match the database:
+#> ✖ ICD-10 (lookup): the database has no version "UKB v9" (it has "UKB v4"). It
+#>   is set as written, so queries of this table will error.
 ```
 
 A database may also filter a column that it did not when the file was
@@ -200,9 +210,9 @@ would go unfiltered:
 
 use_codeminer_settings(bad, strict = TRUE)
 #> Error:
-#> ! The settings do not match the database, so they were not applied:
-#> ✖ lookup_version: "ICD-10" has no version "UKB v9" (registered: "UKB v4").
-#> ℹ Use `strict = FALSE` to apply them with a warning.
+#> ! This settings file does not match the database, so it was not applied:
+#> ✖ ICD-10 (lookup): the database has no version "UKB v9" (it has "UKB v4").
+#> ℹ Use `strict = FALSE` to apply it with a warning.
 ```
 
 The file’s `provenance` (when and from what it was written) is for

@@ -133,7 +133,7 @@ without changing the session:</p>
 <span><span class="co">#&gt;   col_filters:</span></span>
 <span><span class="co">#&gt;     mapping Read v3 &gt; ICD-10: mapping_status: E</span></span>
 <span><span class="co">#&gt; Resolved: versions for 21 tables (applied with `pinned = TRUE`)</span></span>
-<span><span class="co">#&gt; Written 2026-12-21T19:00:20Z from file14f4819d03649.duckdb with codeminer 0.2.0</span></span></code></pre></div>
+<span><span class="co">#&gt; Written 2026-12-21T23:24:08Z from file1512964fc45df.duckdb with codeminer 0.2.0</span></span></code></pre></div>
 <p><code><a href="../reference/codeminer_settings_file.html">use_codeminer_settings()</a></code> sets the options from a file.
 Put it in a recipe’s setup block:</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
@@ -164,18 +164,27 @@ as you change it.</li>
 <em>Save draft</em> downloads it.</li>
 <li>
 <em>Load</em> reads a file into the draft, so you can review it
-before <em>Apply to session</em>. Turn on <em>Load pinned versions</em>
-first to load the versions and filters every table used when the file
-was written (see below).</li>
+before <em>Apply to session</em>. Choose first what it takes from the
+file. <em>Changes only (as set)</em>, the default, takes what the file’s
+author changed and puts every other table on this database’s latest
+version and default filters. <em>Exact copy (pinned)</em> takes every
+table as it was when the file was written, which reproduces the author’s
+results (see below). Both replace the whole draft.</li>
 </ul>
 <p>A file that does not match the database is reported in the app, as it
 is by <code><a href="../reference/codeminer_settings_file.html">use_codeminer_settings()</a></code>. The app can only show what
-the database registers, so the draft differs from the file in two ways,
-both named when the file is loaded: a table whose version is not
-registered is put on its latest version, and a filter value that is not
-registered is left out. Such a value matches no rows, so leaving it out
-changes no result, and a column left with no value still keeps no rows.
-<code><a href="../reference/codeminer_settings_file.html">use_codeminer_settings()</a></code> sets both as written.</p>
+the database registers, so the draft differs from the file in three
+ways, each named when the file is loaded: a table whose version is not
+registered is put on its latest version, a filter value that is not
+registered is left out, and so is a filter on a column the table
+registers no filter for. An unregistered value matches no rows, so
+leaving it out changes no result, and a column left with no value still
+keeps no rows. A column that is left out is no longer filtered on, so
+results can change. <code><a href="../reference/codeminer_settings_file.html">use_codeminer_settings()</a></code> sets all three
+as written.</p>
+<p>A column’s values are written in the order the table registers them,
+whatever order they were given in, so two files with the same selection
+read the same.</p>
 </div>
 <div class="section level2">
 <h2 id="pinned-or-not">Pinned or not<a class="anchor" aria-label="anchor" href="#pinned-or-not"></a>
@@ -191,9 +200,10 @@ follows the database as new versions are added.</li>
 was written: its version and its filters in full.</li>
 </ul>
 <p><code><a href="../reference/codeminer_settings_file.html">use_codeminer_settings()</a></code> applies <code>settings</code>
-by default, and says which tables now resolve differently from
-<code>resolved</code>, for example because a newer release has been
-added. Leave the file unpinned to:</p>
+by default, and warns, naming each table that is no longer as
+<code>resolved</code> records it, for example because a newer release
+has been added. The warning has class
+<code>codeminer_settings_drift</code>. Leave the file unpinned to:</p>
 <ul>
 <li>refresh a codelist on a new release, keeping your choices but taking
 the latest version of everything else;</li>
@@ -223,7 +233,7 @@ the session keeps its settings:</p>
 <span><span class="st">  "settings": {"col_filters": {"lookup": {"ICD-10": ["E"]}}}}'</span>, <span class="va">bad</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/codeminer_settings_file.html">use_codeminer_settings</a></span><span class="op">(</span><span class="va">bad</span><span class="op">)</span></span>
 <span><span class="co">#&gt; <span style="color: #BBBB00; font-weight: bold;">Error</span><span style="font-weight: bold;">:</span></span></span>
-<span><span class="co">#&gt; <span style="color: #BBBB00;">!</span> <span style="color: #0000BB;">/tmp/RtmpQZGBRS/file14f486c678ff0.json</span> is not a valid codeminer</span></span>
+<span><span class="co">#&gt; <span style="color: #BBBB00;">!</span> <span style="color: #0000BB;">/tmp/RtmpowcfMv/file151292ca02e2b.json</span> is not a valid codeminer</span></span>
 <span><span class="co">#&gt;   settings file.</span></span>
 <span><span class="co">#&gt; <span style="color: #BB0000;">✖</span> <span style="color: #00BB00;">settings$col_filters$lookup$ICD-10</span> must be an object or `null`.</span></span></code></pre></div>
 <p>Entries the database does not register (a code type, a version or a
@@ -235,10 +245,9 @@ selects for that table:</p>
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/writeLines.html" class="external-link">writeLines</a></span><span class="op">(</span><span class="st">'{"format": "codeminer_settings", "format_version": 1,</span></span>
 <span><span class="st">  "settings": {"lookup_version": {"ICD-10": "UKB v9"}}}'</span>, <span class="va">bad</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/codeminer_settings_file.html">use_codeminer_settings</a></span><span class="op">(</span><span class="va">bad</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Warning: <span style="color: #BBBB00;">!</span> Some settings do not match the database's registered tables:</span></span>
-<span><span class="co">#&gt; <span style="color: #BB0000;">✖</span> lookup_version: "ICD-10" has no version "UKB v9" (registered: "UKB v4").</span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> An unknown table is ignored and an unknown version errors at the query. An</span></span>
-<span><span class="co">#&gt;   unknown value matches no rows.</span></span></code></pre></div>
+<span><span class="co">#&gt; Warning: <span style="color: #BBBB00;">!</span> This settings file does not fully match the database:</span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">✖</span> ICD-10 (lookup): the database has no version "UKB v9" (it has "UKB v4"). It</span></span>
+<span><span class="co">#&gt;   is set as written, so queries of this table will error.</span></span></code></pre></div>
 <p>A database may also filter a column that it did not when the file was
 written, such as a new status column with a restrictive default. A
 table’s filters in the file replace its defaults as a whole, so that
@@ -253,9 +262,9 @@ new column would go unfiltered:</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/codeminer_settings_file.html">use_codeminer_settings</a></span><span class="op">(</span><span class="va">bad</span>, strict <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="co">#&gt; <span style="color: #BBBB00; font-weight: bold;">Error</span><span style="font-weight: bold;">:</span></span></span>
-<span><span class="co">#&gt; <span style="color: #BBBB00;">!</span> The settings do not match the database, so they were not applied:</span></span>
-<span><span class="co">#&gt; <span style="color: #BB0000;">✖</span> lookup_version: "ICD-10" has no version "UKB v9" (registered: "UKB v4").</span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Use `strict = FALSE` to apply them with a warning.</span></span></code></pre></div>
+<span><span class="co">#&gt; <span style="color: #BBBB00;">!</span> This settings file does not match the database, so it was not applied:</span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">✖</span> ICD-10 (lookup): the database has no version "UKB v9" (it has "UKB v4").</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Use `strict = FALSE` to apply it with a warning.</span></span></code></pre></div>
 <p>The file’s <code>provenance</code> (when and from what it was
 written) is for people. It is never checked, but
 <code><a href="../reference/codeminer_settings_file.html">use_codeminer_settings()</a></code> says when the file was written

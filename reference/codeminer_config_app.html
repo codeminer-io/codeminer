@@ -116,12 +116,20 @@ defaults are listed above it and marked with a dot.</p></li>
 <li><p><strong>Settings file</strong>: the draft as a settings file (see
 <code><a href="codeminer_settings_file.html">write_codeminer_settings()</a></code>), which <strong>Save draft</strong> downloads. <strong>Load</strong>
 reads a settings file into the draft, so nothing changes until you
-apply it; with <strong>Load pinned versions</strong> on, it loads the versions and
-filters every table used when the file was written. The draft holds
+apply it. Choose first what Load takes from the file: <strong>Changes only
+(as set)</strong>, the default, takes what the file's author changed and puts
+every other table on this database's latest version and default
+filters; <strong>Exact copy (pinned)</strong> takes every table as it was when the
+file was written, which reproduces the author's results. These are
+<code>pinned = FALSE</code> and <code>pinned = TRUE</code> in <code><a href="codeminer_settings_file.html">use_codeminer_settings()</a></code>. Both
+replace the whole draft. The draft holds
 only what the database registers, so a table whose version in the file
-is not registered is put on its latest version, and a filter value
-that is not registered is left out. Both are reported when the file is
-loaded. A left-out value matched no rows, so results are the same.</p></li>
+is not registered is put on its latest version, a filter value that is
+not registered is left out, and so is a filter on a column the table
+registers no filter for. All three are reported when the file is
+loaded. A left-out value matched no rows, so results are the same; a
+left-out column is no longer filtered on, so results can differ from
+<code><a href="codeminer_settings_file.html">use_codeminer_settings()</a></code>, which sets it as written.</p></li>
 </ul><p>Below them is a tab for each table type and, within it, a tab for each
 table, with its version and its registered filter values. <code>"latest"</code>
 leaves a table on its latest version, shown alongside. The <strong>Don't filter</strong>

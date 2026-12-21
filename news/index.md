@@ -2,6 +2,61 @@
 
 ## codeminer 0.2.0
 
+- [`codeminer_config_app()`](https://codeminer-io.github.io/codeminer/reference/codeminer_config_app.md)
+  now says in plain words what Load takes from a settings file. The
+  “Load pinned versions” switch is replaced by two choices, each with a
+  description: **Changes only (as set)**, the default, and **Exact copy
+  (pinned)**. They are `pinned = FALSE` and `pinned = TRUE` in
+  [`use_codeminer_settings()`](https://codeminer-io.github.io/codeminer/reference/codeminer_settings_file.md).
+  A line beneath says that both replace the whole draft. Loading a file
+  with no `resolved` record as an exact copy now explains why it cannot,
+  and what to do. The app’s other messages say “the database does not
+  have” a version or value where they said it “does not register” one
+  ([\#235](https://github.com/codeminer-io/codeminer/issues/235)).
+
+- [`use_codeminer_settings()`](https://codeminer-io.github.io/codeminer/reference/codeminer_settings_file.md)
+  now warns, where it used to give a message, when a file applied with
+  `pinned = FALSE` leaves a table on a different version or different
+  filters from those the file recorded when it was written. A message is
+  easy to miss in a script, and results then differ from the author’s
+  without notice. The warning has class `codeminer_settings_drift`, so
+  it can be handled or silenced by class. `pinned = FALSE` stays the
+  default, and nothing that is set has changed
+  ([\#236](https://github.com/codeminer-io/codeminer/issues/236)).
+
+- The warning given when a settings file does not match the database is
+  reworded. Each line now says what does not match and what was done
+  about it, as in
+  `mv (lookup): the database has no version "v9" (it has "v1", "v2"). The latest version is used instead.`
+  The closing paragraph that listed every rule, whichever applied, has
+  gone. This covers
+  [`use_codeminer_settings()`](https://codeminer-io.github.io/codeminer/reference/codeminer_settings_file.md)
+  and loading a file into
+  [`codeminer_config_app()`](https://codeminer-io.github.io/codeminer/reference/codeminer_config_app.md).
+  A table named for both a version and a filter that the database does
+  not have is now reported once
+  ([\#238](https://github.com/codeminer-io/codeminer/issues/238)).
+
+- Loading a settings file into
+  [`codeminer_config_app()`](https://codeminer-io.github.io/codeminer/reference/codeminer_config_app.md)
+  now says when it leaves out a filter on a column the table registers
+  no filter for. The app draws only registered filter columns, so such a
+  column never reached the draft, and the table was then not filtered on
+  it, with no message.
+  [`use_codeminer_settings()`](https://codeminer-io.github.io/codeminer/reference/codeminer_settings_file.md)
+  sets the column as written, so the two could give different results
+  without saying so
+  ([\#238](https://github.com/codeminer-io/codeminer/issues/238)).
+
+- A column’s filter values are now kept in the order the table registers
+  them: in the app’s draft when a file is loaded, and in the file
+  [`write_codeminer_settings()`](https://codeminer-io.github.io/codeminer/reference/codeminer_settings_file.md)
+  writes. The values selected are the same. Before, the file written
+  from the app could differ according to which tables had been opened,
+  and a file written from the console followed the order the values were
+  typed in
+  ([\#238](https://github.com/codeminer-io/codeminer/issues/238)).
+
 - A session whose version option names a version the database does not
   register is now described as it is. Queries of such a table error, but
   three reports treated it as being on its latest version

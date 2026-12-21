@@ -65,13 +65,23 @@ button, folds away, and can be resized from its corner:
 - **Settings file**: the draft as a settings file (see
   [`write_codeminer_settings()`](https://codeminer-io.github.io/codeminer/reference/codeminer_settings_file.md)),
   which **Save draft** downloads. **Load** reads a settings file into
-  the draft, so nothing changes until you apply it; with **Load pinned
-  versions** on, it loads the versions and filters every table used when
-  the file was written. The draft holds only what the database
+  the draft, so nothing changes until you apply it. Choose first what
+  Load takes from the file: **Changes only (as set)**, the default,
+  takes what the file's author changed and puts every other table on
+  this database's latest version and default filters; **Exact copy
+  (pinned)** takes every table as it was when the file was written,
+  which reproduces the author's results. These are `pinned = FALSE` and
+  `pinned = TRUE` in
+  [`use_codeminer_settings()`](https://codeminer-io.github.io/codeminer/reference/codeminer_settings_file.md).
+  Both replace the whole draft. The draft holds only what the database
   registers, so a table whose version in the file is not registered is
-  put on its latest version, and a filter value that is not registered
-  is left out. Both are reported when the file is loaded. A left-out
-  value matched no rows, so results are the same.
+  put on its latest version, a filter value that is not registered is
+  left out, and so is a filter on a column the table registers no filter
+  for. All three are reported when the file is loaded. A left-out value
+  matched no rows, so results are the same; a left-out column is no
+  longer filtered on, so results can differ from
+  [`use_codeminer_settings()`](https://codeminer-io.github.io/codeminer/reference/codeminer_settings_file.md),
+  which sets it as written.
 
 Below them is a tab for each table type and, within it, a tab for each
 table, with its version and its registered filter values. `"latest"`
