@@ -422,7 +422,7 @@ use_codeminer_settings("settings.json")
 `write_codeminer_settings("settings.json")` writes the session's settings, and
 the app's *Save draft* and *Load* buttons save and load the same files. A file
 also records the version every table used when it was written, so
-`use_codeminer_settings("settings.json", pinned = TRUE)` reruns a recipe
+`use_codeminer_settings("settings.json", apply = "full")` reruns a recipe
 exactly. See `vignette("settings-files")`.
 
 ```{r cleanup, include = FALSE}

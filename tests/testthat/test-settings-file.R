@@ -3,7 +3,7 @@ fixture <- function(name) {
 }
 
 settings_of <- function(name) {
-  read_codeminer_settings(fixture(name))$settings
+  read_codeminer_settings(fixture(name))$changes
 }
 
 clear_settings_options <- function(.envir = parent.frame()) {
@@ -102,7 +102,7 @@ test_that("an empty table entry is kept, and leaves its columns unfiltered", {
   written <- withr::local_tempfile(fileext = ".json")
   write_codeminer_settings(written)
   x <- read_codeminer_settings(written)
-  expect_identical(x$resolved$col_filters$lookup$mv, list(module = NA))
+  expect_identical(x$full$col_filters$lookup$mv, list(module = NA))
   expect_match(read_settings_text(written), '"mv": {}', fixed = TRUE)
 })
 
@@ -130,7 +130,7 @@ test_that("identifiers are strings, and large numbers are refused", {
     class = "codeminer_settings_number"
   )
   expect_identical(
-    small$settings$col_filters$lookup[["SNOMED CT"]]$active_concept,
+    small$changes$col_filters$lookup[["SNOMED CT"]]$active_concept,
     "1"
   )
 })
@@ -162,7 +162,7 @@ test_that("a version without its table is refused, and \"latest\" is not", {
   bad <- withr::local_tempfile(fileext = ".json")
   writeLines(
     '{"format": "codeminer_settings", "format_version": 1,
-      "settings": {}, "resolved": {"map_version": "UKB v4"}}',
+      "changes": {}, "full": {"map_version": "UKB v4"}}',
     bad
   )
   expect_error(
@@ -173,7 +173,7 @@ test_that("a version without its table is refused, and \"latest\" is not", {
   )
   writeLines(
     '{"format": "codeminer_settings", "format_version": 1,
-      "settings": {"lookup_version": ["UKB v4"]}}',
+      "changes": {"lookup_version": ["UKB v4"]}}',
     bad
   )
   expect_error(
@@ -253,7 +253,7 @@ test_that("files that are not settings files are refused", {
   )
   writeLines(
     '{"format": "codeminer_settings", "format_version": 1,
-      "settings": {"lookup_version": null}}',
+      "changes": {"lookup_version": null}}',
     bad
   )
   expect_error(
@@ -262,7 +262,7 @@ test_that("files that are not settings files are refused", {
   )
   writeLines(
     '{"format": "codeminer_settings", "format_version": 1,
-      "settings": {"col_filters": {"lookup": {"ICD-10": ["x"]}}}}',
+      "changes": {"col_filters": {"lookup": {"ICD-10": ["x"]}}}}',
     bad
   )
   expect_error(
@@ -271,15 +271,34 @@ test_that("files that are not settings files are refused", {
   )
 })
 
-test_that("the example file reads both layers and prints", {
+test_that("the example file reads `changes` and `full`, and prints", {
   settings <- read_codeminer_settings(fixture("example.json"))
   expect_s3_class(settings, "codeminer_settings")
   expect_identical(
-    settings$resolved$col_filters$lookup[["SNOMED CT"]]$moduleId_concept,
+    settings$full$col_filters$lookup[["SNOMED CT"]]$moduleId_concept,
     c("999000011000001104", "900000000000207008")
   )
   expect_identical(settings$provenance$source, "codeminer.duckdb")
   expect_output(print(settings), "SNOMED CT on one release")
+})
+
+test_that("a file under the earlier names for the two sets is refused", {
+  expect_error(
+    parse_settings_json(
+      '{"format": "codeminer_settings", "format_version": 1, "settings": {}}'
+    ) |>
+      suppressWarnings(),
+    "has no changes",
+    class = "codeminer_settings_invalid"
+  )
+})
+
+test_that("`apply` takes only the two sets' names", {
+  expect_error(
+    use_codeminer_settings(fixture("example.json"), apply = "pinned"),
+    "must be one of"
+  )
+  expect_error(use_codeminer_settings(fixture("example.json"), pinned = TRUE))
 })
 
 test_that("the fixtures follow the JSON Schema", {
@@ -357,12 +376,12 @@ test_that("NA at every level round-trips", {
 
   withr::local_options(codeminer.col_filters = NA)
   write_codeminer_settings(path)
-  expect_identical(read_codeminer_settings(path)$settings$col_filters, NA)
+  expect_identical(read_codeminer_settings(path)$changes$col_filters, NA)
 
   withr::local_options(codeminer.col_filters = list(lookup = list(mv = NA)))
   write_codeminer_settings(path, overwrite = TRUE)
   expect_identical(
-    read_codeminer_settings(path)$settings$col_filters,
+    read_codeminer_settings(path)$changes$col_filters,
     list(lookup = list(mv = NA))
   )
 })
@@ -373,13 +392,13 @@ test_that("a session on the defaults writes empty settings", {
   path <- withr::local_tempfile(fileext = ".json")
   write_codeminer_settings(path)
   settings <- read_codeminer_settings(path)
-  expect_identical(settings$settings, list())
-  expect_identical(settings$resolved$lookup_version, c(mv = "v2"))
+  expect_identical(settings$changes, list())
+  expect_identical(settings$full$lookup_version, c(mv = "v2"))
   expect_identical(
-    settings$resolved$col_filters,
+    settings$full$col_filters,
     list(lookup = list(mv = list(module = c("m1", "m3"))))
   )
-  expect_match(read_settings_text(path), '"settings": \\{\\}')
+  expect_match(read_settings_text(path), '"changes": \\{\\}')
 })
 
 test_that("the writer produces the example files for writers exactly", {
@@ -400,8 +419,8 @@ test_that("the writer produces the example files for writers exactly", {
     )
     # Only provenance values are masked
     expect_identical(
-      read_codeminer_settings(path)[c("settings", "resolved")],
-      read_codeminer_settings(written_fixture(name))[c("settings", "resolved")]
+      read_codeminer_settings(path)[c("changes", "full")],
+      read_codeminer_settings(written_fixture(name))[c("changes", "full")]
     )
   })
 })
@@ -448,8 +467,8 @@ test_that("files are sorted, end in a newline and hold no paths", {
       "format",
       "format_version",
       "description",
-      "settings",
-      "resolved",
+      "changes",
+      "full",
       "provenance"
     )
   )
@@ -494,7 +513,7 @@ test_that("every object below the top level of a file has sorted keys", {
     purrr::list_c(ptype = character())
   expect_identical(checked, character())
   expect_identical(
-    names(doc$settings$col_filters$lookup$mv),
+    names(doc$changes$col_filters$lookup$mv),
     c("description", "module")
   )
 })
@@ -524,7 +543,7 @@ test_that("metadata from another source can be used", {
   )
   settings <- read_codeminer_settings(path)
   expect_identical(settings$provenance$source, "https://example.org")
-  expect_identical(settings$resolved$lookup_version, c(mv = "v2"))
+  expect_identical(settings$full$lookup_version, c(mv = "v2"))
   expect_message(
     use_codeminer_settings(
       settings,
@@ -567,7 +586,7 @@ test_that("unregistered entries warn when the file is used, not at the query", {
   clear_settings_options()
   path <- withr::local_tempfile(fileext = ".json")
   writeLines(
-    '{"format": "codeminer_settings", "format_version": 1, "settings": {
+    '{"format": "codeminer_settings", "format_version": 1, "changes": {
       "lookup_version": {"mv": "v9", "nope": "v1"},
       "col_filters": {"lookup": {"mv": {"module": ["m1", "m9"]}}}}}',
     path
@@ -596,7 +615,7 @@ test_that("the warning says what happens to unregistered entries when used", {
     path <- withr::local_tempfile(fileext = ".json")
     writeLines(
       paste0(
-        '{"format": "codeminer_settings", "format_version": 1, "settings": ',
+        '{"format": "codeminer_settings", "format_version": 1, "changes": ',
         settings,
         "}"
       ),
@@ -611,7 +630,7 @@ test_that("the warning says what happens to unregistered entries when used", {
   path <- withr::local_tempfile(fileext = ".json")
   writeLines(
     '{"format": "codeminer_settings", "format_version": 1,
-      "settings": {"lookup_version": {"mv": "v9"}}}',
+      "changes": {"lookup_version": {"mv": "v9"}}}',
     path
   )
   warning <- tryCatch(
@@ -696,27 +715,27 @@ test_that("filter values are checked against the version the file selects", {
   path <- withr::local_tempfile(fileext = ".json")
   # m3 is registered in v2 only
   writeLines(
-    '{"format": "codeminer_settings", "format_version": 1, "settings": {
+    '{"format": "codeminer_settings", "format_version": 1, "changes": {
       "lookup_version": {"mv": "v1"},
       "col_filters": {"lookup": {"mv": {"module": ["m3"]}}}}}',
     path
   )
   expect_warning(use_codeminer_settings(path), "m3")
   writeLines(
-    '{"format": "codeminer_settings", "format_version": 1, "settings": {
+    '{"format": "codeminer_settings", "format_version": 1, "changes": {
       "col_filters": {"lookup": {"mv": {"module": ["m3"]}}}}}',
     path
   )
   expect_no_warning(use_codeminer_settings(path))
 })
 
-test_that("pinned applies what every table resolved to", {
+test_that("apply = \"full\" applies every table as it was written", {
   local_multi_version_lookup()
   clear_settings_options()
   path <- withr::local_tempfile(fileext = ".json")
   write_codeminer_settings(path)
 
-  use_codeminer_settings(path, pinned = TRUE)
+  use_codeminer_settings(path, apply = "full")
   expect_identical(getOption("codeminer.lookup_version"), c(mv = "v2"))
   expect_identical(
     getOption("codeminer.col_filters"),
@@ -729,9 +748,9 @@ test_that("pinned applies what every table resolved to", {
   )
 })
 
-test_that("a file without a resolved layer cannot be pinned", {
+test_that("a file without full settings cannot be applied in full", {
   expect_error(
-    use_codeminer_settings(fixture("absent.json"), pinned = TRUE),
+    use_codeminer_settings(fixture("absent.json"), apply = "full"),
     class = "codeminer_settings_invalid"
   )
 })
@@ -744,7 +763,7 @@ test_that("tables that now resolve differently are reported", {
   withr::local_options(codeminer.lookup_version = c(mv = "v1"))
   write_codeminer_settings(path)
   doc <- jsonlite::parse_json(read_settings_text(path))
-  doc$settings <- rlang::set_names(list(), character())
+  doc$changes <- rlang::set_names(list(), character())
   write_settings_text(
     jsonlite::toJSON(doc, auto_unbox = TRUE, null = "null", pretty = TRUE),
     path
@@ -756,13 +775,13 @@ test_that("tables that now resolve differently are reported", {
     "\"v1\" then, \"v2\" now",
     class = "codeminer_settings_drift"
   )
-  expect_no_warning(use_codeminer_settings(path, pinned = TRUE))
-  expect_no_message(use_codeminer_settings(path, pinned = TRUE))
+  expect_no_warning(use_codeminer_settings(path, apply = "full"))
+  expect_no_message(use_codeminer_settings(path, apply = "full"))
   expect_identical(getOption("codeminer.lookup_version"), c(mv = "v1"))
 })
 
-# A file whose two layers each give "mv" a version, or `NULL` for none
-write_version_file <- function(settings, resolved, .envir = parent.frame()) {
+# A file whose `changes` and `full` each give "mv" a version, or `NULL` for none
+write_version_file <- function(changes, full, .envir = parent.frame()) {
   path <- withr::local_tempfile(fileext = ".json", .local_envir = .envir)
   layer <- function(version) {
     if (is.null(version)) {
@@ -773,10 +792,10 @@ write_version_file <- function(settings, resolved, .envir = parent.frame()) {
   }
   writeLines(
     paste0(
-      '{"format": "codeminer_settings", "format_version": 1, "settings": ',
-      layer(settings),
-      ', "resolved": ',
-      layer(resolved),
+      '{"format": "codeminer_settings", "format_version": 1, "changes": ',
+      layer(changes),
+      ', "full": ',
+      layer(full),
       "}"
     ),
     path
@@ -832,9 +851,9 @@ test_that("a file written from a session on an unregistered version says so", {
   file <- read_codeminer_settings(path)
   # The record of what was in force is the version held, and no filters:
   # not the latest version and its filters, which no query used
-  expect_identical(file$settings$lookup_version, c(mv = "v9"))
-  expect_identical(file$resolved$lookup_version, c(mv = "v9"))
-  expect_null(file$resolved$col_filters)
+  expect_identical(file$changes$lookup_version, c(mv = "v9"))
+  expect_identical(file$full$lookup_version, c(mv = "v9"))
+  expect_null(file$full$col_filters)
 })
 
 test_that("a file written from a session on registered versions does not warn", {
@@ -881,7 +900,7 @@ test_that("values are not checked against another version than the one set", {
   )
 })
 
-test_that("the drift report does not offer pinned for an unregistered version", {
+test_that("the drift report does not offer full for an unregistered version", {
   local_multi_version_lookup()
   clear_settings_options()
   report <- function(path) {
@@ -902,7 +921,7 @@ test_that("the drift report does not offer pinned for an unregistered version", 
   expect_match(withdrawn, "version \"v9\" then, \"v2\" now", fixed = TRUE)
   expect_match(
     withdrawn,
-    "does not register for: mv (lookup). i `pinned = TRUE` would set that version",
+    "does not register for: mv (lookup). i `apply = \"full\"` would set that version",
     fixed = TRUE
   )
   expect_no_match(withdrawn, "to apply the settings exactly as they were")
@@ -911,7 +930,7 @@ test_that("the drift report does not offer pinned for an unregistered version", 
   kept <- report(write_version_file(NULL, "v1"))
   expect_match(
     kept,
-    "Use `pinned = TRUE` to apply the settings exactly as they were"
+    "Use `apply = \"full\"` to apply the settings exactly as they were"
   )
 })
 
@@ -964,7 +983,7 @@ test_that("the drift report never says an unregistered version is on latest", {
   )
 
   # Pinned, the record is set as written and there is no report
-  expect_identical(drift_report(path, pinned = TRUE), character())
+  expect_identical(drift_report(path, apply = "full"), character())
   expect_identical(getOption("codeminer.lookup_version"), c(mv = "v9"))
   expect_mv_query_errors()
 })
@@ -983,9 +1002,9 @@ test_that("the filters of a table on an unregistered version are not compared", 
   }
   writeLines(
     paste0(
-      '{"format": "codeminer_settings", "format_version": 1, "settings": ',
+      '{"format": "codeminer_settings", "format_version": 1, "changes": ',
       layer("m1"),
-      ', "resolved": ',
+      ', "full": ',
       layer("m2"),
       "}"
     ),
@@ -1049,7 +1068,7 @@ test_that("one function says what settings select and what is registered", {
   as_written <- config_settings_records(tables, settings, "error")[[table$id]]
   expect_identical(as_written$version, "v9")
   expect_identical(
-    settings_resolved(tables, list(as_written) |> rlang::set_names(table$id)),
+    settings_full(tables, list(as_written) |> rlang::set_names(table$id)),
     list(lookup_version = c(mv = "v9"))
   )
   on_latest <- config_settings_records(tables, settings, "latest")[[table$id]]
@@ -1076,7 +1095,7 @@ add_v3_with_status <- function() {
   ))
 }
 
-test_that("resolved keeps the columns it leaves unfiltered", {
+test_that("full keeps the columns it leaves unfiltered", {
   local_multi_version_lookup()
   clear_settings_options()
   withr::local_options(
@@ -1085,9 +1104,9 @@ test_that("resolved keeps the columns it leaves unfiltered", {
   path <- withr::local_tempfile(fileext = ".json")
   write_codeminer_settings(path)
   x <- read_codeminer_settings(path)
-  expect_identical(x$resolved$col_filters$lookup$mv, list(module = NA))
+  expect_identical(x$full$col_filters$lookup$mv, list(module = NA))
   # The settings layer drops it, as the options do
-  expect_length(x$settings$col_filters$lookup$mv, 0)
+  expect_length(x$changes$col_filters$lookup$mv, 0)
 })
 
 test_that("columns the database now filters by default are reported", {
@@ -1114,7 +1133,7 @@ test_that("columns the database now filters by default are reported", {
   )
 
   # Pinned to v2, which has no status column
-  expect_no_warning(use_codeminer_settings(path, pinned = TRUE))
+  expect_no_warning(use_codeminer_settings(path, apply = "full"))
 })
 
 test_that("strict refuses mismatches and sets nothing", {
@@ -1140,7 +1159,7 @@ test_that("strict refuses mismatches and sets nothing", {
   bad <- withr::local_tempfile(fileext = ".json")
   writeLines(
     '{"format": "codeminer_settings", "format_version": 1,
-      "settings": {"lookup_version": {"mv": "v9"}}}',
+      "changes": {"lookup_version": {"mv": "v9"}}}',
     bad
   )
   expect_error(
@@ -1389,14 +1408,14 @@ test_that("a column's values are put in the order its table registers them", {
     write_codeminer_settings(path)
     file <- read_codeminer_settings(path)
     list(
-      settings = file$settings$col_filters$lookup$mv$module,
-      resolved = file$resolved$col_filters$lookup$mv$module
+      changes = file$changes$col_filters$lookup$mv$module,
+      full = file$full$col_filters$lookup$mv$module
     )
   }
   expect_identical(written(c("m3", "m1")), written(c("m1", "m3")))
   expect_identical(
     written(c("m3", "m1")),
-    list(settings = c("m1", "m3"), resolved = c("m1", "m3"))
+    list(changes = c("m1", "m3"), full = c("m1", "m3"))
   )
 })
 
@@ -1451,7 +1470,7 @@ test_that("using a file sets unregistered filter values as written", {
   clear_settings_options()
   path <- withr::local_tempfile(fileext = ".json")
   writeLines(
-    '{"format": "codeminer_settings", "format_version": 1, "settings": {
+    '{"format": "codeminer_settings", "format_version": 1, "changes": {
       "col_filters": {"lookup": {"mv": {"module": ["m1", "m9"]}}}}}',
     path
   )
@@ -1467,7 +1486,11 @@ test_that("using a file sets unregistered filter values as written", {
     getOption("codeminer.col_filters"),
     list(lookup = list(mv = list(module = c("m1", "m9"))))
   )
-  suppressWarnings(use_codeminer_settings(path, pinned = FALSE, strict = FALSE))
+  suppressWarnings(use_codeminer_settings(
+    path,
+    apply = "changes",
+    strict = FALSE
+  ))
   expect_error(
     use_codeminer_settings(path, strict = TRUE),
     class = "codeminer_settings_unmatched"
@@ -1537,12 +1560,12 @@ test_that("a file can be named as something other than its path", {
     message_for(""),
     message_for('{"format": "other"}'),
     message_for(
-      '{"format": "codeminer_settings", "format_version": 9, "settings": {}}',
+      '{"format": "codeminer_settings", "format_version": 9, "changes": {}}',
       class = "codeminer_settings_too_new"
     ),
     message_for(
       '{"format": "codeminer_settings", "format_version": 1,
-        "settings": {"lookup_version": null}}'
+        "changes": {"lookup_version": null}}'
     )
   )
   expect_match(messages, "chosen.json", fixed = TRUE)
@@ -1562,7 +1585,7 @@ test_that("a file can be named as something other than its path", {
   # The result still records where it was read from, and the exported
   # function names the path it was given
   writeLines(
-    '{"format": "codeminer_settings", "format_version": 1, "settings": {}}',
+    '{"format": "codeminer_settings", "format_version": 1, "changes": {}}',
     path
   )
   expect_identical(read_settings_file(path, name = "chosen.json")$path, path)

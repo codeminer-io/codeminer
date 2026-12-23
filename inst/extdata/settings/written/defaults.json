@@ -1,8 +1,8 @@
 {
   "format": "codeminer_settings",
   "format_version": 1,
-  "settings": {},
-  "resolved": {
+  "changes": {},
+  "full": {
     "col_filters": {
       "mapping": {
         "Read v2 > ICD-10": {

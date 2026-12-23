@@ -2,7 +2,7 @@
   "format": "codeminer_settings",
   "format_version": 1,
   "description": "SNOMED CT on one release, with inactive relationships kept",
-  "settings": {
+  "changes": {
     "col_filters": {
       "relationship": {
         "SNOMED CT": null
@@ -15,7 +15,7 @@
       "SNOMED CT": "uk_sct2mo_43.1.0"
     }
   },
-  "resolved": {
+  "full": {
     "col_filters": {
       "lookup": {
         "SNOMED CT": {
