@@ -82,7 +82,7 @@ and read by any program. See <code><a href="../articles/settings-files.html">vig
 <span></span>
 <span><span class="fu">use_codeminer_settings</span><span class="op">(</span></span>
 <span>  <span class="va">x</span>,</span>
-<span>  pinned <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  apply <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"changes"</span>, <span class="st">"full"</span><span class="op">)</span>,</span>
 <span>  strict <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  metadata <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  database <span class="op">=</span> <span class="cn">NULL</span></span>
@@ -125,9 +125,11 @@ the provenance, or a named list from another source (see below).</p></dd>
 <code>read_codeminer_settings()</code>.</p></dd>
 
 
-<dt id="arg-pinned">pinned<a class="anchor" aria-label="anchor" href="#arg-pinned"></a></dt>
-<dd><p>If <code>TRUE</code>, apply the versions and filters every table used
-when the file was written (<code>resolved</code>), rather than the settings as set.</p></dd>
+<dt id="arg-apply">apply<a class="anchor" aria-label="anchor" href="#arg-apply"></a></dt>
+<dd><p>Which of the file's two sets of settings to apply:
+<code>"changes"</code> (the default), what was changed from the database's
+defaults, or <code>"full"</code>, the version and filters of every table as they
+were when the file was written.</p></dd>
 
 
 <dt id="arg-strict">strict<a class="anchor" aria-label="anchor" href="#arg-strict"></a></dt>
@@ -141,7 +143,7 @@ database to check against.</p></dd>
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p><code>write_codeminer_settings()</code> returns <code>path</code> invisibly.
 <code>read_codeminer_settings()</code> returns a <code>codeminer_settings</code> object: a list
-with <code>settings</code>, <code>resolved</code>, <code>description</code>, <code>provenance</code> and <code>path</code>.
+with <code>changes</code>, <code>full</code>, <code>description</code>, <code>provenance</code> and <code>path</code>.
 <code>use_codeminer_settings()</code> returns the previous values of the four
 options invisibly, so <code>options(old)</code> restores them.</p>
     </div>
@@ -156,20 +158,22 @@ four: an option the file does not set is cleared, so the file is a
 complete statement of the settings.</p></li>
 </ul></div>
     <div class="section level2">
-    <h2 id="pinned-or-not">Pinned or not<a class="anchor" aria-label="anchor" href="#pinned-or-not"></a></h2>
+    <h2 id="changes-or-full">Changes or full<a class="anchor" aria-label="anchor" href="#changes-or-full"></a></h2>
 
 
-<p>A file holds the settings twice. <code>settings</code> is the options as set: a table
-left on <code>"latest"</code> or on its default filters is left out, so it follows the
-database as new versions are added. <code>resolved</code> records what every table
-used when the file was written: its version and its filters in full.</p>
-<p>By default <code>use_codeminer_settings()</code> applies <code>settings</code>, and warns (class
+<p>A file holds the settings twice. <code>changes</code> is what was changed from the
+database's defaults: a table left on <code>"latest"</code> or on its default filters
+is left out, so it follows the database as new versions are added. <code>full</code>
+is every table as it was when the file was written: its version and its
+filters, written out.</p>
+<p>By default <code>use_codeminer_settings()</code> applies <code>changes</code>, and warns (class
 <code>codeminer_settings_drift</code>) about any table that is then on a different
-version or different filters from those in <code>resolved</code>. Use this to refresh a
+version or different filters from those in <code>full</code>. Use this to refresh a
 codelist on a new release, or to share settings with a colleague whose
-database holds other versions. With <code>pinned = TRUE</code> it applies <code>resolved</code>
+database holds other versions. With <code>apply = "full"</code> it applies <code>full</code>
 instead, so every table uses the version and filters it used when the file
-was written: use this to reproduce or audit a result exactly.</p>
+was written, whatever the database's defaults are now: use this to
+reproduce or audit a result exactly.</p>
     </div>
     <div class="section level2">
     <h2 id="files-that-do-not-match-the-database">Files that do not match the database<a class="anchor" aria-label="anchor" href="#files-that-do-not-match-the-database"></a></h2>
@@ -183,11 +187,11 @@ related database can be used.</p>
 <p>A table's filters in the file replace its defaults as a whole, so a column
 the database has started filtering since the file was written would not be
 filtered. <code>use_codeminer_settings()</code> warns about these columns, using the
-file's <code>resolved</code> record to tell a new column from one the file leaves
+file's <code>full</code> settings to tell a new column from one the file leaves
 unfiltered on purpose.</p>
 <p><code>write_codeminer_settings()</code> records the session as it is. If a version
 option names a version the database does not register, queries of that
-table error, and the file says so: its <code>resolved</code> record holds that version
+table error, and the file says so: its <code>full</code> settings hold that version
 and no filters for the table, and writing warns.</p>
 <p>With <code>strict = TRUE</code>, any of these mismatches is an error and nothing is
 set. The file's <code>provenance</code> is for people: it is never checked, but
@@ -229,7 +233,7 @@ returns), with <code>source</code>, a short label for where it comes from, and
 <span class="r-in"><span><span class="fu">use_codeminer_settings</span><span class="op">(</span><span class="st">"settings.json"</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Exactly as the file was written, whatever "latest" now means</span></span></span>
-<span class="r-in"><span><span class="fu">use_codeminer_settings</span><span class="op">(</span><span class="st">"settings.json"</span>, pinned <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">use_codeminer_settings</span><span class="op">(</span><span class="st">"settings.json"</span>, apply <span class="op">=</span> <span class="st">"full"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">}</span> <span class="co"># }</span></span></span>
 </code></pre></div>
     </div>

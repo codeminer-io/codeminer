@@ -66,12 +66,12 @@ button, folds away, and can be resized from its corner:
   [`write_codeminer_settings()`](https://codeminer-io.github.io/codeminer/reference/codeminer_settings_file.md)),
   which **Save draft** downloads. **Load** reads a settings file into
   the draft, so nothing changes until you apply it. Choose first what
-  Load takes from the file: **Changes only (as set)**, the default,
-  takes what the file's author changed and puts every other table on
-  this database's latest version and default filters; **Exact copy
-  (pinned)** takes every table as it was when the file was written,
-  which reproduces the author's results. These are `pinned = FALSE` and
-  `pinned = TRUE` in
+  Load takes from the file: **Changes only**, the default, takes what
+  the file's author changed and puts every other table on this
+  database's latest version and default filters; **Exact copy** takes
+  every table as it was when the file was written, which reproduces the
+  author's results. These are the file's `changes` and `full` settings,
+  `apply = "changes"` and `apply = "full"` in
   [`use_codeminer_settings()`](https://codeminer-io.github.io/codeminer/reference/codeminer_settings_file.md).
   Both replace the whole draft. The draft holds only what the database
   registers, so a table whose version in the file is not registered is

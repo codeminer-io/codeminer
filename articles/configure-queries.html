@@ -298,7 +298,7 @@ the latest version otherwise.</p>
 <span><span class="co">#&gt; [1] "latest"</span></span>
 <span><span class="fu"><a href="../reference/codeminer_status.html">codeminer_status</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Workbench active</span></span>
-<span><span class="co">#&gt;   Database: <span style="color: #0000BB;">/tmp/Rtmp9lPgtK/file1289060e34b03.duckdb</span></span></span>
+<span><span class="co">#&gt;   Database: <span style="color: #0000BB;">/tmp/RtmpWuJrfZ/file126c055a132da.duckdb</span></span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Option `codeminer.lookup_version`:</span></span>
 <span><span class="co">#&gt;   <span style="color: #0000BB;">"ICD-10"</span> = <span style="color: #0000BB;">"UKB v4"</span></span></span>
 <span></span>
@@ -715,7 +715,7 @@ instead:</p>
 session’s settings, and the app’s <em>Save draft</em> and <em>Load</em>
 buttons save and load the same files. A file also records the version
 every table used when it was written, so
-<code>use_codeminer_settings("settings.json", pinned = TRUE)</code>
+<code>use_codeminer_settings("settings.json", apply = "full")</code>
 reruns a recipe exactly. See
 <code><a href="../articles/settings-files.html">vignette("settings-files")</a></code>.</p>
 </div>

@@ -2,6 +2,22 @@
 
 ## codeminer 0.2.0
 
+- A settings file’s two sets of settings have plainer names: `changes`
+  (was `settings`) is what was changed from the database’s defaults, and
+  `full` (was `resolved`) is every table as it was when the file was
+  written.
+  [`read_codeminer_settings()`](https://codeminer-io.github.io/codeminer/reference/codeminer_settings_file.md)
+  returns them under the same names. The format has not been in a
+  release, so it stays at version 1, and a file written with the earlier
+  names is refused. The entries below use the earlier names.
+
+- [`use_codeminer_settings()`](https://codeminer-io.github.io/codeminer/reference/codeminer_settings_file.md)
+  gains `apply`, which names the set to apply: `apply = "changes"` (the
+  default) or `apply = "full"`. It replaces `pinned`, which is removed:
+  `pinned = TRUE` is now `apply = "full"`. In
+  [`codeminer_config_app()`](https://codeminer-io.github.io/codeminer/reference/codeminer_config_app.md)
+  the two Load choices are **Changes only** and **Exact copy**.
+
 - [`codeminer_config_app()`](https://codeminer-io.github.io/codeminer/reference/codeminer_config_app.md)
   now says in plain words what Load takes from a settings file. The
   “Load pinned versions” switch is replaced by two choices, each with a

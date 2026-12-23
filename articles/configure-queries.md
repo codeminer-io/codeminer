@@ -133,7 +133,7 @@ option_version("lookup", "Read v3")
 #> [1] "latest"
 codeminer_status()
 #> ℹ Workbench active
-#>   Database: /tmp/Rtmp9lPgtK/file1289060e34b03.duckdb
+#>   Database: /tmp/RtmpWuJrfZ/file126c055a132da.duckdb
 #> ℹ Option `codeminer.lookup_version`:
 #>   "ICD-10" = "UKB v4"
 
@@ -540,6 +540,7 @@ use_codeminer_settings("settings.json")
 `write_codeminer_settings("settings.json")` writes the session’s
 settings, and the app’s *Save draft* and *Load* buttons save and load
 the same files. A file also records the version every table used when it
-was written, so `use_codeminer_settings("settings.json", pinned = TRUE)`
-reruns a recipe exactly. See
+was written, so
+`use_codeminer_settings("settings.json", apply = "full")` reruns a
+recipe exactly. See
 [`vignette("settings-files")`](https://codeminer-io.github.io/codeminer/articles/settings-files.md).

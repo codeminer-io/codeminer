@@ -24,7 +24,7 @@ read_codeminer_settings(path)
 
 use_codeminer_settings(
   x,
-  pinned = FALSE,
+  apply = c("changes", "full"),
   strict = FALSE,
   metadata = NULL,
   database = NULL
@@ -65,10 +65,12 @@ use_codeminer_settings(
   A path to a settings file, or the result of
   `read_codeminer_settings()`.
 
-- pinned:
+- apply:
 
-  If `TRUE`, apply the versions and filters every table used when the
-  file was written (`resolved`), rather than the settings as set.
+  Which of the file's two sets of settings to apply: `"changes"` (the
+  default), what was changed from the database's defaults, or `"full"`,
+  the version and filters of every table as they were when the file was
+  written.
 
 - strict:
 
@@ -81,9 +83,9 @@ use_codeminer_settings(
 
 `write_codeminer_settings()` returns `path` invisibly.
 `read_codeminer_settings()` returns a `codeminer_settings` object: a
-list with `settings`, `resolved`, `description`, `provenance` and
-`path`. `use_codeminer_settings()` returns the previous values of the
-four options invisibly, so `options(old)` restores them.
+list with `changes`, `full`, `description`, `provenance` and `path`.
+`use_codeminer_settings()` returns the previous values of the four
+options invisibly, so `options(old)` restores them.
 
 ## Details
 
@@ -96,22 +98,22 @@ four options invisibly, so `options(old)` restores them.
   four: an option the file does not set is cleared, so the file is a
   complete statement of the settings.
 
-## Pinned or not
+## Changes or full
 
-A file holds the settings twice. `settings` is the options as set: a
-table left on `"latest"` or on its default filters is left out, so it
-follows the database as new versions are added. `resolved` records what
-every table used when the file was written: its version and its filters
-in full.
+A file holds the settings twice. `changes` is what was changed from the
+database's defaults: a table left on `"latest"` or on its default
+filters is left out, so it follows the database as new versions are
+added. `full` is every table as it was when the file was written: its
+version and its filters, written out.
 
-By default `use_codeminer_settings()` applies `settings`, and warns
+By default `use_codeminer_settings()` applies `changes`, and warns
 (class `codeminer_settings_drift`) about any table that is then on a
-different version or different filters from those in `resolved`. Use
-this to refresh a codelist on a new release, or to share settings with a
-colleague whose database holds other versions. With `pinned = TRUE` it
-applies `resolved` instead, so every table uses the version and filters
-it used when the file was written: use this to reproduce or audit a
-result exactly.
+different version or different filters from those in `full`. Use this to
+refresh a codelist on a new release, or to share settings with a
+colleague whose database holds other versions. With `apply = "full"` it
+applies `full` instead, so every table uses the version and filters it
+used when the file was written, whatever the database's defaults are
+now: use this to reproduce or audit a result exactly.
 
 ## Files that do not match the database
 
@@ -124,13 +126,13 @@ related database can be used.
 A table's filters in the file replace its defaults as a whole, so a
 column the database has started filtering since the file was written
 would not be filtered. `use_codeminer_settings()` warns about these
-columns, using the file's `resolved` record to tell a new column from
-one the file leaves unfiltered on purpose.
+columns, using the file's `full` settings to tell a new column from one
+the file leaves unfiltered on purpose.
 
 `write_codeminer_settings()` records the session as it is. If a version
 option names a version the database does not register, queries of that
-table error, and the file says so: its `resolved` record holds that
-version and no filters for the table, and writing warns.
+table error, and the file says so: its `full` settings hold that version
+and no filters for the table, and writing warns.
 
 With `strict = TRUE`, any of these mismatches is an error and nothing is
 set. The file's `provenance` is for people: it is never checked, but
@@ -175,6 +177,6 @@ write_codeminer_settings("settings.json")
 use_codeminer_settings("settings.json")
 
 # Exactly as the file was written, whatever "latest" now means
-use_codeminer_settings("settings.json", pinned = TRUE)
+use_codeminer_settings("settings.json", apply = "full")
 } # }
 ```

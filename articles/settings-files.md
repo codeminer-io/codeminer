@@ -55,12 +55,12 @@ settings <- read_codeminer_settings(path)
 settings
 #> <codeminer_settings>
 #> Description: Exact Read v3 to ICD-10 maps
-#> Settings as set:
+#> Changes:
 #>   map_version: Read v3 > ICD-10 = UKB v4
 #>   col_filters:
 #>     mapping Read v3 > ICD-10: mapping_status: E
-#> Resolved: versions for 21 tables (applied with `pinned = TRUE`)
-#> Written 2026-12-21T23:24:08Z from file1512964fc45df.duckdb with codeminer 0.2.0
+#> Full: versions for 21 tables (applied with `apply = "full"`)
+#> Written 2026-12-23T12:42:58Z from file14f5630c44194.duckdb with codeminer 0.2.0
 ```
 
 [`use_codeminer_settings()`](https://codeminer-io.github.io/codeminer/reference/codeminer_settings_file.md)
@@ -99,12 +99,12 @@ shows the app):
   change it.
 - *Save draft* downloads it.
 - *Load* reads a file into the draft, so you can review it before *Apply
-  to session*. Choose first what it takes from the file. *Changes only
-  (as set)*, the default, takes what the file’s author changed and puts
-  every other table on this database’s latest version and default
-  filters. *Exact copy (pinned)* takes every table as it was when the
-  file was written, which reproduces the author’s results (see below).
-  Both replace the whole draft.
+  to session*. Choose first what it takes from the file. *Changes only*,
+  the default, takes what the file’s author changed and puts every other
+  table on this database’s latest version and default filters. *Exact
+  copy* takes every table as it was when the file was written, which
+  reproduces the author’s results (see below). Both replace the whole
+  draft.
 
 A file that does not match the database is reported in the app, as it is
 by
@@ -124,34 +124,37 @@ A column’s values are written in the order the table registers them,
 whatever order they were given in, so two files with the same selection
 read the same.
 
-## Pinned or not
+## Changes or full
 
 A file holds the settings twice:
 
-- `settings` is the options as set. A table left on `"latest"`, or on
-  its default filters, is left out, so it follows the database as new
-  versions are added.
-- `resolved` records what every table used when the file was written:
-  its version and its filters in full.
+- `changes` is what was changed from the database’s defaults. A table
+  left on `"latest"`, or on its default filters, is left out, so it
+  follows the database as new versions are added.
+- `full` is every table as it was when the file was written: its version
+  and its filters, written out. It is the database’s defaults at that
+  time with the changes applied.
 
 [`use_codeminer_settings()`](https://codeminer-io.github.io/codeminer/reference/codeminer_settings_file.md)
-applies `settings` by default, and warns, naming each table that is no
-longer as `resolved` records it, for example because a newer release has
-been added. The warning has class `codeminer_settings_drift`. Leave the
-file unpinned to:
+applies `changes` by default, and warns, naming each table that is no
+longer as `full` has it, for example because a newer release has been
+added. The warning has class `codeminer_settings_drift`. If the
+database’s defaults are as they were when the file was written, there is
+no warning, and the result is the same as applying `full`. Apply
+`changes` to:
 
 - refresh a codelist on a new release, keeping your choices but taking
   the latest version of everything else;
 - share settings with a colleague whose database holds other versions;
 - set defaults for a whole project.
 
-Use it pinned to reproduce or audit a result exactly: every table uses
-the version and filters it used when the file was written, whatever
-`"latest"` now means:
+Apply `full` to reproduce or audit a result exactly: every table uses
+the version and filters it used when the file was written, whatever the
+database’s latest versions and default filters are now:
 
 ``` r
 
-use_codeminer_settings(path, pinned = TRUE)
+use_codeminer_settings(path, apply = "full")
 getOption("codeminer.lookup_version")
 #>           BNF          DM+D        ICD-10         ICD-9       Read v2 
 #>      "UKB v4"      "UKB v4"      "UKB v4"      "UKB v4"      "UKB v4" 
@@ -168,12 +171,12 @@ session keeps its settings:
 
 bad <- tempfile(fileext = ".json")
 writeLines('{"format": "codeminer_settings", "format_version": 1,
-  "settings": {"col_filters": {"lookup": {"ICD-10": ["E"]}}}}', bad)
+  "changes": {"col_filters": {"lookup": {"ICD-10": ["E"]}}}}', bad)
 use_codeminer_settings(bad)
 #> Error:
-#> ! /tmp/RtmpowcfMv/file151292ca02e2b.json is not a valid codeminer
+#> ! /tmp/Rtmpn4MS0u/file14f5661c7b4d5.json is not a valid codeminer
 #>   settings file.
-#> ✖ settings$col_filters$lookup$ICD-10 must be an object or `null`.
+#> ✖ changes$col_filters$lookup$ICD-10 must be an object or `null`.
 ```
 
 Entries the database does not register (a code type, a version or a
@@ -185,7 +188,7 @@ selects for that table:
 ``` r
 
 writeLines('{"format": "codeminer_settings", "format_version": 1,
-  "settings": {"lookup_version": {"ICD-10": "UKB v9"}}}', bad)
+  "changes": {"lookup_version": {"ICD-10": "UKB v9"}}}', bad)
 use_codeminer_settings(bad)
 #> Warning: ! This settings file does not fully match the database:
 #> ✖ ICD-10 (lookup): the database has no version "UKB v9" (it has "UKB v4"). It
@@ -197,7 +200,7 @@ written, such as a new status column with a restrictive default. A
 table’s filters in the file replace its defaults as a whole, so that
 column would not be filtered.
 [`use_codeminer_settings()`](https://codeminer-io.github.io/codeminer/reference/codeminer_settings_file.md)
-warns about it: the `resolved` record lists every column each table
+warns about it: the file’s `full` settings list every column each table
 could be filtered on, so a column it does not list is new, not one the
 file leaves unfiltered on purpose. Add the column to the file to filter
 it.
@@ -229,14 +232,14 @@ Any program can read and write settings files. This is format version 1.
   "format": "codeminer_settings",
   "format_version": 1,
   "description": "Optional free text, for people",
-  "settings": {
+  "changes": {
     "lookup_version": {"SNOMED CT": "uk_sct2mo_43.1.0"},
     "col_filters": {
       "lookup": {"SNOMED CT": {"active_concept": ["1"]}},
       "relationship": {"SNOMED CT": null}
     }
   },
-  "resolved": {
+  "full": {
     "lookup_version": {"ICD-10": "UKB v4", "SNOMED CT": "uk_sct2mo_43.1.0"},
     "relationship_version": {"SNOMED CT": "uk_sct2mo_43.1.0"},
     "map_version": {"Read v3 > ICD-10": "UKB v4"},
@@ -256,14 +259,15 @@ Any program can read and write settings files. This is format version 1.
 
 - `format` must be `"codeminer_settings"`, and `format_version` a whole
   number. A reader refuses a `format_version` newer than it knows.
-- `settings` is required. `resolved`, `description` and `provenance` are
+- `changes` is required. `full`, `description` and `provenance` are
   optional, and a reader ignores unknown fields with a warning.
-- Each layer may hold `lookup_version`, `relationship_version`,
-  `map_version` and `col_filters`. Versions are an object keyed by code
-  type (`"from > to"` for mappings, matched in either direction), so
-  each version names the table it applies to. A version string on its
-  own, such as `"lookup_version": "UKB v4"`, is refused. The one string
-  accepted is `"latest"`, which means the same as leaving the field out.
+- `changes` and `full` may each hold `lookup_version`,
+  `relationship_version`, `map_version` and `col_filters`. Versions are
+  an object keyed by code type (`"from > to"` for mappings, matched in
+  either direction), so each version names the table it applies to. A
+  version string on its own, such as `"lookup_version": "UKB v4"`, is
+  refused. The one string accepted is `"latest"`, which means the same
+  as leaving the field out.
 - `col_filters` is keyed by table type, then by code type or
   `"from > to"`, then by column. A table’s entry replaces its default
   filters as a whole.
@@ -273,14 +277,14 @@ Any program can read and write settings files. This is format version 1.
   programs (a whole number below 2^53 is read with a warning).
 - Files are UTF-8. A byte-order mark is ignored. Writers put the
   top-level fields in the order `format`, `format_version`,
-  `description`, `settings`, `resolved`, `provenance`, sort the keys of
-  every object below them, and end the file with a newline, so files
-  diff cleanly.
+  `description`, `changes`, `full`, `provenance`, sort the keys of every
+  object below them, and end the file with a newline, so files diff
+  cleanly.
 - Files never hold credentials or full paths.
 
 Absent, `null` and `[]` mean different things:
 
-| In a layer | Meaning | In R |
+| In `changes` or `full` | Meaning | In R |
 |----|----|----|
 | a setting is absent | unset: latest versions, default filters | option unset |
 | `"col_filters": null` | nothing is filtered | `NA` |
@@ -304,21 +308,21 @@ converts `null` to `NA` explicitly.
 A reader accepts more than one spelling of the same settings, so writers
 follow these rules to produce the same file for the same settings:
 
-- In `settings`, leave out a table that is on the latest version and its
+- In `changes`, leave out a table that is on the latest version and its
   default filters.
-- In `settings`, leave an unfiltered column out of its table’s entry. A
+- In `changes`, leave an unfiltered column out of its table’s entry. A
   table whose columns are all unfiltered is written as
   [`{}`](https://rdrr.io/r/base/Paren.html).
 - Write `null` for a table only when the table is unfiltered as a whole
   (`NA` for the table in R).
-- Write versions as an object keyed by table, in both layers. Leave a
-  version field out rather than write `"latest"`.
-- In `resolved`, name every table’s version, and give each filtered
-  table’s entry in full: every column the table can be filtered on, with
-  `null` for a column that is not filtered.
+- Write versions as an object keyed by table, in both `changes` and
+  `full`. Leave a version field out rather than write `"latest"`.
+- In `full`, name every table’s version, and give each filtered table’s
+  entry in full: every column the table can be filtered on, with `null`
+  for a column that is not filtered.
 
 For example, filtering the Read v3 to ICD-10 mapping on `mapping_status`
-and leaving `refine_flag` unfiltered writes this entry in `settings`:
+and leaving `refine_flag` unfiltered writes this entry in `changes`:
 
 ``` json
 "Read v3 > ICD-10": {
@@ -326,7 +330,7 @@ and leaving `refine_flag` unfiltered writes this entry in `settings`:
 }
 ```
 
-and this one in `resolved`:
+and this one in `full`:
 
 ``` json
 "Read v3 > ICD-10": {
@@ -337,10 +341,10 @@ and this one in `resolved`:
 }
 ```
 
-`resolved` spells out `null` so that a reader can tell the two kinds of
+`full` spells out `null` so that a reader can tell the two kinds of
 missing column apart. A column written as `null` was left unfiltered on
-purpose. A column that `resolved` does not list was not there when the
-file was written: the database started filtering it later, and
+purpose. A column that `full` does not list was not there when the file
+was written: the database started filtering it later, and
 [`use_codeminer_settings()`](https://codeminer-io.github.io/codeminer/reference/codeminer_settings_file.md)
 warns about it.
 

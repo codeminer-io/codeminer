@@ -128,12 +128,12 @@ without changing the session:</p>
 <span><span class="va">settings</span></span>
 <span><span class="co">#&gt; &lt;codeminer_settings&gt;</span></span>
 <span><span class="co">#&gt; Description: Exact Read v3 to ICD-10 maps</span></span>
-<span><span class="co">#&gt; Settings as set:</span></span>
+<span><span class="co">#&gt; Changes:</span></span>
 <span><span class="co">#&gt;   map_version: Read v3 &gt; ICD-10 = UKB v4</span></span>
 <span><span class="co">#&gt;   col_filters:</span></span>
 <span><span class="co">#&gt;     mapping Read v3 &gt; ICD-10: mapping_status: E</span></span>
-<span><span class="co">#&gt; Resolved: versions for 21 tables (applied with `pinned = TRUE`)</span></span>
-<span><span class="co">#&gt; Written 2026-12-21T23:24:08Z from file1512964fc45df.duckdb with codeminer 0.2.0</span></span></code></pre></div>
+<span><span class="co">#&gt; Full: versions for 21 tables (applied with `apply = "full"`)</span></span>
+<span><span class="co">#&gt; Written 2026-12-23T12:42:58Z from file14f5630c44194.duckdb with codeminer 0.2.0</span></span></code></pre></div>
 <p><code><a href="../reference/codeminer_settings_file.html">use_codeminer_settings()</a></code> sets the options from a file.
 Put it in a recipe’s setup block:</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
@@ -165,11 +165,11 @@ as you change it.</li>
 <li>
 <em>Load</em> reads a file into the draft, so you can review it
 before <em>Apply to session</em>. Choose first what it takes from the
-file. <em>Changes only (as set)</em>, the default, takes what the file’s
-author changed and puts every other table on this database’s latest
-version and default filters. <em>Exact copy (pinned)</em> takes every
-table as it was when the file was written, which reproduces the author’s
-results (see below). Both replace the whole draft.</li>
+file. <em>Changes only</em>, the default, takes what the file’s author
+changed and puts every other table on this database’s latest version and
+default filters. <em>Exact copy</em> takes every table as it was when
+the file was written, which reproduces the author’s results (see below).
+Both replace the whole draft.</li>
 </ul>
 <p>A file that does not match the database is reported in the app, as it
 is by <code><a href="../reference/codeminer_settings_file.html">use_codeminer_settings()</a></code>. The app can only show what
@@ -187,23 +187,27 @@ whatever order they were given in, so two files with the same selection
 read the same.</p>
 </div>
 <div class="section level2">
-<h2 id="pinned-or-not">Pinned or not<a class="anchor" aria-label="anchor" href="#pinned-or-not"></a>
+<h2 id="changes-or-full">Changes or full<a class="anchor" aria-label="anchor" href="#changes-or-full"></a>
 </h2>
 <p>A file holds the settings twice:</p>
 <ul>
 <li>
-<code>settings</code> is the options as set. A table left on
-<code>"latest"</code>, or on its default filters, is left out, so it
-follows the database as new versions are added.</li>
+<code>changes</code> is what was changed from the database’s
+defaults. A table left on <code>"latest"</code>, or on its default
+filters, is left out, so it follows the database as new versions are
+added.</li>
 <li>
-<code>resolved</code> records what every table used when the file
-was written: its version and its filters in full.</li>
+<code>full</code> is every table as it was when the file was
+written: its version and its filters, written out. It is the database’s
+defaults at that time with the changes applied.</li>
 </ul>
-<p><code><a href="../reference/codeminer_settings_file.html">use_codeminer_settings()</a></code> applies <code>settings</code>
-by default, and warns, naming each table that is no longer as
-<code>resolved</code> records it, for example because a newer release
-has been added. The warning has class
-<code>codeminer_settings_drift</code>. Leave the file unpinned to:</p>
+<p><code><a href="../reference/codeminer_settings_file.html">use_codeminer_settings()</a></code> applies <code>changes</code> by
+default, and warns, naming each table that is no longer as
+<code>full</code> has it, for example because a newer release has been
+added. The warning has class <code>codeminer_settings_drift</code>. If
+the database’s defaults are as they were when the file was written,
+there is no warning, and the result is the same as applying
+<code>full</code>. Apply <code>changes</code> to:</p>
 <ul>
 <li>refresh a codelist on a new release, keeping your choices but taking
 the latest version of everything else;</li>
@@ -211,11 +215,11 @@ the latest version of everything else;</li>
 versions;</li>
 <li>set defaults for a whole project.</li>
 </ul>
-<p>Use it pinned to reproduce or audit a result exactly: every table
-uses the version and filters it used when the file was written, whatever
-<code>"latest"</code> now means:</p>
+<p>Apply <code>full</code> to reproduce or audit a result exactly: every
+table uses the version and filters it used when the file was written,
+whatever the database’s latest versions and default filters are now:</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/codeminer_settings_file.html">use_codeminer_settings</a></span><span class="op">(</span><span class="va">path</span>, pinned <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/codeminer_settings_file.html">use_codeminer_settings</a></span><span class="op">(</span><span class="va">path</span>, apply <span class="op">=</span> <span class="st">"full"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">getOption</a></span><span class="op">(</span><span class="st">"codeminer.lookup_version"</span><span class="op">)</span></span>
 <span><span class="co">#&gt;           BNF          DM+D        ICD-10         ICD-9       Read v2 </span></span>
 <span><span class="co">#&gt;      "UKB v4"      "UKB v4"      "UKB v4"      "UKB v4"      "UKB v4" </span></span>
@@ -230,12 +234,12 @@ the session keeps its settings:</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">bad</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".json"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/writeLines.html" class="external-link">writeLines</a></span><span class="op">(</span><span class="st">'{"format": "codeminer_settings", "format_version": 1,</span></span>
-<span><span class="st">  "settings": {"col_filters": {"lookup": {"ICD-10": ["E"]}}}}'</span>, <span class="va">bad</span><span class="op">)</span></span>
+<span><span class="st">  "changes": {"col_filters": {"lookup": {"ICD-10": ["E"]}}}}'</span>, <span class="va">bad</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/codeminer_settings_file.html">use_codeminer_settings</a></span><span class="op">(</span><span class="va">bad</span><span class="op">)</span></span>
 <span><span class="co">#&gt; <span style="color: #BBBB00; font-weight: bold;">Error</span><span style="font-weight: bold;">:</span></span></span>
-<span><span class="co">#&gt; <span style="color: #BBBB00;">!</span> <span style="color: #0000BB;">/tmp/RtmpowcfMv/file151292ca02e2b.json</span> is not a valid codeminer</span></span>
+<span><span class="co">#&gt; <span style="color: #BBBB00;">!</span> <span style="color: #0000BB;">/tmp/Rtmpn4MS0u/file14f5661c7b4d5.json</span> is not a valid codeminer</span></span>
 <span><span class="co">#&gt;   settings file.</span></span>
-<span><span class="co">#&gt; <span style="color: #BB0000;">✖</span> <span style="color: #00BB00;">settings$col_filters$lookup$ICD-10</span> must be an object or `null`.</span></span></code></pre></div>
+<span><span class="co">#&gt; <span style="color: #BB0000;">✖</span> <span style="color: #00BB00;">changes$col_filters$lookup$ICD-10</span> must be an object or `null`.</span></span></code></pre></div>
 <p>Entries the database does not register (a code type, a version or a
 filter value) give a warning when the file is used, not later at a
 query. The file still loads, so you can use a file written against a
@@ -243,7 +247,7 @@ related database. Filter values are checked against the version the file
 selects for that table:</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/writeLines.html" class="external-link">writeLines</a></span><span class="op">(</span><span class="st">'{"format": "codeminer_settings", "format_version": 1,</span></span>
-<span><span class="st">  "settings": {"lookup_version": {"ICD-10": "UKB v9"}}}'</span>, <span class="va">bad</span><span class="op">)</span></span>
+<span><span class="st">  "changes": {"lookup_version": {"ICD-10": "UKB v9"}}}'</span>, <span class="va">bad</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/codeminer_settings_file.html">use_codeminer_settings</a></span><span class="op">(</span><span class="va">bad</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Warning: <span style="color: #BBBB00;">!</span> This settings file does not fully match the database:</span></span>
 <span><span class="co">#&gt; <span style="color: #BB0000;">✖</span> ICD-10 (lookup): the database has no version "UKB v9" (it has "UKB v4"). It</span></span>
@@ -252,10 +256,10 @@ selects for that table:</p>
 written, such as a new status column with a restrictive default. A
 table’s filters in the file replace its defaults as a whole, so that
 column would not be filtered. <code><a href="../reference/codeminer_settings_file.html">use_codeminer_settings()</a></code>
-warns about it: the <code>resolved</code> record lists every column each
-table could be filtered on, so a column it does not list is new, not one
-the file leaves unfiltered on purpose. Add the column to the file to
-filter it.</p>
+warns about it: the file’s <code>full</code> settings list every column
+each table could be filtered on, so a column it does not list is new,
+not one the file leaves unfiltered on purpose. Add the column to the
+file to filter it.</p>
 <p>To refuse a file that does not match, rather than warn, use
 <code>strict = TRUE</code>. Nothing is set if any entry is unknown or a
 new column would go unfiltered:</p>
@@ -279,14 +283,14 @@ against another build of the database.</p>
 <span id="cb10-2"><a href="#cb10-2" tabindex="-1"></a>  <span class="dt">"format"</span><span class="fu">:</span> <span class="st">"codeminer_settings"</span><span class="fu">,</span></span>
 <span id="cb10-3"><a href="#cb10-3" tabindex="-1"></a>  <span class="dt">"format_version"</span><span class="fu">:</span> <span class="dv">1</span><span class="fu">,</span></span>
 <span id="cb10-4"><a href="#cb10-4" tabindex="-1"></a>  <span class="dt">"description"</span><span class="fu">:</span> <span class="st">"Optional free text, for people"</span><span class="fu">,</span></span>
-<span id="cb10-5"><a href="#cb10-5" tabindex="-1"></a>  <span class="dt">"settings"</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb10-5"><a href="#cb10-5" tabindex="-1"></a>  <span class="dt">"changes"</span><span class="fu">:</span> <span class="fu">{</span></span>
 <span id="cb10-6"><a href="#cb10-6" tabindex="-1"></a>    <span class="dt">"lookup_version"</span><span class="fu">:</span> <span class="fu">{</span><span class="dt">"SNOMED CT"</span><span class="fu">:</span> <span class="st">"uk_sct2mo_43.1.0"</span><span class="fu">},</span></span>
 <span id="cb10-7"><a href="#cb10-7" tabindex="-1"></a>    <span class="dt">"col_filters"</span><span class="fu">:</span> <span class="fu">{</span></span>
 <span id="cb10-8"><a href="#cb10-8" tabindex="-1"></a>      <span class="dt">"lookup"</span><span class="fu">:</span> <span class="fu">{</span><span class="dt">"SNOMED CT"</span><span class="fu">:</span> <span class="fu">{</span><span class="dt">"active_concept"</span><span class="fu">:</span> <span class="ot">[</span><span class="st">"1"</span><span class="ot">]</span><span class="fu">}},</span></span>
 <span id="cb10-9"><a href="#cb10-9" tabindex="-1"></a>      <span class="dt">"relationship"</span><span class="fu">:</span> <span class="fu">{</span><span class="dt">"SNOMED CT"</span><span class="fu">:</span> <span class="kw">null</span><span class="fu">}</span></span>
 <span id="cb10-10"><a href="#cb10-10" tabindex="-1"></a>    <span class="fu">}</span></span>
 <span id="cb10-11"><a href="#cb10-11" tabindex="-1"></a>  <span class="fu">},</span></span>
-<span id="cb10-12"><a href="#cb10-12" tabindex="-1"></a>  <span class="dt">"resolved"</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb10-12"><a href="#cb10-12" tabindex="-1"></a>  <span class="dt">"full"</span><span class="fu">:</span> <span class="fu">{</span></span>
 <span id="cb10-13"><a href="#cb10-13" tabindex="-1"></a>    <span class="dt">"lookup_version"</span><span class="fu">:</span> <span class="fu">{</span><span class="dt">"ICD-10"</span><span class="fu">:</span> <span class="st">"UKB v4"</span><span class="fu">,</span> <span class="dt">"SNOMED CT"</span><span class="fu">:</span> <span class="st">"uk_sct2mo_43.1.0"</span><span class="fu">},</span></span>
 <span id="cb10-14"><a href="#cb10-14" tabindex="-1"></a>    <span class="dt">"relationship_version"</span><span class="fu">:</span> <span class="fu">{</span><span class="dt">"SNOMED CT"</span><span class="fu">:</span> <span class="st">"uk_sct2mo_43.1.0"</span><span class="fu">},</span></span>
 <span id="cb10-15"><a href="#cb10-15" tabindex="-1"></a>    <span class="dt">"map_version"</span><span class="fu">:</span> <span class="fu">{</span><span class="dt">"Read v3 &gt; ICD-10"</span><span class="fu">:</span> <span class="st">"UKB v4"</span><span class="fu">},</span></span>
@@ -308,17 +312,19 @@ against another build of the database.</p>
 <code>format_version</code> a whole number. A reader refuses a
 <code>format_version</code> newer than it knows.</li>
 <li>
-<code>settings</code> is required. <code>resolved</code>,
+<code>changes</code> is required. <code>full</code>,
 <code>description</code> and <code>provenance</code> are optional, and a
 reader ignores unknown fields with a warning.</li>
-<li>Each layer may hold <code>lookup_version</code>,
-<code>relationship_version</code>, <code>map_version</code> and
-<code>col_filters</code>. Versions are an object keyed by code type
-(<code>"from &gt; to"</code> for mappings, matched in either direction),
-so each version names the table it applies to. A version string on its
-own, such as <code>"lookup_version": "UKB v4"</code>, is refused. The
-one string accepted is <code>"latest"</code>, which means the same as
-leaving the field out.</li>
+<li>
+<code>changes</code> and <code>full</code> may each hold
+<code>lookup_version</code>, <code>relationship_version</code>,
+<code>map_version</code> and <code>col_filters</code>. Versions are an
+object keyed by code type (<code>"from &gt; to"</code> for mappings,
+matched in either direction), so each version names the table it applies
+to. A version string on its own, such as
+<code>"lookup_version": "UKB v4"</code>, is refused. The one string
+accepted is <code>"latest"</code>, which means the same as leaving the
+field out.</li>
 <li>
 <code>col_filters</code> is keyed by table type, then by code type
 or <code>"from &gt; to"</code>, then by column. A table’s entry replaces
@@ -331,9 +337,9 @@ warning).</li>
 <li>Files are UTF-8. A byte-order mark is ignored. Writers put the
 top-level fields in the order <code>format</code>,
 <code>format_version</code>, <code>description</code>,
-<code>settings</code>, <code>resolved</code>, <code>provenance</code>,
-sort the keys of every object below them, and end the file with a
-newline, so files diff cleanly.</li>
+<code>changes</code>, <code>full</code>, <code>provenance</code>, sort
+the keys of every object below them, and end the file with a newline, so
+files diff cleanly.</li>
 <li>Files never hold credentials or full paths.</li>
 </ul>
 <p>Absent, <code>null</code> and <code>[]</code> mean different
@@ -345,7 +351,8 @@ things:</p>
 <col width="33%">
 </colgroup>
 <thead><tr class="header">
-<th>In a layer</th>
+<th>In <code>changes</code> or <code>full</code>
+</th>
 <th>Meaning</th>
 <th>In R</th>
 </tr></thead>
@@ -402,37 +409,38 @@ turns “don’t filter” into “use the defaults”.
 writers follow these rules to produce the same file for the same
 settings:</p>
 <ul>
-<li>In <code>settings</code>, leave out a table that is on the latest
+<li>In <code>changes</code>, leave out a table that is on the latest
 version and its default filters.</li>
-<li>In <code>settings</code>, leave an unfiltered column out of its
+<li>In <code>changes</code>, leave an unfiltered column out of its
 table’s entry. A table whose columns are all unfiltered is written as
 <code><a href="https://rdrr.io/r/base/Paren.html" class="external-link">{}</a></code>.</li>
 <li>Write <code>null</code> for a table only when the table is
 unfiltered as a whole (<code>NA</code> for the table in R).</li>
-<li>Write versions as an object keyed by table, in both layers. Leave a
-version field out rather than write <code>"latest"</code>.</li>
-<li>In <code>resolved</code>, name every table’s version, and give each
+<li>Write versions as an object keyed by table, in both
+<code>changes</code> and <code>full</code>. Leave a version field out
+rather than write <code>"latest"</code>.</li>
+<li>In <code>full</code>, name every table’s version, and give each
 filtered table’s entry in full: every column the table can be filtered
 on, with <code>null</code> for a column that is not filtered.</li>
 </ul>
 <p>For example, filtering the Read v3 to ICD-10 mapping on
 <code>mapping_status</code> and leaving <code>refine_flag</code>
-unfiltered writes this entry in <code>settings</code>:</p>
+unfiltered writes this entry in <code>changes</code>:</p>
 <div class="sourceCode" id="cb11"><pre class="sourceCode json"><code class="sourceCode json"><span id="cb11-1"><a href="#cb11-1" tabindex="-1"></a><span class="st">"Read v3 &gt; ICD-10"</span><span class="er">:</span> <span class="fu">{</span></span>
 <span id="cb11-2"><a href="#cb11-2" tabindex="-1"></a>  <span class="dt">"mapping_status"</span><span class="fu">:</span> <span class="ot">[</span><span class="st">"E"</span><span class="ot">]</span></span>
 <span id="cb11-3"><a href="#cb11-3" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
-<p>and this one in <code>resolved</code>:</p>
+<p>and this one in <code>full</code>:</p>
 <div class="sourceCode" id="cb12"><pre class="sourceCode json"><code class="sourceCode json"><span id="cb12-1"><a href="#cb12-1" tabindex="-1"></a><span class="st">"Read v3 &gt; ICD-10"</span><span class="er">:</span> <span class="fu">{</span></span>
 <span id="cb12-2"><a href="#cb12-2" tabindex="-1"></a>  <span class="dt">"block_num"</span><span class="fu">:</span> <span class="kw">null</span><span class="fu">,</span></span>
 <span id="cb12-3"><a href="#cb12-3" tabindex="-1"></a>  <span class="dt">"element_num"</span><span class="fu">:</span> <span class="kw">null</span><span class="fu">,</span></span>
 <span id="cb12-4"><a href="#cb12-4" tabindex="-1"></a>  <span class="dt">"mapping_status"</span><span class="fu">:</span> <span class="ot">[</span><span class="st">"E"</span><span class="ot">]</span><span class="fu">,</span></span>
 <span id="cb12-5"><a href="#cb12-5" tabindex="-1"></a>  <span class="dt">"refine_flag"</span><span class="fu">:</span> <span class="kw">null</span></span>
 <span id="cb12-6"><a href="#cb12-6" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
-<p><code>resolved</code> spells out <code>null</code> so that a reader
-can tell the two kinds of missing column apart. A column written as
+<p><code>full</code> spells out <code>null</code> so that a reader can
+tell the two kinds of missing column apart. A column written as
 <code>null</code> was left unfiltered on purpose. A column that
-<code>resolved</code> does not list was not there when the file was
-written: the database started filtering it later, and
+<code>full</code> does not list was not there when the file was written:
+the database started filtering it later, and
 <code><a href="../reference/codeminer_settings_file.html">use_codeminer_settings()</a></code> warns about it.</p>
 </div>
 <div class="section level3">

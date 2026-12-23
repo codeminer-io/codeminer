@@ -116,12 +116,13 @@ defaults are listed above it and marked with a dot.</p></li>
 <li><p><strong>Settings file</strong>: the draft as a settings file (see
 <code><a href="codeminer_settings_file.html">write_codeminer_settings()</a></code>), which <strong>Save draft</strong> downloads. <strong>Load</strong>
 reads a settings file into the draft, so nothing changes until you
-apply it. Choose first what Load takes from the file: <strong>Changes only
-(as set)</strong>, the default, takes what the file's author changed and puts
+apply it. Choose first what Load takes from the file: <strong>Changes
+only</strong>, the default, takes what the file's author changed and puts
 every other table on this database's latest version and default
-filters; <strong>Exact copy (pinned)</strong> takes every table as it was when the
-file was written, which reproduces the author's results. These are
-<code>pinned = FALSE</code> and <code>pinned = TRUE</code> in <code><a href="codeminer_settings_file.html">use_codeminer_settings()</a></code>. Both
+filters; <strong>Exact copy</strong> takes every table as it was when the file was
+written, which reproduces the author's results. These are the file's
+<code>changes</code> and <code>full</code> settings, <code>apply = "changes"</code> and <code>apply = "full"</code>
+in <code><a href="codeminer_settings_file.html">use_codeminer_settings()</a></code>. Both
 replace the whole draft. The draft holds
 only what the database registers, so a table whose version in the file
 is not registered is put on its latest version, a filter value that is
