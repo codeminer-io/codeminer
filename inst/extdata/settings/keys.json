@@ -1,7 +1,7 @@
 {
   "format": "codeminer_settings",
   "format_version": 1,
-  "settings": {
+  "changes": {
     "lookup_version": {
       "Read v2 drugs": "UKB v4",
       "DM+D": "UKB v4"

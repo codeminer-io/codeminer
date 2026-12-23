@@ -1,7 +1,7 @@
 {
   "format": "codeminer_settings",
   "format_version": 1,
-  "settings": {
+  "changes": {
     "future_setting": 1
   },
   "future_field": true

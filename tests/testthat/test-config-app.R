@@ -330,12 +330,12 @@ test_that("a session on an unregistered version is shown as it is", {
 
 test_that("Load says in plain words what its two choices take from a file", {
   html <- as.character(config_load_choice())
-  expect_match(html, "Changes only (as set):", fixed = TRUE)
-  expect_match(html, "Exact copy (pinned):", fixed = TRUE)
+  expect_match(html, "Changes only:", fixed = TRUE)
+  expect_match(html, "Exact copy:", fixed = TRUE)
   expect_match(html, "Both replace the whole draft", fixed = TRUE)
-  # "Changes only" is selected, as `pinned = FALSE` is the default
-  expect_match(html, 'value="as_set" checked="checked"', fixed = TRUE)
-  expect_no_match(html, 'value="pinned" checked', fixed = TRUE)
+  # "Changes only" is selected, as `apply = "changes"` is the default
+  expect_match(html, 'value="changes" checked="checked"', fixed = TRUE)
+  expect_no_match(html, 'value="full" checked', fixed = TRUE)
 })
 
 test_that("the app can list tables from metadata passed in", {
@@ -466,16 +466,16 @@ test_that("the settings file box shows the draft, and Save writes it", {
     set_input(session, paste0(id, "_c1_values"), character())
     text <- output$settings_json
     settings <- parse_settings_json(text)
-    expect_identical(settings$settings$lookup_version, c(mv = "v1"))
+    expect_identical(settings$changes$lookup_version, c(mv = "v1"))
     expect_identical(
-      settings$settings$col_filters,
+      settings$changes$col_filters,
       list(lookup = list(mv = list(module = character())))
     )
-    expect_identical(settings$resolved$lookup_version, c(mv = "v1"))
+    expect_identical(settings$full$lookup_version, c(mv = "v1"))
     expect_identical(settings$provenance$source, "test.duckdb")
 
     saved <- read_codeminer_settings(output$save)
-    expect_identical(saved$settings, settings$settings)
+    expect_identical(saved$changes, settings$changes)
     # Nothing is applied by showing or saving the draft
     expect_null(getOption("codeminer.lookup_version"))
   })
@@ -489,8 +489,8 @@ test_that("Load reads a file into the draft without applying it", {
   path <- withr::local_tempfile(fileext = ".json")
   writeLines(
     '{"format": "codeminer_settings", "format_version": 1,
-      "settings": {"col_filters": {"lookup": {"mv": null}}},
-      "resolved": {"lookup_version": {"mv": "v1"},
+      "changes": {"col_filters": {"lookup": {"mv": null}}},
+      "full": {"lookup_version": {"mv": "v1"},
                    "col_filters": {"lookup": {"mv": {"module": ["m1"]}}}}}',
     path
   )
@@ -503,7 +503,7 @@ test_that("Load reads a file into the draft without applying it", {
     expect_identical(output[[paste0(id, "_changed")]], " (changed)")
     expect_null(getOption("codeminer.col_filters"))
 
-    session$setInputs(load_mode = "pinned")
+    session$setInputs(load_mode = "full")
     session$setInputs(load = upload)
     expect_identical(draft[[id]]$version, "v1")
     expect_identical(config_entry(table, draft[[id]]), list(module = "m1"))
@@ -521,7 +521,7 @@ test_that("Load puts a table on latest when its version is not registered", {
   path <- withr::local_tempfile(fileext = ".json")
   writeLines(
     '{"format": "codeminer_settings", "format_version": 1,
-      "settings": {"lookup_version": {"mv": "v9"}}}',
+      "changes": {"lookup_version": {"mv": "v9"}}}',
     path
   )
   upload <- data.frame(name = "settings.json", datapath = path)
@@ -540,7 +540,7 @@ test_that("Load puts a table on latest when its version is not registered", {
     session$setInputs(load = upload)
     expect_identical(draft[[id]]$version, "latest")
     expect_identical(
-      parse_settings_json(output$settings_json)$resolved$lookup_version,
+      parse_settings_json(output$settings_json)$full$lookup_version,
       c(mv = "v2")
     )
 
@@ -568,15 +568,15 @@ test_that("Load puts a table on latest when its version is not registered", {
   )
 })
 
-test_that("Load puts an unregistered version on latest, pinned or not", {
+test_that("Load puts an unregistered version on latest, changes or full", {
   local_multi_version_lookup()
   tables <- config_app_tables()
   id <- mv_table(tables)$id
   path <- withr::local_tempfile(fileext = ".json")
   writeLines(
     '{"format": "codeminer_settings", "format_version": 1,
-      "settings": {"lookup_version": {"mv": "v9"}},
-      "resolved": {"lookup_version": {"mv": "v9"}}}',
+      "changes": {"lookup_version": {"mv": "v9"}},
+      "full": {"lookup_version": {"mv": "v9"}}}',
     path
   )
   upload <- data.frame(name = "settings.json", datapath = path)
@@ -589,16 +589,16 @@ test_that("Load puts an unregistered version on latest, pinned or not", {
     .package = "shiny"
   )
 
-  purrr::walk(c(FALSE, TRUE), \(pinned) {
+  purrr::walk(c(FALSE, TRUE), \(apply_full) {
     shown <<- list()
     shiny::testServer(config_app_server(tables), {
       session$flushReact()
       set_input(session, paste0(id, "_version"), "v1")
-      session$setInputs(load_mode = if (pinned) "pinned" else "as_set")
+      session$setInputs(load_mode = if (apply_full) "full" else "changes")
       session$setInputs(load = upload)
       expect_identical(draft[[id]]$version, "latest")
       expect_identical(
-        parse_settings_json(output$settings_json)$resolved$lookup_version,
+        parse_settings_json(output$settings_json)$full$lookup_version,
         c(mv = "v2")
       )
       expect_match(output$options_command, "Nothing to set")
@@ -713,12 +713,12 @@ test_that("the Loaded message stays up only when it reports a change", {
   }
 
   expect_null(loaded_duration(
-    '"settings": {"col_filters": {"mapping": {"Read v2 > ICD-10":
+    '"changes": {"col_filters": {"mapping": {"Read v2 > ICD-10":
       {"icd10_code_def": ["1", "99"]}}}}'
   ))
   expect_identical(
     loaded_duration(
-      '"settings": {"col_filters": {"mapping": {"Read v2 > ICD-10":
+      '"changes": {"col_filters": {"mapping": {"Read v2 > ICD-10":
         {"icd10_code_def": ["1"]}}}}'
     ),
     5
@@ -734,7 +734,7 @@ test_that("Load leaves out a filter value the database does not register", {
   values_id <- paste0(table$col_ids[["icd10_code_def"]], "_values")
   expect_false("99" %in% table$specs[[table$latest]]$icd10_code_def$values)
   upload <- settings_upload(
-    '"settings": {"col_filters": {"mapping": {"Read v2 > ICD-10":
+    '"changes": {"col_filters": {"mapping": {"Read v2 > ICD-10":
       {"icd10_code_def": ["1", "99"]}}}}'
   )
   local_shown_notifications()
@@ -756,9 +756,9 @@ test_that("Load leaves out a filter value the database does not register", {
       state <<- list(
         entry = config_entry(table, draft[[id]]),
         preview = parse_settings_json(output$settings_json)[
-          c("settings", "resolved")
+          c("changes", "full")
         ],
-        saved = read_codeminer_settings(output$save)[c("settings", "resolved")],
+        saved = read_codeminer_settings(output$save)[c("changes", "full")],
         applied = getOption("codeminer.col_filters"),
         on_apply = utils::tail(shown, -at_load)
       )
@@ -774,7 +774,7 @@ test_that("Load leaves out a filter value the database does not register", {
     unviewed$applied,
     list(mapping = list("Read v2 > ICD-10" = list(icd10_code_def = "1")))
   )
-  expect_identical(unviewed$preview$settings$col_filters, unviewed$applied)
+  expect_identical(unviewed$preview$changes$col_filters, unviewed$applied)
   expect_identical(unviewed$saved, unviewed$preview)
   expect_identical(
     viewed[c("entry", "preview", "saved", "applied")],
@@ -812,7 +812,7 @@ test_that("a column left with no registered value keeps an empty selection", {
   table <- mv_table(tables)
   id <- table$id
   upload <- settings_upload(
-    '"settings": {"col_filters": {"lookup": {"mv": {"module": ["m8", "m9"]}}}}'
+    '"changes": {"col_filters": {"lookup": {"mv": {"module": ["m8", "m9"]}}}}'
   )
   local_shown_notifications()
 
@@ -825,7 +825,7 @@ test_that("a column left with no registered value keeps an empty selection", {
       list(module = character())
     )
     expect_identical(
-      parse_settings_json(output$settings_json)$settings$col_filters,
+      parse_settings_json(output$settings_json)$changes$col_filters,
       list(lookup = list(mv = list(module = character())))
     )
     session$setInputs(apply = 1)
@@ -856,13 +856,14 @@ test_that("Load checks filter values against the version the draft ends on", {
   table <- mv_table(tables)
   id <- table$id
   local_shown_notifications()
-  load <- function(json, pinned = FALSE) {
+  load <- function(json, apply = "changes") {
+    apply_full <- identical(apply, "full")
     upload <- settings_upload(json)
     shown <<- list()
     entry <- NULL
     shiny::testServer(config_app_server(tables), {
       session$flushReact()
-      session$setInputs(load_mode = if (pinned) "pinned" else "as_set")
+      session$setInputs(load_mode = if (apply_full) "full" else "changes")
       session$setInputs(load = upload)
       entry <<- list(
         version = draft[[id]]$version,
@@ -875,7 +876,7 @@ test_that("Load checks filter values against the version the draft ends on", {
   # m3 is registered by v2 (the latest) and not by v1. A table whose version
   # is not registered is put on the latest, so m3 stays and only m9 goes
   on_latest <- load(
-    '"settings": {"lookup_version": {"mv": "v9"},
+    '"changes": {"lookup_version": {"mv": "v9"},
       "col_filters": {"lookup": {"mv": {"module": ["m1", "m3", "m9"]}}}}'
   )
   expect_identical(on_latest$version, "latest")
@@ -891,7 +892,7 @@ test_that("Load checks filter values against the version the draft ends on", {
 
   # On v1, m3 goes too
   on_v1 <- load(
-    '"settings": {"lookup_version": {"mv": "v1"},
+    '"changes": {"lookup_version": {"mv": "v1"},
       "col_filters": {"lookup": {"mv": {"module": ["m1", "m3"]}}}}'
   )
   expect_identical(on_v1$version, "v1")
@@ -899,20 +900,20 @@ test_that("Load checks filter values against the version the draft ends on", {
   expect_match(notes_of_type(shown, "warning"), "\"m3\" in version \"v1\"")
 
   # Pinned, the file's record is loaded, and is treated the same
-  json <- '"settings": {},
-    "resolved": {"lookup_version": {"mv": "v1"},
+  json <- '"changes": {},
+    "full": {"lookup_version": {"mv": "v1"},
       "col_filters": {"lookup": {"mv": {"module": ["m2", "m3"]}}}}'
-  pinned <- load(json, pinned = TRUE)
-  expect_identical(pinned$version, "v1")
-  expect_identical(pinned$filters, list(module = "m2"))
+  full <- load(json, apply = "full")
+  expect_identical(full$version, "v1")
+  expect_identical(full$filters, list(module = "m2"))
   expect_match(
     notes_of_type(shown, "message"),
     "filter value \"m3\" for module of mv (lookup), so it was left out",
     fixed = TRUE
   )
-  unpinned <- load(json)
-  expect_identical(unpinned$version, "latest")
-  expect_identical(unpinned$filters, list(module = c("m1", "m3")))
+  changes <- load(json)
+  expect_identical(changes$version, "latest")
+  expect_identical(changes$filters, list(module = c("m1", "m3")))
   expect_length(notes_of_type(shown, "warning"), 0)
 })
 
@@ -934,23 +935,23 @@ test_that("Load leaves registered values and unfiltered columns alone", {
   }
   expect_identical(
     entry_for(
-      '"settings": {"col_filters": {"lookup": {"mv": {"module": []}}}}'
+      '"changes": {"col_filters": {"lookup": {"mv": {"module": []}}}}'
     ),
     list(module = character())
   )
   expect_identical(
     entry_for(
-      '"settings": {"col_filters": {"lookup": {"mv": {"module": null}}}}'
+      '"changes": {"col_filters": {"lookup": {"mv": {"module": null}}}}'
     ),
     list(module = NA)
   )
   expect_identical(
-    entry_for('"settings": {"col_filters": {"lookup": {"mv": null}}}'),
+    entry_for('"changes": {"col_filters": {"lookup": {"mv": null}}}'),
     NA
   )
   expect_identical(
     entry_for(
-      '"settings": {"col_filters": {"lookup": {"mv": {"module": ["m2"]}}}}'
+      '"changes": {"col_filters": {"lookup": {"mv": {"module": ["m2"]}}}}'
     ),
     list(module = "m2")
   )
@@ -1006,7 +1007,7 @@ test_that("Load says which columns it leaves out for want of a registered filter
   table <- mv_table(tables)
   id <- table$id
   upload <- settings_upload(
-    '"settings": {"col_filters": {"lookup": {"mv":
+    '"changes": {"col_filters": {"lookup": {"mv":
       {"module": ["m1"], "description": ["a"]}}}}'
   )
   local_shown_notifications()
@@ -1053,7 +1054,7 @@ test_that("a loaded selection keeps its order when its table is viewed", {
   table <- mv_table(tables)
   id <- table$id
   upload <- settings_upload(
-    '"settings": {"col_filters": {"lookup": {"mv": {"module": ["m3", "m1"]}}}}'
+    '"changes": {"col_filters": {"lookup": {"mv": {"module": ["m3", "m1"]}}}}'
   )
   local_shown_notifications()
   shiny::testServer(config_app_server(tables), {
@@ -1137,7 +1138,7 @@ test_that("Load names the file chosen when it cannot be read", {
   expect_match(refuse('{"format": "other"}'), "my settings.json.*format")
   expect_match(
     refuse(
-      '{"format": "codeminer_settings", "format_version": 9, "settings": {}}'
+      '{"format": "codeminer_settings", "format_version": 9, "changes": {}}'
     ),
     "my settings.json. uses settings format version 9"
   )
@@ -1165,12 +1166,12 @@ test_that("an exact copy of a file with no record of every table is refused", {
   tables <- config_app_tables()
   id <- mv_table(tables)$id
   upload <- settings_upload(
-    '"settings": {"lookup_version": {"mv": "v1"}}'
+    '"changes": {"lookup_version": {"mv": "v1"}}'
   )
   local_shown_notifications()
   shiny::testServer(config_app_server(tables), {
     session$flushReact()
-    session$setInputs(load_mode = "pinned")
+    session$setInputs(load_mode = "full")
     session$setInputs(load = upload)
     # The draft is left alone
     expect_identical(draft[[id]]$version, "latest")

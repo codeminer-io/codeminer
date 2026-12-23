@@ -1009,9 +1009,9 @@ test_that("a mapping filter is reported only for the table it applies to", {
 
   file <- withr::local_tempfile(fileext = ".json")
   suppressMessages(write_codeminer_settings(file))
-  resolved <- jsonlite::read_json(file)$resolved$col_filters$mapping
-  expect_null(resolved[["aa > bb"]])
-  expect_identical(resolved[["bb > aa"]], list(flag = list("y")))
+  full <- jsonlite::read_json(file)$full$col_filters$mapping
+  expect_null(full[["aa > bb"]])
+  expect_identical(full[["bb > aa"]], list(flag = list("y")))
 
   tables <- config_app_tables()
   records <- config_session_records(tables) |>
@@ -1027,7 +1027,7 @@ test_that("a mapping filter is reported only for the table it applies to", {
     codeminer.relationship_version = NULL,
     codeminer.map_version = NULL
   )
-  suppressMessages(use_codeminer_settings(file, pinned = TRUE))
+  suppressMessages(use_codeminer_settings(file, apply = "full"))
   expect_identical(map_rows("aa", "bb"), 2L)
   expect_identical(map_rows("bb", "aa"), 1L)
 })

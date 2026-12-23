@@ -8,10 +8,10 @@ follow.
 
 | File | Settings | What it shows |
 |---|---|---|
-| `defaults.json` | Nothing set | `settings` is `{}`. `resolved` names every table's version, and the filters of every table filtered by default |
-| `column-unfiltered.json` | Read v3 > ICD-10 mapping: `mapping_status` is `"E"` and `refine_flag` is unfiltered (`NA`) | `settings` leaves `refine_flag` out. `resolved` writes it as `null`, with the table's other columns, which the entry also leaves unfiltered |
-| `table-columns-unfiltered.json` | Read v2 > ICD-10 mapping: its only column, `icd10_code_def`, is unfiltered (`NA`) | The table is `{}` in `settings`. `resolved` writes the column as `null` |
-| `table-unfiltered-pinned.json` | Read v3 > ICD-10 mapping: unfiltered as a whole (`NA`). Read v2 > ICD-10 mapping: version `"UKB v4"` | The unfiltered table is `null` in both layers. The version is in `settings` although it is the latest, because it was set |
+| `defaults.json` | Nothing set | `changes` is `{}`. `full` names every table's version, and the filters of every table filtered by default |
+| `column-unfiltered.json` | Read v3 > ICD-10 mapping: `mapping_status` is `"E"` and `refine_flag` is unfiltered (`NA`) | `changes` leaves `refine_flag` out. `full` writes it as `null`, with the table's other columns, which the entry also leaves unfiltered |
+| `table-columns-unfiltered.json` | Read v2 > ICD-10 mapping: its only column, `icd10_code_def`, is unfiltered (`NA`) | The table is `{}` in `changes`. `full` writes the column as `null` |
+| `table-unfiltered-pinned.json` | Read v3 > ICD-10 mapping: unfiltered as a whole (`NA`). Read v2 > ICD-10 mapping: version `"UKB v4"` | The unfiltered table is `null` in both `changes` and `full`. The version is in `changes` although it is the latest, because it was set |
 
 In R, the settings are these options:
 
@@ -35,7 +35,7 @@ options(
 
 The tables the settings apply to are the dummy database's: every table has one
 version, `"UKB v4"`, and four mapping tables are filtered by default, as
-`resolved` in `defaults.json` shows.
+`full` in `defaults.json` shows.
 
 The values in `provenance` change from one file to the next, so compare
 everything else: `written_at`, `codeminer_version`, `source`, and `built_at`,

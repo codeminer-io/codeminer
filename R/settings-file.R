@@ -13,19 +13,21 @@
 #'   four: an option the file does not set is cleared, so the file is a
 #'   complete statement of the settings.
 #'
-#' @section Pinned or not:
-#' A file holds the settings twice. `settings` is the options as set: a table
-#' left on `"latest"` or on its default filters is left out, so it follows the
-#' database as new versions are added. `resolved` records what every table
-#' used when the file was written: its version and its filters in full.
+#' @section Changes or full:
+#' A file holds the settings twice. `changes` is what was changed from the
+#' database's defaults: a table left on `"latest"` or on its default filters
+#' is left out, so it follows the database as new versions are added. `full`
+#' is every table as it was when the file was written: its version and its
+#' filters, written out.
 #'
-#' By default `use_codeminer_settings()` applies `settings`, and warns (class
+#' By default `use_codeminer_settings()` applies `changes`, and warns (class
 #' `codeminer_settings_drift`) about any table that is then on a different
-#' version or different filters from those in `resolved`. Use this to refresh a
+#' version or different filters from those in `full`. Use this to refresh a
 #' codelist on a new release, or to share settings with a colleague whose
-#' database holds other versions. With `pinned = TRUE` it applies `resolved`
+#' database holds other versions. With `apply = "full"` it applies `full`
 #' instead, so every table uses the version and filters it used when the file
-#' was written: use this to reproduce or audit a result exactly.
+#' was written, whatever the database's defaults are now: use this to
+#' reproduce or audit a result exactly.
 #'
 #' @section Files that do not match the database:
 #' A file that is not a settings file, or is malformed, is refused, and the
@@ -37,12 +39,12 @@
 #' A table's filters in the file replace its defaults as a whole, so a column
 #' the database has started filtering since the file was written would not be
 #' filtered. `use_codeminer_settings()` warns about these columns, using the
-#' file's `resolved` record to tell a new column from one the file leaves
+#' file's `full` settings to tell a new column from one the file leaves
 #' unfiltered on purpose.
 #'
 #' `write_codeminer_settings()` records the session as it is. If a version
 #' option names a version the database does not register, queries of that
-#' table error, and the file says so: its `resolved` record holds that version
+#' table error, and the file says so: its `full` settings hold that version
 #' and no filters for the table, and writing warns.
 #'
 #' With `strict = TRUE`, any of these mismatches is an error and nothing is
@@ -70,15 +72,17 @@
 #'   the provenance, or a named list from another source (see below).
 #' @param x A path to a settings file, or the result of
 #'   `read_codeminer_settings()`.
-#' @param pinned If `TRUE`, apply the versions and filters every table used
-#'   when the file was written (`resolved`), rather than the settings as set.
+#' @param apply Which of the file's two sets of settings to apply:
+#'   `"changes"` (the default), what was changed from the database's
+#'   defaults, or `"full"`, the version and filters of every table as they
+#'   were when the file was written.
 #' @param strict If `TRUE`, refuse a file that does not match the database
 #'   (unknown tables, versions or filter values, or columns filtered by default
 #'   that the file's filters would leave unfiltered), rather than warn. Needs a
 #'   database to check against.
 #' @return `write_codeminer_settings()` returns `path` invisibly.
 #'   `read_codeminer_settings()` returns a `codeminer_settings` object: a list
-#'   with `settings`, `resolved`, `description`, `provenance` and `path`.
+#'   with `changes`, `full`, `description`, `provenance` and `path`.
 #'   `use_codeminer_settings()` returns the previous values of the four
 #'   options invisibly, so `options(old)` restores them.
 #' @seealso [codeminer_config_app()] saves and loads the same files.
@@ -90,7 +94,7 @@
 #' use_codeminer_settings("settings.json")
 #'
 #' # Exactly as the file was written, whatever "latest" now means
-#' use_codeminer_settings("settings.json", pinned = TRUE)
+#' use_codeminer_settings("settings.json", apply = "full")
 #' }
 #' @name codeminer_settings_file
 #' @family Workbench management
@@ -131,10 +135,10 @@ write_codeminer_settings <- function(
   # database does not register is recorded on that version, not on the latest
   records <- config_session_records(context$tables, unknown_version = "error")
   settings_warn_unregistered(context$tables, records)
-  resolved <- settings_resolved(context$tables, records)
+  full <- settings_full(context$tables, records)
   json <- settings_json(
     settings,
-    resolved,
+    full,
     description = description,
     provenance = settings_provenance(context$source, context$database)
   )
@@ -153,11 +157,13 @@ read_codeminer_settings <- function(path) {
 #' @export
 use_codeminer_settings <- function(
   x,
-  pinned = FALSE,
+  apply = c("changes", "full"),
   strict = FALSE,
   metadata = NULL,
   database = NULL
 ) {
+  apply <- rlang::arg_match(apply)
+  apply_full <- identical(apply, "full")
   if (rlang::is_string(x)) {
     x <- read_codeminer_settings(x)
   }
@@ -166,16 +172,16 @@ use_codeminer_settings <- function(
       "{.arg x} must be a path or the result of {.fun read_codeminer_settings}."
     )
   }
-  if (isTRUE(pinned) && is.null(x$resolved)) {
+  if (apply_full && is.null(x$full)) {
     codeminer_abort(
       c(
-        "This settings file records no {.field resolved} settings to pin.",
-        "i" = "Use {.code pinned = FALSE} to apply its settings as set."
+        "This settings file has no {.field full} settings to apply.",
+        "i" = "Use {.code apply = \"changes\"} to apply its changes."
       ),
       class = "codeminer_settings_invalid"
     )
   }
-  layer <- if (isTRUE(pinned)) x$resolved else x$settings
+  chosen <- if (apply_full) x$full else x$changes
 
   context <- settings_context(
     metadata,
@@ -185,12 +191,12 @@ use_codeminer_settings <- function(
   )
   if (!is.null(context$tables)) {
     mismatches <- settings_check_tables(
-      layer,
+      chosen,
       context$tables,
       warn = !isTRUE(strict)
     )
-    new_columns <- if (!is.null(x$resolved)) {
-      settings_new_columns(layer, x$resolved, context$tables)
+    new_columns <- if (!is.null(x$full)) {
+      settings_new_columns(chosen, x$full, context$tables)
     } else {
       character()
     }
@@ -201,14 +207,14 @@ use_codeminer_settings <- function(
     }
   }
 
-  old <- settings_set_options(layer)
+  old <- settings_set_options(chosen)
 
   if (!is.null(context$tables)) {
     if (context$local) {
       settings_warm_option_caches()
     }
-    if (!isTRUE(pinned) && !is.null(x$resolved)) {
-      settings_report_drift(x$resolved, layer, context$tables)
+    if (!apply_full && !is.null(x$full)) {
+      settings_report_drift(x$full, chosen, context$tables)
     }
   }
   settings_report_database(x$provenance$database, context$database)
@@ -221,20 +227,20 @@ print.codeminer_settings <- function(x, ...) {
   if (!is.null(x$description)) {
     cli::cat_line("Description: ", x$description)
   }
-  cli::cat_line("Settings as set:")
-  lines <- settings_summary_lines(x$settings)
+  cli::cat_line("Changes:")
+  lines <- settings_summary_lines(x$changes)
   cli::cat_line(paste0("  ", lines))
-  if (!is.null(x$resolved)) {
+  if (!is.null(x$full)) {
     n <- length(unlist(purrr::map(
-      x$resolved[names(settings_version_types)],
+      x$full[names(settings_version_types)],
       names
     )))
     cli::cat_line(
-      "Resolved: versions for ",
+      "Full: versions for ",
       n,
       " table",
       if (n == 1) "" else "s",
-      " (applied with `pinned = TRUE`)"
+      " (applied with `apply = \"full\"`)"
     )
   }
   provenance <- x$provenance
@@ -367,7 +373,7 @@ settings_from_draft <- function(draft) {
 #'   (`NA` for an unfiltered table or column).
 #' @keywords internal
 #' @noRd
-settings_resolved <- function(tables, records) {
+settings_full <- function(tables, records) {
   by_type <- function(type, f) {
     of_type <- purrr::keep(tables, \(table) table$type == type)
     values <- purrr::map(of_type, \(table) f(table, records[[table$id]]))
@@ -971,17 +977,17 @@ settings_unregistered_versions <- function(settings, tables) {
 #' Columns the database now filters by default that a file's entries leave out
 #'
 #' A table's entry replaces its default filters as a whole, so a column it
-#' leaves out is not filtered. The file's `resolved` record names every column
+#' leaves out is not filtered. The file's `full` settings name every column
 #' a table could be filtered on when the file was written, so a column missing
 #' from it is new to the database since, not one the file chose to leave
 #' unfiltered. Only columns whose defaults leave some value out are reported.
 #'
 #' @param settings The settings being applied.
-#' @param resolved The file's `resolved` layer.
+#' @param full The file's `full` settings.
 #' @return A bullet per new column.
 #' @keywords internal
 #' @noRd
-settings_new_columns <- function(settings, resolved, tables) {
+settings_new_columns <- function(settings, full, tables) {
   col_filters <- settings$col_filters
   if (!is.list(col_filters)) {
     return(character())
@@ -1000,13 +1006,13 @@ settings_new_columns <- function(settings, resolved, tables) {
         keys <- c(normalize_mapping_key(key), reverse_mapping_key(key))
       }
       table <- settings_find_table(tables, type, key)
-      written_keys <- intersect(keys, names(resolved[[field]]))
+      written_keys <- intersect(keys, names(full[[field]]))
       if (is.null(table) || length(written_keys) == 0) {
         # A table the file did not know about at all
         return(character())
       }
-      written <- if (is.list(resolved$col_filters)) {
-        resolved$col_filters[[type]]
+      written <- if (is.list(full$col_filters)) {
+        full$col_filters[[type]]
       }
       written_entry <- written[intersect(keys, names(written))]
       if (
@@ -1101,8 +1107,8 @@ settings_abort_strict <- function(mismatches, new_columns) {
 #' are not compared, because a query of it errors.
 #' @keywords internal
 #' @noRd
-settings_report_drift <- function(resolved, settings, tables) {
-  now <- settings_resolved(
+settings_report_drift <- function(full, settings, tables) {
+  now <- settings_full(
     tables,
     config_settings_records(tables, settings, unknown_version = "error")
   )
@@ -1114,7 +1120,7 @@ settings_report_drift <- function(resolved, settings, tables) {
     purrr::some(unregistered, \(table) table$type == type && table$key == key)
   }
   changes <- purrr::imap(settings_version_types, \(type, field) {
-    then <- resolved[[field]]
+    then <- full[[field]]
     purrr::imap_chr(then, \(version, key) {
       current <- named_value(now[[field]], key)
       if (is.null(current) || identical(current, version)) {
@@ -1141,12 +1147,12 @@ settings_report_drift <- function(resolved, settings, tables) {
 
   # Filters, for tables on the same version both times
   filter_changes <- purrr::imap(settings_version_types, \(type, field) {
-    then <- resolved$col_filters[[type]]
+    then <- full$col_filters[[type]]
     current <- now$col_filters[[type]]
     keys <- union(names(then), names(current))
     purrr::map_chr(keys, \(key) {
       same_version <- identical(
-        named_value(resolved[[field]], key),
+        named_value(full[[field]], key),
         named_value(now[[field]], key)
       )
       if (!same_version || is_unregistered(type, key)) {
@@ -1165,10 +1171,10 @@ settings_report_drift <- function(resolved, settings, tables) {
 
   bullets <- c(changes, filter_changes)
   if (length(bullets) > 0) {
-    # Pinning is no way back to a version the database does not register
-    lost <- settings_unregistered_versions(resolved, tables)
+    # `full` is no way back to a version the database does not register
+    lost <- settings_unregistered_versions(full, tables)
     advice <- if (length(lost) == 0) {
-      "Use {.code pinned = TRUE} to apply the settings exactly as they were."
+      "Use {.code apply = \"full\"} to apply the settings exactly as they were."
     } else {
       c(
         paste0(
@@ -1177,7 +1183,7 @@ settings_report_drift <- function(resolved, settings, tables) {
           cli_literal(paste(lost, collapse = ", ")),
           "."
         ),
-        "{.code pinned = TRUE} would set that version, which errors at the query."
+        "{.code apply = \"full\"} would set that version, which errors at the query."
       )
     }
     # A warning, not a message: in a script, results that differ from the
@@ -1232,7 +1238,7 @@ settings_report_database <- function(then, now) {
 #' @noRd
 settings_json <- function(
   settings,
-  resolved = NULL,
+  full = NULL,
   description = NULL,
   provenance = NULL
 ) {
@@ -1241,8 +1247,8 @@ settings_json <- function(
       format = settings_format_name,
       format_version = settings_format_version,
       description = description,
-      settings = settings_to_json_list(settings),
-      resolved = if (!is.null(resolved)) settings_to_json_list(resolved),
+      changes = settings_to_json_list(settings),
+      full = if (!is.null(full)) settings_to_json_list(full),
       provenance = if (!is.null(provenance)) sort_json_keys(provenance)
     ),
     is.null
@@ -1439,13 +1445,13 @@ parse_settings_json <- function(text, path = "<text>") {
     "format",
     "format_version",
     "description",
-    "settings",
-    "resolved",
+    "changes",
+    "full",
     "provenance"
   )
   warn_unknown_fields(setdiff(names(doc), known), "the file")
-  if (!"settings" %in% names(doc)) {
-    abort("x" = "It has no {.field settings}.")
+  if (!"changes" %in% names(doc)) {
+    abort("x" = "It has no {.field changes}.")
   }
   description <- doc$description
   if (!is.null(description) && !rlang::is_string(description)) {
@@ -1456,15 +1462,15 @@ parse_settings_json <- function(text, path = "<text>") {
     abort("x" = "Its {.field provenance} must be an object.")
   }
   layers <- unwrap_purrr_errors(list(
-    settings = settings_from_json_list(doc$settings, "settings", abort),
-    resolved = if (!is.null(doc$resolved)) {
-      settings_from_json_list(doc$resolved, "resolved", abort)
+    changes = settings_from_json_list(doc$changes, "changes", abort),
+    full = if (!is.null(doc$full)) {
+      settings_from_json_list(doc$full, "full", abort)
     }
   ))
   structure(
     list(
-      settings = layers$settings,
-      resolved = layers$resolved,
+      changes = layers$changes,
+      full = layers$full,
       description = description,
       provenance = provenance
     ),
@@ -1507,7 +1513,7 @@ warn_unknown_fields <- function(fields, where) {
   }
 }
 
-#' A settings list from one parsed layer (`settings` or `resolved`)
+#' A settings list from one of a file's two sets (`changes` or `full`)
 #'
 #' JSON `null` becomes `NA` explicitly: assigning `NULL` to a list element
 #' would delete it, turning "don't filter" into "use the defaults".
@@ -1538,7 +1544,7 @@ settings_from_json_list <- function(x, where, abort) {
       x$col_filters,
       paste0(where, "$col_filters"),
       abort,
-      keep_na_columns = identical(where, "resolved")
+      keep_na_columns = identical(where, "full")
     ))
   }
   out

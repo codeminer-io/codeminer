@@ -6,7 +6,7 @@ Schema for the format. See `vignette("settings-files")` for the format itself.
 
 | File | Expected result |
 |---|---|
-| `example.json` | Valid, with both layers and provenance |
+| `example.json` | Valid, with `changes`, `full` and provenance |
 | `null-whole.json` | `col_filters` is `null`: nothing is filtered |
 | `null-table.json` | The SNOMED CT relationship table is not filtered |
 | `null-column.json` | SNOMED CT lookup filtered on `active_concept` only; `moduleId_concept` is not filtered |

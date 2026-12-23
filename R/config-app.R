@@ -18,12 +18,13 @@
 #' * **Settings file**: the draft as a settings file (see
 #'   [write_codeminer_settings()]), which **Save draft** downloads. **Load**
 #'   reads a settings file into the draft, so nothing changes until you
-#'   apply it. Choose first what Load takes from the file: **Changes only
-#'   (as set)**, the default, takes what the file's author changed and puts
+#'   apply it. Choose first what Load takes from the file: **Changes
+#'   only**, the default, takes what the file's author changed and puts
 #'   every other table on this database's latest version and default
-#'   filters; **Exact copy (pinned)** takes every table as it was when the
-#'   file was written, which reproduces the author's results. These are
-#'   `pinned = FALSE` and `pinned = TRUE` in [use_codeminer_settings()]. Both
+#'   filters; **Exact copy** takes every table as it was when the file was
+#'   written, which reproduces the author's results. These are the file's
+#'   `changes` and `full` settings, `apply = "changes"` and `apply = "full"`
+#'   in [use_codeminer_settings()]. Both
 #'   replace the whole draft. The draft holds
 #'   only what the database registers, so a table whose version in the file
 #'   is not registered is put on its latest version, a filter value that is
@@ -1062,9 +1063,9 @@ config_switch <- function(id, label, value) {
 
 #' The choice of what Load takes from a settings file
 #'
-#' The two values are the two layers of a settings file, in the terms of the
-#' `pinned` argument of [use_codeminer_settings()], whose default the
-#' selected one follows.
+#' The two values are a settings file's two sets of settings, named as the
+#' `apply` argument of [use_codeminer_settings()] names them. The selected
+#' one is that argument's default.
 #' @keywords internal
 #' @noRd
 config_load_choice <- function() {
@@ -1078,22 +1079,22 @@ config_load_choice <- function() {
       label = "What Load takes from the file",
       choiceNames = list(
         choice(
-          "Changes only (as set):",
+          "Changes only:",
           paste(
             " only what the file's author changed. Every other table goes",
             "to this database's latest version and default filters."
           )
         ),
         choice(
-          "Exact copy (pinned):",
+          "Exact copy:",
           paste(
             " every table as it was when the file was written. Use this to",
             "reproduce the author's results."
           )
         )
       ),
-      choiceValues = c("as_set", "pinned"),
-      selected = "as_set"
+      choiceValues = c("changes", "full"),
+      selected = "changes"
     ),
     shiny::div(
       class = "cm-note",
@@ -1395,7 +1396,7 @@ config_app_server <- function(
     draft_settings_json <- shiny::reactive({
       settings_json(
         settings_from_draft(draft_config()),
-        settings_resolved(tables, shiny::reactiveValuesToList(draft)),
+        settings_full(tables, shiny::reactiveValuesToList(draft)),
         provenance = settings_provenance(source, database)
       )
     })
@@ -1412,8 +1413,8 @@ config_app_server <- function(
       if (is.null(loaded)) {
         return()
       }
-      pinned <- identical(input$load_mode, "pinned")
-      if (pinned && is.null(loaded$resolved)) {
+      apply_full <- identical(input$load_mode, "full")
+      if (apply_full && is.null(loaded$full)) {
         shiny::showNotification(
           paste0(
             file$name,
@@ -1426,12 +1427,12 @@ config_app_server <- function(
         )
         return()
       }
-      layer <- if (pinned) loaded$resolved else loaded$settings
+      chosen <- if (apply_full) loaded$full else loaded$changes
       # The draft holds only what the app can show: a table is on a version
       # it registers, with none but that version's registered filter values
       config_notify(
         settings_check_tables(
-          layer,
+          chosen,
           tables,
           unknown_version = "latest",
           unknown_value = "drop"
@@ -1439,16 +1440,16 @@ config_app_server <- function(
       )
       records <- config_settings_records(
         tables,
-        layer,
+        chosen,
         unknown_version = "latest",
         unknown_value = "drop"
       )
       purrr::walk(tables, \(table) {
         draft[[table$id]] <- records[[table$id]]
       })
-      on_latest <- settings_unregistered_versions(layer, tables)
-      dropped <- settings_unregistered_values(layer, tables)
-      columns <- settings_unregistered_columns(layer, tables)
+      on_latest <- settings_unregistered_versions(chosen, tables)
+      dropped <- settings_unregistered_values(chosen, tables)
+      columns <- settings_unregistered_columns(chosen, tables)
       changed <- length(on_latest) + length(dropped) + length(columns)
       shiny::showNotification(
         config_load_message(file$name, on_latest, dropped, columns),
