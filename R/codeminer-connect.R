@@ -15,6 +15,15 @@ CODEMINER_SCHEMA <- "core"
 #'   path from `CODEMINER_DB_PATH` env var or
 #'   `rappdirs::user_data_dir("codeminer")`.
 #'
+#' @section Conditions about the database:
+#' The message saying which database is in use, and the errors for a database
+#' that is not found or is at a schema version this codeminer does not
+#' support, have class `codeminer_database_condition` as well as the usual
+#' `codeminer_message` or `codeminer_error`. They concern how the database
+#' was set up, not the query being run, and their text includes the
+#' database's path. They can be raised by any function that connects, since
+#' the first query of a session connects by itself.
+#'
 #' @return The DBI connection object, invisibly.
 #' @export
 #' @family Workbench management
@@ -32,13 +41,16 @@ codeminer_connect <- function(main = NULL) {
   # be built there. Say so, or it reads as though a database was found.
   exists_at_main <- backend_database_exists(main)
   if (!main_was_explicit && exists_at_main) {
-    codeminer_inform(c(
-      "i" = "Using database at {.file {main}}",
-      "i" = paste(
-        "Set {.envvar CODEMINER_DB_PATH} or use",
-        "{.fun codeminer_connect} to change this."
-      )
-    ))
+    codeminer_inform(
+      c(
+        "i" = "Using database at {.file {main}}",
+        "i" = paste(
+          "Set {.envvar CODEMINER_DB_PATH} or use",
+          "{.fun codeminer_connect} to change this."
+        )
+      ),
+      class = "codeminer_database_condition"
+    )
   } else if (!main_was_explicit) {
     codeminer_inform(c(
       "!" = "No database at {.file {main}} yet, so none is attached.",
@@ -93,14 +105,17 @@ codeminer_connect <- function(main = NULL) {
   # a `parquet_folder` directory; `backend_kind()` picks the right path
   # mechanically.
   if (main_was_explicit && !exists_at_main) {
-    codeminer_abort(c(
-      "Database not found at {.file {main}}.",
-      "i" = paste(
-        "To create a new database, use",
-        "{.code Sys.setenv(CODEMINER_DB_PATH = ...)} then",
-        "{.fun build_database}."
-      )
-    ))
+    codeminer_abort(
+      c(
+        "Database not found at {.file {main}}.",
+        "i" = paste(
+          "To create a new database, use",
+          "{.code Sys.setenv(CODEMINER_DB_PATH = ...)} then",
+          "{.fun build_database}."
+        )
+      ),
+      class = "codeminer_database_condition"
+    )
   }
   if (exists_at_main) {
     # Gate the schema version BEFORE the read-only ATTACH so an explicit
