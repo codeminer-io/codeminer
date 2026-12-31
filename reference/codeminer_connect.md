@@ -27,6 +27,17 @@ The DBI connection object, invisibly.
 If called with no arguments, uses the default database path from the
 `CODEMINER_DB_PATH` environment variable (or `rappdirs` default).
 
+## Conditions about the database
+
+The message saying which database is in use, or that there is none at
+the default path yet, and the errors for a database that is not found or
+is at a schema version this codeminer does not support, have class
+`codeminer_database_condition` as well as the usual `codeminer_message`
+or `codeminer_error`. They concern how the database was set up, not the
+query being run, and their text includes the database's path. They can
+be raised by any function that connects, since the first query of a
+session connects by itself.
+
 ## See also
 
 [`codeminer_disconnect()`](https://codeminer-io.github.io/codeminer/reference/codeminer_disconnect.md),

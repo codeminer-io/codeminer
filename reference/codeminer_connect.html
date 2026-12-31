@@ -86,6 +86,18 @@ path from <code>CODEMINER_DB_PATH</code> env var or
 <code>CODEMINER_DB_PATH</code> environment variable (or <code>rappdirs</code> default).</p>
     </div>
     <div class="section level2">
+    <h2 id="conditions-about-the-database">Conditions about the database<a class="anchor" aria-label="anchor" href="#conditions-about-the-database"></a></h2>
+
+
+<p>The message saying which database is in use, or that there is none at the
+default path yet, and the errors for a database that is not found or is at a schema version this codeminer does not
+support, have class <code>codeminer_database_condition</code> as well as the usual
+<code>codeminer_message</code> or <code>codeminer_error</code>. They concern how the database
+was set up, not the query being run, and their text includes the
+database's path. They can be raised by any function that connects, since
+the first query of a session connects by itself.</p>
+    </div>
+    <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p><code><a href="codeminer_disconnect.html">codeminer_disconnect()</a></code>, <code><a href="codeminer_status.html">codeminer_status()</a></code></p>
 <p>Other Workbench management:

@@ -2,6 +2,17 @@
 
 ## codeminer 0.2.0
 
+- Conditions about the database itself now have the class
+  `codeminer_database_condition`, alongside `codeminer_message` or
+  `codeminer_error`: the “Using database at …” and “No database at …
+  yet” messages, and the errors for a database that is not found or is
+  at an unsupported schema version. A program that passes codeminer’s
+  conditions on to its own users can now tell them from conditions about
+  the query with one handler. Their text includes the database’s path.
+  See
+  [`?codeminer_connect`](https://codeminer-io.github.io/codeminer/reference/codeminer_connect.md)
+  ([\#220](https://github.com/codeminer-io/codeminer/issues/220)).
+
 - A settings file’s two sets of settings have plainer names: `changes`
   (was `settings`) is what was changed from the database’s defaults, and
   `full` (was `resolved`) is every table as it was when the file was
