@@ -25,8 +25,8 @@ If called with no arguments, uses the default database path from the
 }
 \section{Conditions about the database}{
 
-The message saying which database is in use, and the errors for a database
-that is not found or is at a schema version this codeminer does not
+The message saying which database is in use, or that there is none at the
+default path yet, and the errors for a database that is not found or is at a schema version this codeminer does not
 support, have class \code{codeminer_database_condition} as well as the usual
 \code{codeminer_message} or \code{codeminer_error}. They concern how the database
 was set up, not the query being run, and their text includes the

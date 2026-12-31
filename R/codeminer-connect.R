@@ -16,8 +16,8 @@ CODEMINER_SCHEMA <- "core"
 #'   `rappdirs::user_data_dir("codeminer")`.
 #'
 #' @section Conditions about the database:
-#' The message saying which database is in use, and the errors for a database
-#' that is not found or is at a schema version this codeminer does not
+#' The message saying which database is in use, or that there is none at the
+#' default path yet, and the errors for a database that is not found or is at a schema version this codeminer does not
 #' support, have class `codeminer_database_condition` as well as the usual
 #' `codeminer_message` or `codeminer_error`. They concern how the database
 #' was set up, not the query being run, and their text includes the
@@ -52,14 +52,17 @@ codeminer_connect <- function(main = NULL) {
       class = "codeminer_database_condition"
     )
   } else if (!main_was_explicit) {
-    codeminer_inform(c(
-      "!" = "No database at {.file {main}} yet, so none is attached.",
-      "i" = paste(
-        "Build one there with {.fun build_database}, or set",
-        "{.envvar CODEMINER_DB_PATH} or use {.fun codeminer_connect}",
-        "to use an existing one."
-      )
-    ))
+    codeminer_inform(
+      c(
+        "!" = "No database at {.file {main}} yet, so none is attached.",
+        "i" = paste(
+          "Build one there with {.fun build_database}, or set",
+          "{.envvar CODEMINER_DB_PATH} or use {.fun codeminer_connect}",
+          "to use an existing one."
+        )
+      ),
+      class = "codeminer_database_condition"
+    )
   }
 
   # Tear down existing workbench if one exists
