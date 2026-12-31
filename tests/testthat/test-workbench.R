@@ -3,8 +3,28 @@
 test_that("codeminer_connect() errors when explicit path does not exist", {
   expect_error(
     codeminer_connect(main = "/nonexistent/path/to/database.duckdb"),
-    "Database not found"
+    "Database not found",
+    class = "codeminer_database_condition"
   )
+})
+
+test_that("codeminer_connect() gives the message naming the database its own class", {
+  temp_db <- local_build_temp_database()
+  codeminer_disconnect()
+
+  connected <- expect_message(
+    codeminer_connect(),
+    "Using database at",
+    class = "codeminer_database_condition"
+  )
+  expect_s3_class(connected, "codeminer_message")
+
+  # An error about the query does not have the class
+  query <- expect_error(
+    CODES("A00", type = "not a code type"),
+    class = "codeminer_error"
+  )
+  expect_false(inherits(query, "codeminer_database_condition"))
 })
 
 test_that("codeminer_connect() creates a valid persistent connection", {

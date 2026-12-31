@@ -143,7 +143,8 @@ enforce_schema_gate <- function(path) {
       c(
         "Database at {.file {path}} is at schema v{version}; this codeminer supports up to v{current}.",
         "i" = "Upgrade codeminer to a release that supports schema >= v{version}."
-      )
+      ),
+      class = "codeminer_database_condition"
     )
   }
 
@@ -151,6 +152,7 @@ enforce_schema_gate <- function(path) {
     c(
       "Database at {.file {path}} is at schema v{version}; this codeminer expects v{current}.",
       "i" = "Rebuild the database with {.code build_database(overwrite = TRUE)} (or install an older codeminer)."
-    )
+    ),
+    class = "codeminer_database_condition"
   )
 }

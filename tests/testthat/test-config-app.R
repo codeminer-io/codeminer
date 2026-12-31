@@ -1148,7 +1148,11 @@ test_that("codeminer_config_app() says when no database is attached", {
   path <- withr::local_tempfile(fileext = ".duckdb")
   withr::local_envvar(CODEMINER_DB_PATH = path)
   withr::defer(codeminer_disconnect())
-  expect_message(codeminer_connect(), "No database at .* yet")
+  expect_message(
+    codeminer_connect(),
+    "No database at .* yet",
+    class = "codeminer_database_condition"
+  )
 
   error <- expect_error(
     codeminer_config_app(launch = FALSE),

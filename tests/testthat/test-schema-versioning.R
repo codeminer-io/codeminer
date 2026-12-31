@@ -80,7 +80,8 @@ test_that("codeminer_connect() refuses a DB stamped at a newer schema than the p
 
   expect_error(
     suppressMessages(codeminer_connect()),
-    "supports up to v"
+    "supports up to v",
+    class = "codeminer_database_condition"
   )
   codeminer_disconnect()
 })
@@ -94,7 +95,8 @@ test_that("codeminer_connect() refuses a DB stamped at an older schema than the 
 
   expect_error(
     suppressMessages(codeminer_connect()),
-    "Rebuild the database"
+    "Rebuild the database",
+    class = "codeminer_database_condition"
   )
   codeminer_disconnect()
 })
@@ -110,7 +112,8 @@ test_that("codeminer_connect() refuses an unstamped DB (no _db_metadata table)",
   # treats that as v0 and refuses with the same "rebuild" message.
   expect_error(
     suppressMessages(codeminer_connect()),
-    "Rebuild the database"
+    "Rebuild the database",
+    class = "codeminer_database_condition"
   )
   codeminer_disconnect()
 })
@@ -128,7 +131,8 @@ test_that("codeminer_connect() tears down the workbench when the schema gate ref
 
   expect_error(
     suppressMessages(codeminer_connect()),
-    "supports up to v"
+    "supports up to v",
+    class = "codeminer_database_condition"
   )
 
   # After the refusal the workbench should be gone.
@@ -138,7 +142,8 @@ test_that("codeminer_connect() tears down the workbench when the schema gate ref
   # same friendly error rather than a raw DuckDB catalog error.
   expect_error(
     suppressMessages(get_db_con()),
-    "supports up to v"
+    "supports up to v",
+    class = "codeminer_database_condition"
   )
 })
 

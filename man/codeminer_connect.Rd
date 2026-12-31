@@ -23,6 +23,17 @@ connection that detaches/reattaches around the operation.
 If called with no arguments, uses the default database path from the
 \code{CODEMINER_DB_PATH} environment variable (or \code{rappdirs} default).
 }
+\section{Conditions about the database}{
+
+The message saying which database is in use, or that there is none at the
+default path yet, and the errors for a database that is not found or is at a schema version this codeminer does not
+support, have class \code{codeminer_database_condition} as well as the usual
+\code{codeminer_message} or \code{codeminer_error}. They concern how the database
+was set up, not the query being run, and their text includes the
+database's path. They can be raised by any function that connects, since
+the first query of a session connects by itself.
+}
+
 \seealso{
 \code{\link[=codeminer_disconnect]{codeminer_disconnect()}}, \code{\link[=codeminer_status]{codeminer_status()}}
 
